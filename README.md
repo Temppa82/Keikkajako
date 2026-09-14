@@ -1,8 +1,45 @@
-# Lähetejako v1.89
+# Lähetejako v1.94
 
 **Tekijä:** Teemu H. Fingerroos
 
 Selainpohjainen työkalu, jolla jaat Pamark-tyyliset lähetteet (PDF) kuljettajien kesken.
+
+## Versio 1.94
+
+- Ajojärjestelijän **Asetukset → Alueet** -näkymässä valitaan liikenteessä olevien autojen määrä 3–6. Valinta näyttää ja ottaa jakoon täsmälleen saman määrän Alue-slottia.
+- Jokaiselle automäärälle on oma tallennettava oletusaluejako. Saman automäärän vaihtoehtoisia aluejakoja voi lisätä, nimetä, tallentaa ja poistaa.
+- Aluejakoprofiili tallentaa pää- ja tasausalueet sekä slotin jakoroolin. Päivän ajoneuvot valitaan edelleen erikseen Alue-slottien pudotusvalikoista.
+- Automäärä, valittu aluejako, alueiden rastit ja ajoneuvovalinnat säilyvät selaimen paikallisessa tallennuksessa myös sovelluksen uudelleenkäynnistyksen jälkeen.
+- Ajoneuvorekisterin epäselvä **Poista**-painike on nimetty **Poista ajoneuvo** -painikkeeksi. Se poistaa kyseisen auton fleetistä ja tyhjentää turvallisesti auton Alue-slotit; kyse ei ollut päällekkäisestä toiminnosta.
+
+## Versio 1.93
+
+- Ajojärjestelijän näkymässä on `Synkronoi asiakkaat.json` -painike ennen PDF-listaa ja toinen listan alapuolella.
+- Synkronointi hakee ensin yhteisen tiedoston tuoreimman version, lisää siihen laitteen odottavat osoite- ja purkupaikkakorjaukset ja tallentaa saman tiedoston päälle.
+- Painike käyttää valittua Google Drive API -yhteyttä tai paikallista Drive for desktop -kansiota ja muodostaa puuttuvan yhteyden nykyisen tallennusasetuksen mukaisesti.
+- Molemmat painikkeet näyttävät saman onnistumis- tai virhetilan. Epäonnistunut synkronointi ei poista laitteen paikallisia muutoksia.
+
+## Versio 1.92
+
+- Kaikki karttanäkymät käyttävät OpenFreeMapin tuotantoon tarkoitettua vektorikarttapalvelua Leafletin kautta.
+- Sovellus ei enää hae karttakuvia suoraan OpenStreetMapin vapaaehtoiselta `tile.openstreetmap.org`-palvelimelta, joten sen 403-estokuvaa ei enää näytetä.
+- Kartta-aineiston OpenStreetMap-tekijämerkintä ja OpenFreeMap-palvelun merkintä näytetään kartalla.
+- Muutos koskee karttapohjaa; osoitekorjaukset, karttapisteet, reititys ja v1.91:n ajoneuvorekisteri säilyvät ennallaan.
+
+## Versio 1.91
+
+- Ajojärjestelijän asetuksissa on erilliset **Alueet**- ja **Ajoneuvot**-välilehdet.
+- Ajoneuvot-rekisterissä voi lisätä ja poistaa ajoneuvoja sekä muuttaa rekisterinumeroa, ajoneuvotyyppiä ja kapasiteettia.
+- Pakettiauton kapasiteetti käsitellään kuutiometreinä ja kuorma-auton kapasiteetti lavapaikkoina. Aikaisempi SLT-ajoneuvo siirtyy rekisteriin pakettiautona.
+- Jokaisessa Alue-slotissa on ajoneuvopudotusvalikko. Pää- ja tasausalueet sekä v1.89:n jakotapa säilyvät slotissa ennallaan ajoneuvoa vaihdettaessa.
+- Vanha fleet tallennus muunnetaan ensimmäisellä käynnistyksellä ajoneuvorekisteriksi ja Alue-sloteiksi yksi yhteen. Muunnos tehdään vain kerran.
+
+## Versio 1.90
+
+- Versio perustuu suoraan version 1.89 toimivaan keikkajako- ja aluevalintarakenteeseen. Jakotapaa tai sen tallennusmallia ei ole muutettu.
+- Ajojärjestelijän nykyiset ajoneuvoslotit näkyvät asetuksissa nimillä **Alue 1, Alue 2, Alue 3…**. Rekisterinumero, kapasiteetti sekä pää- ja tasausalueet säilyvät slotin tiedoissa ennallaan.
+- Ajoneuvo- ja aluevalinnat on siirretty pois päivittäisestä työnäkymästä ajojärjestelijän rataskuvakkeen taakse.
+- Kuljetusnäkymä on tiivistetty: tekninen PDF-tallennusinfo löytyy kuljettajan asetuksista ja alareunassa ovat kompaktit **💾 PDF**, **💾 ☁ PDF** ja **⚙** -painikkeet.
 
 ## Versio 1.89
 
@@ -164,10 +201,10 @@ Selainpohjainen työkalu, jolla jaat Pamark-tyyliset lähetteet (PDF) kuljettaji
 6. Syötä asiakastunnus ja API-avain Kuljettajan asetuksiin ja paina **Yhdistä Google Drive**. Ohjelma etsii täsmälleen **Rahtikirjat**-nimisen muokattavan kansion automaattisesti. Valitse kansio käsin vain, jos sitä ei löydy tai samannimisiä kansioita on useita.
 7. OAuthin kotisivuksi voi antaa GitHub Pages -osoitteen. Tietosuojaseloste löytyy osoitteesta `privacy.html` ja käyttöehdot osoitteesta `terms.html`.
 
-### v1.89 käyttöön vaiheittain
+### v1.93 käyttöön vaiheittain
 
 1. Pura ZIP ja lataa lahete-jako-app-kansion sisältö GitHub-repositorion juureen. Erillisiä v1.73–v1.75-päivityksiä ei tarvita. Poista GitHubissa oleva vanha irrallinen PDF erikseen, jos et halua sitä julkiseksi; päivityspaketti ei poista repositorion muita tiedostoja.
-2. Tarkista, että sovelluksessa näkyy v1.89. OAuth-sivut toimivat julkaisemisen jälkeen osoitteissa `https://temppa82.github.io/Keikkajako/privacy.html` ja `https://temppa82.github.io/Keikkajako/terms.html`. Lue tekstit ja varmista ylläpitäjän tiedot ennen niiden käyttöä.
+2. Tarkista, että sovelluksessa näkyy v1.93. OAuth-sivut toimivat julkaisemisen jälkeen osoitteissa `https://temppa82.github.io/Keikkajako/privacy.html` ja `https://temppa82.github.io/Keikkajako/terms.html`. Lue tekstit ja varmista ylläpitäjän tiedot ennen niiden käyttöä.
 3. Ota samassa Google Cloud -projektissa käyttöön Gmail API, Google Drive API ja Google Picker API. Käytä samaa OAuth-asiakastunnusta kaikilla kuljettajilla. JavaScript-origin on `https://temppa82.github.io` ilman polkua. Rajaa Pickerin API-avain sivustolle `https://temppa82.github.io/*` ja Google Picker API:lle.
 4. Drive- ja Gmail-luvat kuuluvat Googlen restricted scope -luokkaan. Julkinen käyttö voi vaatia Googlen OAuth-tarkistuksen. Testaustilassa käytä lisättyjä testikäyttäjiä; pelkkä HTML-sivujen julkaisu ei takaa Googlen hyväksyntää.
 5. Yhdistä Drive uudelleen asetuksista ja hyväksy lupa. Ohjelma löytää yhden muokattavan Rahtikirjat-kansion automaattisesti. Jos samannimisiä kansioita on useita, valitse oikea käsin. Jokainen käyttäjä tarvitsee kansion kirjoitusoikeuden. Ohjelma ei muuta kansion jakamisasetuksia.
