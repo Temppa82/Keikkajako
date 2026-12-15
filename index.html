@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.01</title>
+  <title>Lähetejako v2.02</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -661,7 +661,29 @@
     }
     .driver-route-address { color: var(--muted); font-size: 0.82rem; }
     .driver-route-pdfs { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
-    .driver-route-tools { display:flex; align-items:center; justify-content:flex-end; gap:.45rem; }
+    .driver-route-tools { display:flex; align-items:center; justify-content:flex-end; gap:.45rem; flex-wrap:wrap; }
+    .driver-preview-btn.driver-move-btn { width:auto; padding:0 .55rem; font-size:.82rem; font-weight:800; }
+    .driver-preview-btn:disabled { opacity:.45; cursor:not-allowed; }
+    .driver-add-source-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem; margin:.8rem 0; }
+    .driver-add-source-grid .btn { min-height:64px; justify-content:center; text-align:center; font-size:1rem; }
+    .driver-add-preview { display:none; margin:.7rem 0; padding:.7rem; border:1px solid var(--border); border-radius:9px; background:rgba(15,23,42,.35); text-align:center; overflow:hidden; }
+    .driver-add-preview.open { display:block; }
+    .driver-add-preview img { max-width:100%; max-height:46vh; object-fit:contain; border-radius:6px; background:#fff; transition:transform .15s; }
+    .driver-add-cargo-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.6rem; }
+    .driver-placement-list, .driver-order-list { display:grid; gap:.45rem; max-height:46vh; overflow:auto; padding:.15rem; margin:.6rem 0; }
+    .driver-placement-slot, .driver-order-slot { width:100%; min-height:44px; padding:.55rem .7rem; border:1px dashed var(--accent); border-radius:8px; background:rgba(100,127,159,.12); color:var(--text); font:inherit; font-weight:800; cursor:pointer; text-align:left; }
+    .driver-placement-slot.selected { border-style:solid; background:rgba(34,197,94,.22); border-color:var(--success); }
+    .driver-placement-slot:disabled, .driver-order-slot:disabled { opacity:.45; cursor:not-allowed; }
+    .driver-placement-stop, .driver-order-row { display:grid; grid-template-columns:34px minmax(0,1fr) auto; gap:.65rem; align-items:center; padding:.6rem .7rem; border:1px solid var(--border); border-radius:8px; background:rgba(15,23,42,.35); }
+    .driver-order-row.moving { border-color:var(--success); background:rgba(34,197,94,.13); }
+    .driver-order-row.locked { opacity:.72; }
+    .driver-order-tools { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.35rem; }
+    .driver-order-tools .btn { padding:.45rem .55rem; font-size:.8rem; }
+    .driver-order-tools .btn:disabled { opacity:.45; cursor:not-allowed; }
+    .driver-add-status { min-height:1.35rem; margin:.55rem 0; color:var(--muted); font-size:.9rem; }
+    .driver-add-status.error { color:var(--danger); font-weight:700; }
+    .driver-phase-job-actions { display:grid; grid-template-columns:1fr 1fr; gap:.55rem; margin-top:.65rem; }
+    .driver-phase-job-actions .btn { min-height:52px; justify-content:center; font-weight:850; }
     .transport-list { display:grid; gap:0.7rem; }
     .transport-row { padding:0.85rem; border:1px solid var(--border); border-radius:9px; background:rgba(15,23,42,0.35); }
     .transport-row-head { display:grid; grid-template-columns:34px minmax(0,1fr); gap:0.7rem; align-items:start; }
@@ -756,6 +778,10 @@
     .loading-nav .btn:last-child { justify-self:end; }
 
     @media (max-width: 700px) {
+      .driver-add-source-grid { grid-template-columns:1fr; }
+      .driver-add-cargo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .driver-placement-stop, .driver-order-row { grid-template-columns:34px minmax(0,1fr); }
+      .driver-order-tools { grid-column:2; justify-content:flex-start; }
       #driverPhaseSwitcher { grid-template-columns:repeat(2,minmax(0,1fr)) !important; position:relative !important; top:auto !important; }
       #driverPhaseSwitcher .btn { padding:.55rem .35rem; font-size:.78rem; }
       .fleet-row { grid-template-columns: 36px 1fr 80px; }
@@ -808,7 +834,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.01</div>
+      <div style="font-weight:600; color:var(--text);">v2.02</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -973,7 +999,7 @@
         </div>
       </div>
       <div class="card" id="driverRouteCard" style="display:none;">
-        <div class="driver-phase-top"><h2>2. Suunniteltu reitti</h2><div class="driver-phase-top-actions"><button class="btn btn-secondary" data-driver-reset type="button">🔄 Aloita alusta</button></div></div>
+        <div class="driver-phase-top"><h2>2. Suunniteltu reitti</h2><div class="driver-phase-top-actions"><button class="btn btn-primary" type="button" data-driver-add-job>➕ Lisää keikka</button><button class="btn btn-secondary" type="button" data-driver-order>↕ Järjestä</button><button class="btn btn-secondary" data-driver-reset type="button">🔄 Aloita alusta</button></div></div>
         <div class="driver-route-summary" id="driverRouteSummary"></div>
         <div class="driver-route-list" id="driverRouteList"></div>
         <div class="actions" id="driverManualActions" style="display:none;">
@@ -992,7 +1018,7 @@
       <div class="card loading-card" id="driverLoadingCard" hidden>
         <div class="driver-phase-top">
           <div><h2 style="margin-bottom:.2rem;">📦 Lastausvaihe</h2><p class="driver-upload-intro" style="margin:0;">Yksi keikka kerrallaan lastausjärjestyksessä.</p></div>
-          <div class="driver-phase-top-actions"><button class="btn btn-secondary" data-driver-reset type="button">🔄 Aloita alusta</button></div>
+          <div class="driver-phase-top-actions"><button class="btn btn-primary" type="button" data-driver-add-job>➕ Lisää keikka</button><button class="btn btn-secondary" type="button" data-driver-order>↕ Järjestä</button><button class="btn btn-secondary" data-driver-reset type="button">🔄 Aloita alusta</button></div>
         </div>
         <div class="loading-progress"><span id="driverLoadingProgress"></span></div>
         <div class="loading-job">
@@ -1020,7 +1046,7 @@
         </div>
       </div>
       <div class="card" id="driverTransportCard" style="display:none;" hidden>
-        <div class="driver-phase-top"><h2 id="driverTransportTitle">🚚 Kuorma kuljetuksessa</h2><div class="driver-phase-top-actions"><button class="btn btn-secondary" data-driver-reset type="button">🔄 Aloita alusta</button></div></div>
+        <div class="driver-phase-top"><h2 id="driverTransportTitle">🚚 Kuorma kuljetuksessa</h2><div class="driver-phase-top-actions"><button class="btn btn-primary" type="button" data-driver-add-job>➕ Lisää keikka</button><button class="btn btn-secondary" type="button" data-driver-order>↕ Järjestä</button><button class="btn btn-secondary" data-driver-reset type="button">🔄 Aloita alusta</button></div></div>
         <p class="driver-upload-intro" id="driverTransportIntro">Yksi keikka kerrallaan: tarkista lähete, navigoi, soita asiakkaalle ja kirjaa kuittaus tai varaumat.</p>
         <div class="transport-list" id="driverTransportList"></div>
         <div class="actions" style="margin-top:.65rem;">
@@ -1140,6 +1166,72 @@
       </label>
       <div class="modal-fields" style="margin-top:.8rem;"><div><label for="driverUnloadedPackageCount">Puretusta lavasta syntyneet kollit</label><input type="number" id="driverUnloadedPackageCount" min="0" step="1" inputmode="numeric" placeholder="0" /></div></div>
       <div class="modal-actions"><button class="btn btn-secondary" id="driverUnloadableCancel" type="button">Peruuta</button><button class="btn btn-primary" id="driverUnloadableSave" type="button">Tallenna merkintä</button></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="driverAddJobModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="driverAddJobTitle" style="max-width:min(760px,96vw);">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;">
+        <div><h3 id="driverAddJobTitle" style="margin-bottom:.25rem;">➕ Lisää keikka ajojärjestykseen</h3>
+        <p class="modal-file-meta">Lisäys onnistuu kesken lastauksen tai kuljetuksen. Jo kuitatut keikat säilyvät ennallaan.</p></div>
+        <button type="button" class="btn btn-secondary" id="driverAddJobClose">Sulje</button>
+      </div>
+      <div class="driver-add-source-grid">
+        <button type="button" class="btn btn-primary" id="driverAddJobPdfButton">📄 PDF-tiedosto</button>
+        <button type="button" class="btn btn-primary" id="driverAddJobCameraButton">📷 Skannaa kameralla</button>
+        <button type="button" class="btn btn-secondary" id="driverAddJobGalleryButton">🖼️ Kuva galleriasta</button>
+      </div>
+      <input type="file" id="driverAddJobPdfInput" accept=".pdf,application/pdf" hidden>
+      <input type="file" id="driverAddJobCameraInput" accept="image/*" capture="environment" hidden>
+      <input type="file" id="driverAddJobGalleryInput" accept="image/*" hidden>
+      <div class="driver-add-status" id="driverAddJobStatus" role="status" aria-live="polite">Valitse PDF tai skannaa paperilähete kameralla.</div>
+      <div class="driver-add-preview" id="driverAddJobPreview">
+        <img id="driverAddJobPreviewImage" alt="Skannatun lähetteen esikatselu">
+        <div class="actions" style="justify-content:center;margin-top:.65rem;">
+          <button type="button" class="btn btn-secondary" id="driverAddJobRotate">↻ Käännä kuvaa</button>
+          <button type="button" class="btn btn-secondary" id="driverAddJobRetake">Ota/valitse kuva uudelleen</button>
+        </div>
+      </div>
+      <div id="driverAddJobForm" hidden>
+        <div class="modal-fields">
+          <div><label for="driverAddJobRecipient">Vastaanottaja *</label><input type="text" id="driverAddJobRecipient" autocomplete="organization" placeholder="Yrityksen tai vastaanottajan nimi"></div>
+          <div><label for="driverAddJobAddress">Toimitusosoite *</label><input type="text" id="driverAddJobAddress" autocomplete="street-address" placeholder="Katuosoite ja talonumero"></div>
+          <div><label for="driverAddJobPostalCity">Postinumero ja paikkakunta</label><input type="text" id="driverAddJobPostalCity" placeholder="Esimerkiksi 01380 Vantaa"></div>
+          <div><label for="driverAddJobTracking">Seurantanumero</label><input type="text" id="driverAddJobTracking" autocomplete="off"></div>
+        </div>
+        <div class="driver-add-cargo-grid">
+          <div><label for="driverAddJobEur">EUR-lavat</label><input type="number" id="driverAddJobEur" min="0" step="0.5" inputmode="decimal"></div>
+          <div><label for="driverAddJobTeho">Teho-lavat</label><input type="number" id="driverAddJobTeho" min="0" step="0.5" inputmode="decimal"></div>
+          <div><label for="driverAddJobRollCages">Rullakot</label><input type="number" id="driverAddJobRollCages" min="0" step="1" inputmode="numeric"></div>
+          <div><label for="driverAddJobPackages">Kollit</label><input type="number" id="driverAddJobPackages" min="0" step="1" inputmode="numeric"></div>
+        </div>
+      </div>
+      <div id="driverAddJobPlacement" hidden>
+        <h4 style="margin:.9rem 0 .25rem;">Mihin väliin keikka lisätään?</h4>
+        <p class="modal-file-meta" id="driverAddJobPlacementHelp">Napauta sijoitusväliä. Valittu väli näkyy vihreänä.</p>
+        <div class="driver-placement-list" id="driverAddJobPlacementList"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="driverAddJobCancel">Peruuta</button>
+        <button type="button" class="btn btn-success" id="driverAddJobConfirm" disabled>Lisää keikka</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="driverOrderModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="driverOrderTitle" style="max-width:min(820px,96vw);">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;">
+        <div><h3 id="driverOrderTitle" style="margin-bottom:.25rem;">↕ Järjestä keikat</h3>
+        <p class="modal-file-meta" id="driverOrderHelp">Napauta keikan kohdalla Siirrä ja valitse sitten sijoitusväli. Kuitatut keikat on lukittu.</p></div>
+        <button type="button" class="btn btn-secondary" id="driverOrderClose">Sulje</button>
+      </div>
+      <div class="driver-add-status" id="driverOrderStatus" role="status" aria-live="polite"></div>
+      <div class="driver-order-list" id="driverOrderList"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="driverOrderUndo" disabled>↩️ Peruuta siirto</button>
+        <button type="button" class="btn btn-secondary" id="driverOrderCancelMove" hidden>Peruuta valinta</button>
+        <button type="button" class="btn btn-primary" id="driverOrderDone">Valmis</button>
+      </div>
     </div>
   </div>
 
@@ -1457,7 +1549,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.01 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.02 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1683,6 +1775,31 @@
     const driverUnloadableInfo = document.getElementById("driverUnloadableInfo");
     const driverUnloadableToggle = document.getElementById("driverUnloadableToggle");
     const driverUnloadedPackageCount = document.getElementById("driverUnloadedPackageCount");
+    const driverAddJobModal = document.getElementById("driverAddJobModal");
+    const driverAddJobStatus = document.getElementById("driverAddJobStatus");
+    const driverAddJobPdfInput = document.getElementById("driverAddJobPdfInput");
+    const driverAddJobCameraInput = document.getElementById("driverAddJobCameraInput");
+    const driverAddJobGalleryInput = document.getElementById("driverAddJobGalleryInput");
+    const driverAddJobPreview = document.getElementById("driverAddJobPreview");
+    const driverAddJobPreviewImage = document.getElementById("driverAddJobPreviewImage");
+    const driverAddJobForm = document.getElementById("driverAddJobForm");
+    const driverAddJobRecipient = document.getElementById("driverAddJobRecipient");
+    const driverAddJobAddress = document.getElementById("driverAddJobAddress");
+    const driverAddJobPostalCity = document.getElementById("driverAddJobPostalCity");
+    const driverAddJobTracking = document.getElementById("driverAddJobTracking");
+    const driverAddJobEur = document.getElementById("driverAddJobEur");
+    const driverAddJobTeho = document.getElementById("driverAddJobTeho");
+    const driverAddJobRollCages = document.getElementById("driverAddJobRollCages");
+    const driverAddJobPackages = document.getElementById("driverAddJobPackages");
+    const driverAddJobPlacement = document.getElementById("driverAddJobPlacement");
+    const driverAddJobPlacementHelp = document.getElementById("driverAddJobPlacementHelp");
+    const driverAddJobPlacementList = document.getElementById("driverAddJobPlacementList");
+    const driverAddJobConfirm = document.getElementById("driverAddJobConfirm");
+    const driverOrderModal = document.getElementById("driverOrderModal");
+    const driverOrderList = document.getElementById("driverOrderList");
+    const driverOrderStatus = document.getElementById("driverOrderStatus");
+    const driverOrderUndoButton = document.getElementById("driverOrderUndo");
+    const driverOrderCancelMoveButton = document.getElementById("driverOrderCancelMove");
     const driverSaveNotice = document.getElementById("driverSaveNotice");
     const driverSaveNoticeText = document.getElementById("driverSaveNoticeText");
     const driverSaveRetry = document.getElementById("driverSaveRetry");
@@ -1786,6 +1903,10 @@
     let driverRouteLayer = null;
     let driverRouteState = null;
     let draggedDriverStopId = null;
+    let driverAddJobState = null;
+    let driverAddJobBusy = false;
+    let driverOrderMoveStopId = null;
+    let driverOrderUndo = null;
     let driverGeometryRequestId = 0;
     let driverMapWindow = null;
     let driverMapRenderRevision = 0;
@@ -4345,6 +4466,7 @@
           <div class="transport-route-facts">
             ${driverTransportSummaryHtml(stop)}
           </div>
+          <div class="driver-phase-job-actions"><button type="button" class="btn btn-primary" data-driver-add-job>➕ Lisää keikka</button><button type="button" class="btn btn-secondary" data-driver-order-current="${escapeHtml(stop.id)}" ${driverStopIsLocked(stop) ? "disabled" : ""}>↕ Siirrä tätä keikkaa</button></div>
           <div class="transport-actions">
             <button class="btn btn-secondary" type="button" data-transport-action="preview">🔍 Esikatselu</button>
             <button class="btn btn-secondary" type="button" data-transport-action="info">ℹ️ Kohteen info</button>
@@ -5162,9 +5284,10 @@
       if (!state || typeof state !== "object") return null;
       const ordered = (Array.isArray(state.ordered) ? state.ordered : []).map((stop, index) => normalizeDriverRouteStop(stop, index)).filter(Boolean);
       const unresolved = (Array.isArray(state.unresolved) ? state.unresolved : []).map((stop, index) => normalizeDriverRouteStop(stop, ordered.length + index)).filter(Boolean);
-      const invalidOrdered = ordered.filter(stop => !validDriverRouteGeo(stop.geo));
+      const invalidOrdered = ordered.filter(stop => !validDriverRouteGeo(stop.geo) && !stop.manualOrder);
       const unresolvedIds = new Set(unresolved.map(stop => stop.id));
-      state.ordered = ordered.filter(stop => validDriverRouteGeo(stop.geo));
+      // Käsin sijoitettu uusi keikka säilyttää paikkansa myös ilman karttapistettä.
+      state.ordered = ordered.filter(stop => validDriverRouteGeo(stop.geo) || stop.manualOrder);
       state.unresolved = [...unresolved, ...invalidOrdered.filter(stop => !unresolvedIds.has(stop.id))];
       state.manualCandidates = (Array.isArray(state.manualCandidates) ? state.manualCandidates : []).map((stop, index) => normalizeDriverRouteStop(stop, index)).filter(stop => stop && validDriverRouteGeo(stop.geo));
       const depotPoint = {lat:60.2785, lon:25.0405, label:"Lastaus (01380 Vantaa)"};
@@ -5258,6 +5381,92 @@
         used += units;
       }
       return normalizeDriverLoadBreaks(result, orderedStops.length);
+    }
+
+    function clampDriverInsertIndex(index, length) {
+      const value = Number(index);
+      if (!Number.isFinite(value)) return Math.max(0, length);
+      return Math.max(0, Math.min(Math.max(0, length), Math.round(value)));
+    }
+
+    function driverStopIsLocked(stop) {
+      return !!String(stop?.confirmation || "").trim();
+    }
+
+    function driverLastLockedIndex(stops) {
+      let result = -1;
+      (Array.isArray(stops) ? stops : []).forEach((stop, index) => {
+        if (driverStopIsLocked(stop)) result = index;
+      });
+      return result;
+    }
+
+    function driverCanPlaceAtSlot(stops, slotIndex, movingIndex = -1) {
+      const list = Array.isArray(stops) ? stops : [];
+      const slot = clampDriverInsertIndex(slotIndex, list.length);
+      if (movingIndex >= 0 && driverStopIsLocked(list[movingIndex])) return false;
+      // Uusi tai siirrettävä keikka ei saa hypätä jo kuitatun keikan eteen.
+      return slot > driverLastLockedIndex(list);
+    }
+
+    function moveDriverStopInList(stops, fromIndex, slotIndex) {
+      const list = Array.isArray(stops) ? [...stops] : [];
+      if (!Number.isInteger(fromIndex) || fromIndex < 0 || fromIndex >= list.length) return null;
+      if (!driverCanPlaceAtSlot(list, slotIndex, fromIndex)) return null;
+      const slot = clampDriverInsertIndex(slotIndex, list.length);
+      const [moved] = list.splice(fromIndex, 1);
+      const insertIndex = clampDriverInsertIndex(slot > fromIndex ? slot - 1 : slot, list.length);
+      list.splice(insertIndex, 0, moved);
+      return list;
+    }
+
+    function driverJobMergeKey(stop) {
+      if (!stop || typeof stop !== "object") return "";
+      const addressKey = physicalAddressKey(stop);
+      if (!addressKey || addressKey.startsWith("unique:")) return "";
+      const recipientKey = companyKey(stop.recipient) || normalizeText(stop.recipient || "");
+      return recipientKey ? `${addressKey}|recipient:${recipientKey}` : "";
+    }
+
+    function findDriverMergeTarget(stops, candidate) {
+      const candidateKey = driverJobMergeKey(candidate);
+      const candidateStreet = normalizeStreetKey(candidate?.streetKey || "");
+      const candidatePostal = String(candidate?.postalCode || "").replace(/\s/g, "");
+      const candidateRecipient = companyKey(candidate?.recipient) || normalizeText(candidate?.recipient || "");
+      if (!candidateRecipient || (!candidateKey && !candidateStreet)) return null;
+      return (Array.isArray(stops) ? stops : []).find(stop => {
+        if (!stop || stop === candidate || driverStopIsLocked(stop)) return false;
+        if (candidateKey && driverJobMergeKey(stop) === candidateKey) return true;
+        const recipientKey = companyKey(stop.recipient) || normalizeText(stop.recipient || "");
+        const street = normalizeStreetKey(stop.streetKey || "");
+        const postal = String(stop.postalCode || "").replace(/\s/g, "");
+        return !!candidateStreet && street === candidateStreet && recipientKey === candidateRecipient &&
+          (!candidatePostal || !postal || candidatePostal === postal);
+      }) || null;
+    }
+
+    function mergeDriverStopData(target, incoming) {
+      if (!target || !incoming) return target;
+      const incomingFiles = Array.isArray(incoming.files) && incoming.files.length
+        ? incoming.files
+        : [{ file:incoming.file, originalFile:incoming.originalFile || incoming.file, originalKey:incoming.originalKey || "", fileName:incoming.fileName || incoming.file?.name || "lahete.pdf", recipient:incoming.recipient || "", trackingNumber:incoming.trackingNumber || "", eur:Number(incoming.eur) || 0, teho:Number(incoming.teho) || 0, rollCages:Number(incoming.rollCages) || 0, packageCount:Number(incoming.packageCount) || 0, weightKg:incoming.weightKg ?? null, volumeM3:incoming.volumeM3 ?? null }];
+      target.files = [...(Array.isArray(target.files) ? target.files : []), ...incomingFiles];
+      target.pdfCount = target.files.length;
+      target.fileNames = target.files.map(entry => entry.fileName || entry.file?.name || "lahete.pdf");
+      target.eur = (Number(target.eur) || 0) + (Number(incoming.eur) || 0);
+      target.teho = (Number(target.teho) || 0) + (Number(incoming.teho) || 0);
+      target.rollCages = (Number(target.rollCages) || 0) + (Number(incoming.rollCages) || 0);
+      target.packageCount = (Number(target.packageCount) || 0) + (Number(incoming.packageCount) || 0);
+      const weights = [target.weightKg, incoming.weightKg].filter(value => value != null && Number.isFinite(Number(value))).map(Number);
+      const volumes = [target.volumeM3, incoming.volumeM3].filter(value => value != null && Number.isFinite(Number(value))).map(Number);
+      target.weightKg = weights.length ? weights.reduce((sum, value) => sum + value, 0) : null;
+      target.volumeM3 = volumes.length ? volumes.reduce((sum, value) => sum + value, 0) : null;
+      target.trackingNumber = [...new Set([target.trackingNumber, incoming.trackingNumber].flatMap(value => String(value || "").split(",")).map(value => value.trim()).filter(Boolean))].join(", ");
+      target.recipientPhones = [...new Set([...(target.recipientPhones || []), target.recipientPhone, incoming.recipientPhone].filter(Boolean))];
+      target.customerPhones = [...new Set([...(target.customerPhones || []), target.customerPhone, incoming.customerPhone].filter(Boolean))];
+      if (!target.customerNumber && incoming.customerNumber) target.customerNumber = incoming.customerNumber;
+      if (!target.deliveryTime && incoming.deliveryTime) target.deliveryTime = incoming.deliveryTime;
+      return target;
     }
 
     function driverRoutePointsWithReload(orderedStops, startPoint, endPoint, loadBreaks = []) {
@@ -5523,17 +5732,17 @@
         (unloadableStopCount ? ` · <span class="driver-route-unload-badge">${unloadableStopCount} purkukelpoista keikkaa</span>` : "") +
         (unresolved.length ? ` · <span style="color:var(--warning)">${unresolved.length} osoitetta ei voitu sijoittaa reitille</span>` : "");
       driverRouteList.innerHTML = ordered.map((stop, index) => `
-        <div class="driver-route-stop${driverStopUnloadRecommendation(stop).recommended ? " unloadable" : ""}" draggable="true" data-driver-stop-id="${escapeHtml(stop.id)}" ${stop.geo ? "" : 'style="border-color:rgba(245,158,11,0.55)"'} title="Raahaa pysähdys uuteen kohtaan">
+        <div class="driver-route-stop${driverStopUnloadRecommendation(stop).recommended ? " unloadable" : ""}" draggable="${driverStopIsLocked(stop) ? "false" : "true"}" data-driver-stop-id="${escapeHtml(stop.id)}" ${stop.geo ? "" : 'style="border-color:rgba(245,158,11,0.55)"'} title="${driverStopIsLocked(stop) ? "Kuitattu keikka on lukittu" : "Raahaa tai käytä Siirrä-painiketta"}">
           <span class="driver-route-number" ${stop.geo ? "" : 'style="background:var(--warning)"'}>${index + 1}</span>
           <div><strong>${escapeHtml(stop.recipient)}</strong><div class="driver-route-address">${stop.geo ? "" : "Ei karttapistettä · "}${escapeHtml(stop.address || stop.postalCode)}</div>${driverRouteUnloadBadgeHtml(stop)}</div>
-          <span class="driver-route-tools"><span class="driver-route-pdfs">☰ &nbsp;${stop.pdfCount} PDF</span>${stop.geo ? "" : `<button type="button" class="driver-preview-btn" draggable="false" data-driver-route-diagnostics="${escapeHtml(stop.id)}" title="Näytä osoitehaun tiedot">🛠️ Haku</button>`}<button type="button" class="driver-preview-btn driver-info-button" draggable="false" data-driver-route-info="${escapeHtml(stop.id)}" title="Näytä kohteen lisätiedot">ℹ️ Info</button><button type="button" class="driver-preview-btn" draggable="false" data-driver-route-preview="${escapeHtml(stop.id)}" title="Esikatsele tämän keikan PDF">🔍</button></span>
+          <span class="driver-route-tools"><span class="driver-route-pdfs">☰ &nbsp;${stop.pdfCount} PDF</span>${driverStopIsLocked(stop) ? `<span class="driver-route-pdfs">🔒 Kuitattu</span>` : `<button type="button" class="driver-preview-btn driver-move-btn" draggable="false" data-driver-route-move="${escapeHtml(stop.id)}">↕ Siirrä</button><button type="button" class="driver-preview-btn" draggable="false" data-driver-route-up="${escapeHtml(stop.id)}" ${index === 0 ? "disabled" : ""} title="Siirrä ylöspäin" aria-label="Siirrä keikkaa ylöspäin">↑</button><button type="button" class="driver-preview-btn" draggable="false" data-driver-route-down="${escapeHtml(stop.id)}" ${index === ordered.length - 1 ? "disabled" : ""} title="Siirrä alaspäin" aria-label="Siirrä keikkaa alaspäin">↓</button>`}${stop.geo ? "" : `<button type="button" class="driver-preview-btn" draggable="false" data-driver-route-diagnostics="${escapeHtml(stop.id)}" title="Näytä osoitehaun tiedot">🛠️ Haku</button>`}<button type="button" class="driver-preview-btn driver-info-button" draggable="false" data-driver-route-info="${escapeHtml(stop.id)}" title="Näytä kohteen lisätiedot">ℹ️ Info</button><button type="button" class="driver-preview-btn" draggable="false" data-driver-route-preview="${escapeHtml(stop.id)}" title="Esikatsele tämän keikan PDF">🔍</button></span>
         </div>
         ${breakByAfter.has(index + 1) ? (() => { const loadBreak = breakByAfter.get(index + 1); return `<div class="driver-route-stop" style="border-color:rgba(168,85,247,0.7);background:rgba(168,85,247,0.08)"><span class="driver-route-number" style="background:#a855f7">L${loadBreak.loadNumber}</span><div><strong>Lastaus ${loadBreak.loadNumber}</strong><div class="driver-route-address">Palaa lähtö-/lastausosoitteeseen: ${escapeHtml(driverStartAddress.value.trim())}</div></div><span class="driver-route-pdfs">${loadBreak.forced ? "Kapasiteetti" : "Käsin"}</span></div>`; })() : ""}
       `).join("") + unresolved.map(stop => `
         <div class="driver-route-stop${driverStopUnloadRecommendation(stop).recommended ? " unloadable" : ""}" draggable="true" data-driver-stop-id="${escapeHtml(stop.id)}" style="border-color:rgba(245,158,11,0.55)" title="Karttapiste puuttuu – raahaa keikka haluamaasi kohtaan ajojärjestyksessä">
           <span class="driver-route-number" style="background:var(--warning)">!</span>
           <div><strong>${escapeHtml(stop.recipient)}</strong><div class="driver-route-address">Osoitetta ei löytynyt kartalta: ${escapeHtml(stop.address || stop.postalCode || "puuttuu")} · raahaa ajojärjestykseen</div>${driverRouteUnloadBadgeHtml(stop)}</div>
-          <span class="driver-route-tools"><span class="driver-route-pdfs">☰ &nbsp;${stop.pdfCount} PDF</span><button type="button" class="driver-preview-btn" draggable="false" data-driver-route-diagnostics="${escapeHtml(stop.id)}" title="Näytä osoitehaun tiedot">🛠️ Haku</button><button type="button" class="driver-preview-btn driver-info-button" draggable="false" data-driver-route-info="${escapeHtml(stop.id)}" title="Näytä kohteen lisätiedot">ℹ️ Info</button><button type="button" class="driver-preview-btn" draggable="false" data-driver-route-preview="${escapeHtml(stop.id)}" title="Esikatsele tämän keikan PDF">🔍</button></span>
+          <span class="driver-route-tools"><span class="driver-route-pdfs">☰ &nbsp;${stop.pdfCount} PDF</span>${driverStopIsLocked(stop) ? `<span class="driver-route-pdfs">🔒 Kuitattu</span>` : `<button type="button" class="driver-preview-btn driver-move-btn" draggable="false" data-driver-route-move="${escapeHtml(stop.id)}">↕ Siirrä</button>`}<button type="button" class="driver-preview-btn" draggable="false" data-driver-route-diagnostics="${escapeHtml(stop.id)}" title="Näytä osoitehaun tiedot">🛠️ Haku</button><button type="button" class="driver-preview-btn driver-info-button" draggable="false" data-driver-route-info="${escapeHtml(stop.id)}" title="Näytä kohteen lisätiedot">ℹ️ Info</button><button type="button" class="driver-preview-btn" draggable="false" data-driver-route-preview="${escapeHtml(stop.id)}" title="Esikatsele tämän keikan PDF">🔍</button></span>
         </div>
       `).join("");
       driverManualActions.style.display = "none";
@@ -5898,6 +6107,636 @@
         btnChooseDriverRoute.disabled = false;
       }
     }
+
+    const MAX_DRIVER_ADD_IMAGE_BYTES = 25 * 1024 * 1024;
+
+    function currentDriverPhaseStop() {
+      if (!driverRouteState) return null;
+      if (driverCurrentPhase === "transport") return driverTransportStops()[driverTransportIndex] || null;
+      if (driverCurrentPhase === "loading") {
+        const item = driverLoadingItems()[driverLoadingIndex];
+        return item?.kind === "stop" ? item.stop : null;
+      }
+      return null;
+    }
+
+    function captureDriverPhasePosition() {
+      const transportStop = driverTransportStops()[driverTransportIndex] || null;
+      const loadingItem = driverLoadingItems()[driverLoadingIndex] || null;
+      return {
+        transportStopId: transportStop?.id || null,
+        loadingStopId: loadingItem?.kind === "stop" ? loadingItem.stop.id : null,
+        loadingKind: loadingItem?.kind || null,
+        loadingLoadNumber: loadingItem?.loadNumber || null,
+      };
+    }
+
+    function restoreDriverPhasePosition(position) {
+      if (!driverRouteState || !position) return;
+      if (position.transportStopId) {
+        const index = driverTransportStops().findIndex(stop => stop.id === position.transportStopId);
+        if (index >= 0) driverTransportIndex = index;
+      }
+      const items = driverLoadingItems();
+      let loadingIndex = position.loadingStopId
+        ? items.findIndex(item => item.kind === "stop" && item.stop.id === position.loadingStopId)
+        : -1;
+      if (loadingIndex < 0 && position.loadingKind === "transport") {
+        loadingIndex = items.findIndex(item => item.kind === "transport" && item.loadNumber === position.loadingLoadNumber);
+      }
+      if (loadingIndex >= 0) driverLoadingIndex = loadingIndex;
+      else driverLoadingIndex = Math.max(0, Math.min(Math.max(0, items.length - 1), driverLoadingIndex));
+    }
+
+    function driverOrderSnapshot() {
+      if (!driverRouteState) return null;
+      return {
+        orderedIds: (driverRouteState.ordered || []).map(stop => stop.id),
+        unresolvedIds: (driverRouteState.unresolved || []).map(stop => stop.id),
+        loadBreaks: (driverRouteState.loadBreaks || []).map(item => ({ ...item })),
+        position: captureDriverPhasePosition(),
+      };
+    }
+
+    function refreshDriverAfterOrderChange(position, message = "") {
+      if (!driverRouteState) return;
+      driverRouteState.loadBreaks = recalculateDriverLoadBreaks(driverRouteState.ordered || [], driverRouteState.loadBreaks || []);
+      driverRouteState.pdfCount = [...(driverRouteState.ordered || []), ...(driverRouteState.unresolved || [])]
+        .reduce((sum, stop) => sum + (Number(stop.pdfCount) || (stop.files || []).length || 0), 0);
+      driverRouteState.roadGeometry = null;
+      restoreDriverPhasePosition(position);
+      renderDriverFiles();
+      if (driverCurrentPhase === "loading") renderDriverLoading();
+      else if (driverCurrentPhase === "transport") renderDriverTransportList();
+      else renderDriverRouteResult(true);
+      queueDriverSessionSave();
+      if (driverCombinedPdfBytes) {
+        enqueueDriverPdfSave(() => syncDriverCombinedPdf({ downloadFallback:false }), "Päivitetään ajojärjestys-PDF").catch(error => {
+          console.warn("Yhdistetyn PDF:n päivitys järjestysmuutoksen jälkeen epäonnistui", error);
+          showDriverSaveNotice("Järjestys tallennettiin, mutta yhdistetyn PDF:n päivitys epäonnistui. Yritä tallennusta uudelleen.", "error", true);
+        });
+      }
+      if (message) showDriverSaveNotice(message, "success");
+    }
+
+    function setDriverAddJobStatus(message, isError = false) {
+      driverAddJobStatus.textContent = message || "";
+      driverAddJobStatus.classList.toggle("error", !!isError);
+    }
+
+    function resetDriverAddJobForm() {
+      [driverAddJobRecipient, driverAddJobAddress, driverAddJobPostalCity, driverAddJobTracking,
+        driverAddJobEur, driverAddJobTeho, driverAddJobRollCages, driverAddJobPackages]
+        .forEach(input => { input.value = ""; });
+      driverAddJobForm.hidden = true;
+      driverAddJobPlacement.hidden = true;
+      driverAddJobPlacementList.innerHTML = "";
+      driverAddJobPreview.classList.remove("open");
+      driverAddJobPreviewImage.removeAttribute("src");
+      driverAddJobPreviewImage.style.transform = "";
+      driverAddJobConfirm.disabled = true;
+    }
+
+    function closeDriverAddJobModal() {
+      if (driverAddJobState?.imageUrl) URL.revokeObjectURL(driverAddJobState.imageUrl);
+      driverAddJobState = null;
+      driverAddJobBusy = false;
+      [driverAddJobPdfInput, driverAddJobCameraInput, driverAddJobGalleryInput].forEach(input => { input.value = ""; });
+      resetDriverAddJobForm();
+      driverAddJobModal.classList.remove("open");
+    }
+
+    function openDriverAddJobModal() {
+      if (!driverRouteState?.ordered?.length && !driverRouteState?.unresolved?.length) {
+        alert("Lisää keikka vasta, kun ajojärjestys on luotu.");
+        return;
+      }
+      if (driverRouteState.manualSelecting) {
+        alert("Viimeistele ensin kartalta tehtävä käsivalinta (Optimoi loput), sitten voit lisätä keikan.");
+        return;
+      }
+      closeDriverAddJobModal();
+      driverAddJobState = { kind:null, stops:[], files:[], selectedSlot:null, imageFile:null, imageUrl:"", rotation:0, imageInput:null };
+      setDriverAddJobStatus("Valitse PDF tai skannaa paperilähete kameralla. Skannauksesta vastaanottaja ja osoite kirjoitetaan käsin.");
+      driverAddJobModal.classList.add("open");
+    }
+
+    function driverAddJobDefaultSlot() {
+      const ordered = driverRouteState?.ordered || [];
+      const current = currentDriverPhaseStop();
+      const currentIndex = current ? ordered.indexOf(current) : -1;
+      const wanted = currentIndex >= 0 ? currentIndex + 1 : ordered.length;
+      return Math.max(wanted, driverLastLockedIndex(ordered) + 1);
+    }
+
+    function driverPlacementSlotLabel(slot, total) {
+      if (slot === 0) return "⬆️ Lisää ensimmäiseksi";
+      if (slot >= total) return "⬇️ Lisää viimeiseksi";
+      return "➕ Lisää tähän väliin";
+    }
+
+    function renderDriverAddJobPlacement() {
+      const state = driverAddJobState;
+      if (!state || !state.stops.length) return;
+      const ordered = driverRouteState.ordered || [];
+      const mergeTargets = state.stops.map(stop => findDriverMergeTarget([...ordered, ...(driverRouteState.unresolved || [])], stop));
+      state.mergeTargets = mergeTargets;
+      const newStops = state.stops.filter((stop, index) => !mergeTargets[index]);
+      driverAddJobPlacement.hidden = false;
+      if (!newStops.length) {
+        driverAddJobPlacementHelp.textContent = "Sama asiakas ja osoite löytyvät jo ajojärjestyksestä. Lähete liitetään olemassa olevaan keikkaan eikä uutta keikkaa luoda.";
+        driverAddJobPlacementList.innerHTML = mergeTargets.map(target =>
+          `<div class="driver-placement-stop"><span class="driver-route-number">↪</span><div><strong>${escapeHtml(target.recipient)}</strong><div class="driver-route-address">${escapeHtml(target.address || target.postalCode || "")} · liitetään tähän keikkaan</div></div><span></span></div>`
+        ).join("");
+        driverAddJobConfirm.disabled = driverAddJobBusy;
+        return;
+      }
+      if (state.selectedSlot == null || !driverCanPlaceAtSlot(ordered, state.selectedSlot)) {
+        state.selectedSlot = driverAddJobDefaultSlot();
+      }
+      const current = currentDriverPhaseStop();
+      driverAddJobPlacementHelp.textContent = current
+        ? `Oletuksena keikka tulee seuraavaksi nykyisen keikan (${current.recipient}) jälkeen. Napauta muuta väliä tarvittaessa.`
+        : "Napauta sijoitusväliä. Valittu väli näkyy vihreänä.";
+      const parts = [];
+      for (let slot = 0; slot <= ordered.length; slot++) {
+        const allowed = driverCanPlaceAtSlot(ordered, slot);
+        parts.push(`<button type="button" class="driver-placement-slot${slot === state.selectedSlot ? " selected" : ""}" data-driver-add-slot="${slot}" ${allowed ? "" : "disabled"}>${allowed ? driverPlacementSlotLabel(slot, ordered.length) : "🔒 Ei voi lisätä kuitatun keikan eteen"}</button>`);
+        if (slot < ordered.length) {
+          const stop = ordered[slot];
+          parts.push(`<div class="driver-placement-stop"><span class="driver-route-number">${slot + 1}</span><div><strong>${escapeHtml(stop.recipient)}</strong><div class="driver-route-address">${escapeHtml(stop.address || stop.postalCode || "")}${driverStopIsLocked(stop) ? " · 🔒 kuitattu" : ""}</div></div><span>${Number(stop.pdfCount) || 1} PDF</span></div>`);
+        }
+      }
+      if (mergeTargets.some(Boolean)) {
+        parts.push(`<div class="driver-placement-stop"><span class="driver-route-number">↪</span><div><strong>Osa lähetteistä liitetään olemassa olevaan keikkaan</strong><div class="driver-route-address">Sama asiakas ja osoite löytyvät jo ajojärjestyksestä.</div></div><span></span></div>`);
+      }
+      driverAddJobPlacementList.innerHTML = parts.join("");
+      driverAddJobConfirm.disabled = driverAddJobBusy;
+      const selected = driverAddJobPlacementList.querySelector(".driver-placement-slot.selected");
+      selected?.scrollIntoView({ block:"nearest" });
+    }
+
+    function parseDriverCargoNumber(value) {
+      const number = Number(String(value ?? "").replace(",", "."));
+      return Number.isFinite(number) && number > 0 ? number : 0;
+    }
+
+    function fillDriverAddJobForm(stop) {
+      driverAddJobRecipient.value = stop.recipient || "";
+      driverAddJobAddress.value = stop.address || "";
+      driverAddJobPostalCity.value = [stop.postalCode, stop.city].filter(Boolean).join(" ");
+      driverAddJobTracking.value = stop.trackingNumber || "";
+      driverAddJobEur.value = Number(stop.eur) > 0 ? stop.eur : "";
+      driverAddJobTeho.value = Number(stop.teho) > 0 ? stop.teho : "";
+      driverAddJobRollCages.value = Number(stop.rollCages) > 0 ? stop.rollCages : "";
+      driverAddJobPackages.value = Number(stop.packageCount) > 0 ? stop.packageCount : "";
+      driverAddJobForm.hidden = false;
+    }
+
+    function applyDriverAddJobForm(stop) {
+      const recipient = driverAddJobRecipient.value.trim();
+      const address = driverAddJobAddress.value.trim();
+      const postalCity = driverAddJobPostalCity.value.trim();
+      if (!recipient) throw new Error("Kirjoita vastaanottaja.");
+      if (!address) throw new Error("Kirjoita toimitusosoite.");
+      const postalMatch = postalCity.match(/\b(\d{5})\b/);
+      const postalCode = postalMatch?.[1] || stop.postalCode || "";
+      const city = postalCity.replace(/\b\d{5}\b/, "").trim() || stop.city || "";
+      const addressChanged = normalizeText(address) !== normalizeText(stop.address || "") || postalCode !== (stop.postalCode || "");
+      stop.recipient = recipient;
+      stop.address = address;
+      stop.postalCode = postalCode;
+      stop.city = city;
+      stop.trackingNumber = driverAddJobTracking.value.trim();
+      stop.eur = parseDriverCargoNumber(driverAddJobEur.value);
+      stop.teho = parseDriverCargoNumber(driverAddJobTeho.value);
+      stop.rollCages = parseDriverCargoNumber(driverAddJobRollCages.value);
+      stop.packageCount = parseDriverCargoNumber(driverAddJobPackages.value);
+      if (addressChanged) stop.geo = null;
+      normalizeStop(stop, { preserveGeo: !addressChanged });
+      const entry = (stop.files || [])[0];
+      if (entry) {
+        entry.recipient = stop.recipient;
+        entry.address = stop.address;
+        entry.postalCode = stop.postalCode;
+        entry.city = stop.city;
+        entry.trackingNumber = stop.trackingNumber;
+        entry.eur = stop.eur;
+        entry.teho = stop.teho;
+        entry.rollCages = stop.rollCages;
+        entry.packageCount = stop.packageCount;
+      }
+      return stop;
+    }
+
+    function driverFileAlreadyInRoute(file) {
+      const key = `${file.name}|${file.size}|${file.lastModified || 0}`;
+      return driverPdfFiles.some(existing => `${existing.name}|${existing.size}|${existing.lastModified || 0}` === key);
+    }
+
+    async function handleDriverAddJobPdf(file) {
+      if (!file) return;
+      if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
+        throw new Error("Valittu tiedosto ei ole PDF. Valitse lähetteen PDF-tiedosto.");
+      }
+      if (file.size > MAX_ZIP_PDF_BYTES) throw new Error(`PDF on yli ${Math.round(MAX_ZIP_PDF_BYTES / 1024 / 1024)} Mt. Valitse pienempi tiedosto.`);
+      if (driverFileAlreadyInRoute(file)) throw new Error("Tämä PDF on jo lisätty ajojärjestykseen.");
+      setDriverAddJobStatus("Luetaan lähetteen tietoja PDF:stä…");
+      const entries = await splitReadyDriverRoutePdf(file);
+      const stops = [];
+      for (const entry of entries) stops.push(await createReadyDriverStop(entry));
+      const grouped = groupDriverStopsByAddress(stops);
+      if (!grouped.length) throw new Error("PDF:stä ei löytynyt lähetettä.");
+      driverAddJobState = { kind:"pdf", stops:grouped, files:[file], selectedSlot:null, imageFile:null, imageUrl:"", rotation:0, imageInput:null };
+      driverAddJobPreview.classList.remove("open");
+      if (grouped.length === 1) {
+        fillDriverAddJobForm(grouped[0]);
+        setDriverAddJobStatus("Tarkista PDF:stä luetut tiedot ja valitse sijoitusväli.");
+      } else {
+        driverAddJobForm.hidden = true;
+        setDriverAddJobStatus(`PDF:stä löytyi ${grouped.length} keikkaa. Ne lisätään valittuun väliin samassa järjestyksessä.`);
+      }
+      renderDriverAddJobPlacement();
+    }
+
+    function handleDriverAddJobImage(file, input) {
+      if (!file) return;
+      if (!String(file.type || "").startsWith("image/")) {
+        throw new Error("Valittu tiedosto ei ole kuva. Valitse lähetteestä otettu kuva.");
+      }
+      if (file.size > MAX_DRIVER_ADD_IMAGE_BYTES) throw new Error("Kuva on yli 25 Mt. Ota kuva uudelleen tai valitse pienempi kuva.");
+      if (driverAddJobState?.imageUrl) URL.revokeObjectURL(driverAddJobState.imageUrl);
+      const imageUrl = URL.createObjectURL(file);
+      driverAddJobState = { kind:"image", stops:[{ recipient:"", address:"", postalCode:"", city:"", trackingNumber:"", eur:0, teho:0, rollCages:0, packageCount:0, files:[] }], files:[], selectedSlot:null, imageFile:file, imageUrl, rotation:0, imageInput:input };
+      driverAddJobPreviewImage.src = imageUrl;
+      driverAddJobPreviewImage.style.transform = "";
+      driverAddJobPreview.classList.add("open");
+      fillDriverAddJobForm(driverAddJobState.stops[0]);
+      setDriverAddJobStatus("Kuva muutetaan PDF-sivuksi. Kirjoita vastaanottaja ja osoite, tarkista kuvan suunta ja valitse sijoitusväli.");
+      renderDriverAddJobPlacement();
+      setTimeout(() => driverAddJobRecipient.focus(), 50);
+    }
+
+    async function decodeDriverAddJobImage(file) {
+      if (window.createImageBitmap) {
+        try { return await createImageBitmap(file, { imageOrientation:"from-image" }); } catch (error) { /* käytetään tavallista kuvan latausta */ }
+      }
+      const url = URL.createObjectURL(file);
+      try {
+        const image = new Image();
+        await new Promise((resolve, reject) => {
+          image.onload = resolve;
+          image.onerror = () => reject(new Error("Kuvaa ei voitu lukea. Ota kuva uudelleen."));
+          image.src = url;
+        });
+        return image;
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    }
+
+    async function createDriverImagePdfFile(file, rotation, recipient) {
+      const source = await decodeDriverAddJobImage(file);
+      const sourceWidth = source.width || source.naturalWidth;
+      const sourceHeight = source.height || source.naturalHeight;
+      if (!sourceWidth || !sourceHeight) throw new Error("Kuvan kokoa ei voitu lukea. Ota kuva uudelleen.");
+      const maxSide = 2000;
+      const scale = Math.min(1, maxSide / Math.max(sourceWidth, sourceHeight));
+      const width = Math.max(1, Math.round(sourceWidth * scale));
+      const height = Math.max(1, Math.round(sourceHeight * scale));
+      const turned = rotation === 90 || rotation === 270;
+      const canvas = document.createElement("canvas");
+      canvas.width = turned ? height : width;
+      canvas.height = turned ? width : height;
+      const context = canvas.getContext("2d");
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.translate(canvas.width / 2, canvas.height / 2);
+      context.rotate(rotation * Math.PI / 180);
+      context.drawImage(source, -width / 2, -height / 2, width, height);
+      source.close?.();
+      const jpegBlob = await new Promise((resolve, reject) => {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Kuvan pakkaus epäonnistui. Ota kuva uudelleen.")), "image/jpeg", 0.82);
+      });
+      const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
+      const { PDFDocument } = window.PDFLib;
+      const pdf = await PDFDocument.create();
+      const landscape = canvas.width > canvas.height;
+      const pageWidth = landscape ? 841.89 : 595.28;
+      const pageHeight = landscape ? 595.28 : 841.89;
+      const page = pdf.addPage([pageWidth, pageHeight]);
+      const embedded = await pdf.embedJpg(jpegBytes);
+      const margin = 24;
+      const fit = Math.min((pageWidth - margin * 2) / canvas.width, (pageHeight - margin * 2) / canvas.height);
+      const drawWidth = canvas.width * fit;
+      const drawHeight = canvas.height * fit;
+      page.drawImage(embedded, { x:(pageWidth - drawWidth) / 2, y:(pageHeight - drawHeight) / 2, width:drawWidth, height:drawHeight });
+      const pdfBytes = await pdf.save();
+      const safeName = String(recipient || "lahete").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "lahete";
+      return new File([pdfBytes], `skannattu-${safeName}.pdf`, { type:"application/pdf", lastModified:Date.now() });
+    }
+
+    async function confirmDriverAddJob() {
+      const state = driverAddJobState;
+      if (!state?.stops?.length || driverAddJobBusy) return;
+      driverAddJobBusy = true;
+      driverAddJobConfirm.disabled = true;
+      try {
+        const position = captureDriverPhasePosition();
+        if (state.kind === "image") {
+          const draft = applyDriverAddJobForm(state.stops[0]);
+          setDriverAddJobStatus("Muutetaan kuvaa PDF-sivuksi…");
+          const pdfFile = await createDriverImagePdfFile(state.imageFile, state.rotation, draft.recipient);
+          const stop = normalizeDriverRouteStop({
+            id:`driver-added-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            recipient:draft.recipient,
+            address:draft.address,
+            postalCode:draft.postalCode,
+            city:draft.city,
+            streetKey:draft.streetKey || "",
+            trackingNumber:draft.trackingNumber,
+            eur:draft.eur,
+            teho:draft.teho,
+            rollCages:draft.rollCages,
+            packageCount:draft.packageCount,
+            file:pdfFile,
+            fileName:pdfFile.name,
+            files:[{ file:pdfFile, originalFile:pdfFile, originalKey:"", fileName:pdfFile.name, recipient:draft.recipient, address:draft.address, postalCode:draft.postalCode, city:draft.city, trackingNumber:draft.trackingNumber, eur:draft.eur, teho:draft.teho, rollCages:draft.rollCages, packageCount:draft.packageCount, weightKg:null, volumeM3:null }],
+            pdfCount:1,
+            confirmation:"",
+            reservations:"",
+            driverNote:"",
+          });
+          state.stops = [stop];
+          state.files = [pdfFile];
+        } else if (state.stops.length === 1) {
+          applyDriverAddJobForm(state.stops[0]);
+        }
+        renderDriverAddJobPlacement();
+        const ordered = driverRouteState.ordered || (driverRouteState.ordered = []);
+        const unresolved = driverRouteState.unresolved || (driverRouteState.unresolved = []);
+        let insertSlot = clampDriverInsertIndex(state.selectedSlot ?? ordered.length, ordered.length);
+        if (!driverCanPlaceAtSlot(ordered, insertSlot)) insertSlot = driverLastLockedIndex(ordered) + 1;
+        let addedCount = 0;
+        let mergedCount = 0;
+        for (const stop of state.stops) {
+          const target = findDriverMergeTarget([...ordered, ...unresolved], stop);
+          if (target) {
+            mergeDriverStopData(target, stop);
+            mergedCount++;
+            continue;
+          }
+          if (!stop.geo) {
+            setDriverAddJobStatus(`Haetaan osoitetta kartalta: ${stop.recipient}…`);
+            try { await geocodeStop(stop); } catch (error) { console.warn("Uuden keikan geokoodaus epäonnistui", error); }
+          }
+          if (!stop.geo) stop.manualOrder = true;
+          ordered.splice(insertSlot, 0, stop);
+          insertSlot++;
+          addedCount++;
+        }
+        for (const file of state.files) {
+          if (!driverPdfFiles.some(existing => existing === file)) driverPdfFiles.push(file);
+        }
+        const recipientText = state.stops.map(stop => stop.recipient).join(", ");
+        closeDriverAddJobModal();
+        refreshDriverAfterOrderChange(position, addedCount
+          ? `✅ Keikka lisätty ajojärjestykseen: ${recipientText}`
+          : `✅ Lähete liitettiin olemassa olevaan keikkaan: ${recipientText}`);
+      } catch (error) {
+        console.error("Keikan lisäys epäonnistui", error);
+        setDriverAddJobStatus(error?.message || "Keikan lisäys epäonnistui. Tarkista tiedot ja yritä uudelleen.", true);
+      } finally {
+        driverAddJobBusy = false;
+        if (driverAddJobState) driverAddJobConfirm.disabled = false;
+      }
+    }
+
+    function driverOrderRowHtml(stop, index, total, unresolved = false) {
+      const locked = driverStopIsLocked(stop);
+      const moving = driverOrderMoveStopId === stop.id;
+      const current = currentDriverPhaseStop();
+      const currentIndex = current ? (driverRouteState.ordered || []).indexOf(current) : -1;
+      const canNext = !unresolved && currentIndex >= 0 && current?.id !== stop.id && driverCanPlaceAtSlot(driverRouteState.ordered || [], currentIndex + 1, index);
+      const canLast = unresolved
+        ? driverCanPlaceAtSlot(driverRouteState.ordered || [], (driverRouteState.ordered || []).length)
+        : index < total - 1 && driverCanPlaceAtSlot(driverRouteState.ordered || [], total, index);
+      return `<div class="driver-order-row${moving ? " moving" : ""}${locked ? " locked" : ""}">
+        <span class="driver-route-number"${unresolved ? ' style="background:var(--warning)"' : ""}>${unresolved ? "!" : index + 1}</span>
+        <div><strong>${escapeHtml(stop.recipient)}</strong><div class="driver-route-address">${escapeHtml(stop.address || stop.postalCode || "")}${locked ? " · 🔒 kuitattu" : ""}${unresolved ? " · ei karttapistettä" : ""}</div></div>
+        <div class="driver-order-tools">
+          ${locked ? `<span class="driver-route-pdfs">🔒 Lukittu</span>` : `
+            <button type="button" class="btn ${moving ? "btn-success" : "btn-secondary"}" data-driver-order-action="move" data-stop-id="${escapeHtml(stop.id)}">${moving ? "Valittu" : "↕ Siirrä"}</button>
+            ${unresolved ? "" : `<button type="button" class="btn btn-secondary" data-driver-order-action="up" data-stop-id="${escapeHtml(stop.id)}" ${index === 0 ? "disabled" : ""} aria-label="Siirrä ylöspäin">↑</button>
+            <button type="button" class="btn btn-secondary" data-driver-order-action="down" data-stop-id="${escapeHtml(stop.id)}" ${index === total - 1 ? "disabled" : ""} aria-label="Siirrä alaspäin">↓</button>`}
+            <button type="button" class="btn btn-secondary" data-driver-order-action="next" data-stop-id="${escapeHtml(stop.id)}" ${canNext || unresolved ? "" : "disabled"}>Seuraavaksi</button>
+            <button type="button" class="btn btn-secondary" data-driver-order-action="last" data-stop-id="${escapeHtml(stop.id)}" ${canLast ? "" : "disabled"}>Viimeiseksi</button>`}
+        </div>
+      </div>`;
+    }
+
+    function renderDriverOrderModal() {
+      if (!driverRouteState) return;
+      const ordered = driverRouteState.ordered || [];
+      const unresolved = driverRouteState.unresolved || [];
+      const movingStop = findDriverRouteStop(driverOrderMoveStopId);
+      driverOrderStatus.textContent = movingStop
+        ? `Siirretään: ${movingStop.recipient}. Napauta sijoitusväliä tai peruuta valinta.`
+        : "Napauta keikan kohdalla Siirrä ja valitse sitten sijoitusväli. Kuitatut keikat on lukittu.";
+      driverOrderCancelMoveButton.hidden = !movingStop;
+      driverOrderUndoButton.disabled = !driverOrderUndo;
+      const movingIndex = movingStop ? ordered.indexOf(movingStop) : -1;
+      const parts = [];
+      for (let slot = 0; slot <= ordered.length; slot++) {
+        if (movingStop) {
+          const allowed = driverCanPlaceAtSlot(ordered, slot, movingIndex);
+          const label = slot === 0 ? "⬆️ Siirrä ensimmäiseksi" : slot === ordered.length ? "⬇️ Siirrä viimeiseksi" : "➕ Siirrä tähän väliin";
+          parts.push(`<button type="button" class="driver-order-slot" data-driver-order-slot="${slot}" ${allowed ? "" : "disabled"}>${allowed ? label : "🔒 Ei voi siirtää kuitatun keikan eteen"}</button>`);
+        }
+        if (slot < ordered.length) parts.push(driverOrderRowHtml(ordered[slot], slot, ordered.length));
+      }
+      if (unresolved.length) {
+        parts.push(`<div class="driver-order-row"><span class="driver-route-number" style="background:var(--warning)">!</span><div><strong>Ei karttapistettä</strong><div class="driver-route-address">Nämä voi siirtää ajojärjestykseen Siirrä-painikkeella.</div></div><span></span></div>`);
+        unresolved.forEach((stop, index) => parts.push(driverOrderRowHtml(stop, index, unresolved.length, true)));
+      }
+      driverOrderList.innerHTML = parts.join("") || `<div class="driver-order-row"><span></span><div>Ei keikkoja järjestettäväksi.</div><span></span></div>`;
+    }
+
+    function openDriverOrderModal(preselectStopId = null) {
+      if (!driverRouteState?.ordered?.length && !driverRouteState?.unresolved?.length) {
+        alert("Järjestä keikat vasta, kun ajojärjestys on luotu.");
+        return;
+      }
+      if (driverRouteState.manualSelecting) {
+        alert("Viimeistele ensin kartalta tehtävä käsivalinta (Optimoi loput), sitten voit järjestää keikkoja.");
+        return;
+      }
+      const preselected = preselectStopId ? findDriverRouteStop(preselectStopId) : null;
+      driverOrderMoveStopId = preselected && !driverStopIsLocked(preselected) ? preselected.id : null;
+      renderDriverOrderModal();
+      driverOrderModal.classList.add("open");
+    }
+
+    function closeDriverOrderModal() {
+      driverOrderMoveStopId = null;
+      driverOrderModal.classList.remove("open");
+    }
+
+    function performDriverMove(stopId, slotIndex) {
+      if (!driverRouteState) return false;
+      const ordered = driverRouteState.ordered || [];
+      const unresolved = driverRouteState.unresolved || [];
+      const stop = findDriverRouteStop(stopId);
+      if (!stop || driverStopIsLocked(stop)) return false;
+      const position = captureDriverPhasePosition();
+      const snapshot = driverOrderSnapshot();
+      const orderedIndex = ordered.indexOf(stop);
+      if (orderedIndex >= 0) {
+        const moved = moveDriverStopInList(ordered, orderedIndex, slotIndex);
+        if (!moved) return false;
+        driverRouteState.ordered = moved;
+      } else {
+        const unresolvedIndex = unresolved.indexOf(stop);
+        if (unresolvedIndex < 0 || !driverCanPlaceAtSlot(ordered, slotIndex)) return false;
+        unresolved.splice(unresolvedIndex, 1);
+        if (!stop.geo) stop.manualOrder = true;
+        ordered.splice(clampDriverInsertIndex(slotIndex, ordered.length), 0, stop);
+      }
+      driverOrderUndo = snapshot;
+      driverOrderMoveStopId = null;
+      refreshDriverAfterOrderChange(position, `↕ Keikka siirretty: ${stop.recipient}`);
+      if (driverOrderModal.classList.contains("open")) renderDriverOrderModal();
+      return true;
+    }
+
+    function undoDriverMove() {
+      if (!driverRouteState || !driverOrderUndo) return;
+      const allStops = new Map([...(driverRouteState.ordered || []), ...(driverRouteState.unresolved || [])].map(stop => [stop.id, stop]));
+      const ordered = driverOrderUndo.orderedIds.map(id => allStops.get(id)).filter(Boolean);
+      const unresolved = driverOrderUndo.unresolvedIds.map(id => allStops.get(id)).filter(Boolean);
+      const knownIds = new Set([...ordered, ...unresolved].map(stop => stop.id));
+      for (const stop of allStops.values()) if (!knownIds.has(stop.id)) ordered.push(stop);
+      driverRouteState.ordered = ordered;
+      driverRouteState.unresolved = unresolved;
+      driverRouteState.loadBreaks = driverOrderUndo.loadBreaks;
+      const position = driverOrderUndo.position;
+      driverOrderUndo = null;
+      driverOrderMoveStopId = null;
+      refreshDriverAfterOrderChange(position, "↩️ Siirto peruttu.");
+      if (driverOrderModal.classList.contains("open")) renderDriverOrderModal();
+    }
+
+    document.addEventListener("click", event => {
+      const addButton = event.target.closest("[data-driver-add-job]");
+      if (addButton) { openDriverAddJobModal(); return; }
+      const orderButton = event.target.closest("[data-driver-order]");
+      if (orderButton) { openDriverOrderModal(); return; }
+      const currentOrderButton = event.target.closest("[data-driver-order-current]");
+      if (currentOrderButton) { openDriverOrderModal(currentOrderButton.dataset.driverOrderCurrent); return; }
+      const routeMoveButton = event.target.closest("[data-driver-route-move]");
+      if (routeMoveButton) { openDriverOrderModal(routeMoveButton.dataset.driverRouteMove); return; }
+      const routeUpButton = event.target.closest("[data-driver-route-up]");
+      if (routeUpButton) {
+        const index = (driverRouteState?.ordered || []).findIndex(stop => stop.id === routeUpButton.dataset.driverRouteUp);
+        if (index > 0) performDriverMove(routeUpButton.dataset.driverRouteUp, index - 1);
+        return;
+      }
+      const routeDownButton = event.target.closest("[data-driver-route-down]");
+      if (routeDownButton) {
+        const index = (driverRouteState?.ordered || []).findIndex(stop => stop.id === routeDownButton.dataset.driverRouteDown);
+        if (index >= 0) performDriverMove(routeDownButton.dataset.driverRouteDown, index + 2);
+      }
+    });
+
+    document.getElementById("driverAddJobPdfButton").addEventListener("click", () => driverAddJobPdfInput.click());
+    document.getElementById("driverAddJobCameraButton").addEventListener("click", () => driverAddJobCameraInput.click());
+    document.getElementById("driverAddJobGalleryButton").addEventListener("click", () => driverAddJobGalleryInput.click());
+    document.getElementById("driverAddJobClose").addEventListener("click", closeDriverAddJobModal);
+    document.getElementById("driverAddJobCancel").addEventListener("click", closeDriverAddJobModal);
+    driverAddJobConfirm.addEventListener("click", confirmDriverAddJob);
+    driverAddJobPdfInput.addEventListener("change", async () => {
+      const file = driverAddJobPdfInput.files?.[0];
+      driverAddJobPdfInput.value = "";
+      if (!file) { setDriverAddJobStatus("PDF:n valinta peruttiin. Ajojärjestystä ei muutettu."); return; }
+      try { await handleDriverAddJobPdf(file); }
+      catch (error) { console.error(error); setDriverAddJobStatus(error?.message || "PDF:n lukeminen epäonnistui.", true); }
+    });
+    [driverAddJobCameraInput, driverAddJobGalleryInput].forEach(input => {
+      input.addEventListener("change", () => {
+        const file = input.files?.[0];
+        input.value = "";
+        if (!file) { setDriverAddJobStatus("Kuvan valinta peruttiin. Ajojärjestystä ei muutettu."); return; }
+        try { handleDriverAddJobImage(file, input); }
+        catch (error) { console.error(error); setDriverAddJobStatus(error?.message || "Kuvan lukeminen epäonnistui.", true); }
+      });
+    });
+    document.getElementById("driverAddJobRotate").addEventListener("click", () => {
+      if (!driverAddJobState) return;
+      driverAddJobState.rotation = (driverAddJobState.rotation + 90) % 360;
+      driverAddJobPreviewImage.style.transform = `rotate(${driverAddJobState.rotation}deg)`;
+    });
+    document.getElementById("driverAddJobRetake").addEventListener("click", () => {
+      (driverAddJobState?.imageInput || driverAddJobCameraInput).click();
+    });
+    [driverAddJobRecipient, driverAddJobAddress, driverAddJobPostalCity, driverAddJobTracking,
+      driverAddJobEur, driverAddJobTeho, driverAddJobRollCages, driverAddJobPackages].forEach(input => {
+      input.addEventListener("input", () => {
+        if (!driverAddJobState?.stops?.length || driverAddJobState.stops.length !== 1) return;
+        try {
+          applyDriverAddJobForm(driverAddJobState.stops[0]);
+          setDriverAddJobStatus(driverAddJobState.kind === "image"
+            ? "Kuva muutetaan PDF-sivuksi. Tarkista tiedot ja valitse sijoitusväli."
+            : "Tarkista PDF:stä luetut tiedot ja valitse sijoitusväli.");
+          renderDriverAddJobPlacement();
+        } catch (error) {
+          setDriverAddJobStatus(error.message, true);
+          driverAddJobConfirm.disabled = true;
+        }
+      });
+    });
+    driverAddJobPlacementList.addEventListener("click", event => {
+      const slotButton = event.target.closest("[data-driver-add-slot]");
+      if (!slotButton || !driverAddJobState) return;
+      driverAddJobState.selectedSlot = Number(slotButton.dataset.driverAddSlot);
+      renderDriverAddJobPlacement();
+    });
+    driverAddJobModal.addEventListener("click", event => {
+      if (event.target === driverAddJobModal && !driverAddJobBusy) closeDriverAddJobModal();
+    });
+
+    document.getElementById("driverOrderClose").addEventListener("click", closeDriverOrderModal);
+    document.getElementById("driverOrderDone").addEventListener("click", closeDriverOrderModal);
+    driverOrderCancelMoveButton.addEventListener("click", () => {
+      driverOrderMoveStopId = null;
+      renderDriverOrderModal();
+    });
+    driverOrderUndoButton.addEventListener("click", undoDriverMove);
+    driverOrderModal.addEventListener("click", event => {
+      if (event.target === driverOrderModal) closeDriverOrderModal();
+    });
+    driverOrderList.addEventListener("click", event => {
+      const slotButton = event.target.closest("[data-driver-order-slot]");
+      if (slotButton && driverOrderMoveStopId) {
+        performDriverMove(driverOrderMoveStopId, Number(slotButton.dataset.driverOrderSlot));
+        return;
+      }
+      const button = event.target.closest("[data-driver-order-action]");
+      if (!button || button.disabled) return;
+      const stopId = button.dataset.stopId;
+      const ordered = driverRouteState?.ordered || [];
+      const index = ordered.findIndex(stop => stop.id === stopId);
+      const action = button.dataset.driverOrderAction;
+      if (action === "move") {
+        driverOrderMoveStopId = driverOrderMoveStopId === stopId ? null : stopId;
+        renderDriverOrderModal();
+      } else if (action === "up" && index > 0) performDriverMove(stopId, index - 1);
+      else if (action === "down" && index >= 0) performDriverMove(stopId, index + 2);
+      else if (action === "next") {
+        const current = currentDriverPhaseStop();
+        const currentIndex = current ? ordered.indexOf(current) : -1;
+        performDriverMove(stopId, currentIndex >= 0 ? currentIndex + 1 : driverLastLockedIndex(ordered) + 1);
+      } else if (action === "last") performDriverMove(stopId, ordered.length);
+    });
 
     driverDropzone.addEventListener("click", () => driverFileInput.click());
     driverDropzone.addEventListener("keydown", event => {
@@ -6467,9 +7306,10 @@
       renderDriverLoadingPreview();
     });
     driverRouteList.addEventListener("dragstart", event => {
-      if (event.target.closest("[data-driver-route-preview], [data-driver-route-info], [data-driver-route-diagnostics]")) return event.preventDefault();
+      if (event.target.closest("button, [data-driver-route-preview], [data-driver-route-info], [data-driver-route-diagnostics]")) return event.preventDefault();
       const row = event.target.closest("[data-driver-stop-id]");
       if (!row || !driverRouteState) return;
+      if (driverStopIsLocked(findDriverRouteStop(row.dataset.driverStopId))) return event.preventDefault();
       draggedDriverStopId = row.dataset.driverStopId;
       event.dataTransfer.effectAllowed = "move";
       event.dataTransfer.setData("text/plain", draggedDriverStopId);
@@ -6488,27 +7328,13 @@
       const target = event.target.closest("[data-driver-stop-id]");
       if (!target || !draggedDriverStopId || !driverRouteState) return;
       if (target.dataset.driverStopId === draggedDriverStopId) return;
-      const fromOrderedIndex = driverRouteState.ordered.findIndex(stop => stop.id === draggedDriverStopId);
-      const fromUnresolvedIndex = driverRouteState.unresolved.findIndex(stop => stop.id === draggedDriverStopId);
-      if (fromOrderedIndex < 0 && fromUnresolvedIndex < 0) return;
       const targetOrderedIndex = driverRouteState.ordered.findIndex(stop => stop.id === target.dataset.driverStopId);
       const targetRect = target.getBoundingClientRect();
       const insertAfter = event.clientY > targetRect.top + targetRect.height / 2;
-      const moved = fromOrderedIndex >= 0
-        ? driverRouteState.ordered.splice(fromOrderedIndex, 1)[0]
-        : driverRouteState.unresolved.splice(fromUnresolvedIndex, 1)[0];
-      let insertIndex;
-      if (targetOrderedIndex < 0) {
-        insertIndex = driverRouteState.ordered.length;
-      } else {
-        insertIndex = targetOrderedIndex;
-        if (fromOrderedIndex >= 0 && fromOrderedIndex < targetOrderedIndex) insertIndex--;
-        if (insertAfter) insertIndex++;
+      const slot = targetOrderedIndex < 0 ? driverRouteState.ordered.length : targetOrderedIndex + (insertAfter ? 1 : 0);
+      if (!performDriverMove(draggedDriverStopId, slot)) {
+        showDriverSaveNotice("Keikkaa ei voi siirtää kuitatun keikan eteen. Kuitatut keikat on lukittu.", "error");
       }
-      driverRouteState.ordered.splice(Math.max(0, Math.min(insertIndex, driverRouteState.ordered.length)), 0, moved);
-      driverRouteState.loadBreaks = recalculateDriverLoadBreaks(driverRouteState.ordered, driverRouteState.loadBreaks);
-      driverRouteState.manualSelecting = false;
-      renderDriverRouteResult(true);
     });
     driverRouteList.addEventListener("dragend", () => {
       draggedDriverStopId = null;
@@ -6581,6 +7407,9 @@
       closeDriverLoadingPreview();
       closeDriverCoordinatePicker();
       closeDriverUnloadable();
+      closeDriverAddJobModal();
+      closeDriverOrderModal();
+      driverOrderUndo = null;
       driverSaveNotice.classList.remove("open");
       driverLastFailedSave = null;
       try { driverMapWindow?.close(); } catch (_) { /* Suljettu karttaikkuna ohitetaan. */ }
