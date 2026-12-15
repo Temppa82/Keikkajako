@@ -4,10 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v1.89</title>
+  <title>Lähetejako v2.00</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.23.0/dist/maplibre-gl.css" />
   <style>
     :root {
       --bg: #2c2e31;
@@ -326,7 +327,7 @@
     .btn-link:hover { color: var(--accent-hover); }
     .fleet-row {
       display: grid;
-      grid-template-columns: 36px 110px 1fr 100px;
+      grid-template-columns: 36px minmax(210px,280px) 1fr;
       gap: 0.75rem;
       align-items: center;
       padding: 0.6rem 0.75rem;
@@ -593,6 +594,9 @@
       font-size:2.6rem; line-height:1; pointer-events:none; filter:drop-shadow(0 3px 3px rgba(0,0,0,.65));
     }
     .coordinate-center-dot { position:absolute; left:50%; top:50%; z-index:499; width:8px; height:8px; transform:translate(-50%,-50%); border-radius:50%; background:#fff; box-shadow:0 0 0 2px #647f9f; pointer-events:none; }
+    /* Vektorikartta on vain taustataso. Leafletin keikkamerkkien pitää saada
+       hiiri- ja kosketustapahtumat myös MapLibre-pohjan päällä. */
+    .maplibregl-map, .maplibregl-canvas { pointer-events:none !important; }
     .tracking-number-button { width:100%; padding:.5rem .6rem; border:1px solid transparent; border-radius:9px; background:transparent; color:inherit; text-align:left; cursor:pointer; }
     .tracking-number-button:hover { border-color:var(--accent); background:rgba(100,127,159,.13); }
     .tracking-number-button.readonly { cursor:default; }
@@ -691,6 +695,34 @@
     .transport-page-label { position:sticky; top:0.35rem; z-index:2; float:right; margin:0.35rem; padding:0.2rem 0.5rem; border-radius:999px; background:rgba(15,23,42,0.82); color:#fff; font-size:0.72rem; }
     .transport-phone-buttons { display:flex; flex-wrap:wrap; gap:0.55rem; margin-top:0.7rem; }
     .transport-step-nav { display:flex; align-items:center; justify-content:space-between; gap:0.7rem; margin-top:0.9rem; }
+    .transport-utility-bar { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 54px; gap:.55rem; margin-top:.7rem; }
+    .transport-utility-bar .btn { min-width:0; min-height:52px; padding:.65rem .55rem; justify-content:center; font-size:1rem; font-weight:850; white-space:nowrap; }
+    .transport-utility-bar .settings-icon { width:54px; padding:.65rem; font-size:1.35rem; }
+    #driverView.driver-phase-loading #driverCloudActions,
+    #driverView.driver-phase-transport #driverCloudActions { display:none !important; }
+    #driverView.driver-phase-loading #driverPhaseSwitcher { margin-bottom:.4rem !important; }
+    #driverView.driver-phase-loading #driverLoadingCard { padding-top:.65rem; }
+    #driverView.driver-phase-loading .driver-phase-top { margin-bottom:.15rem; }
+    #driverView.driver-phase-loading .driver-upload-intro { margin:.1rem 0 .35rem !important; }
+    #driverView.driver-phase-loading .loading-progress { margin:.45rem 0 .65rem; }
+    #driverView.driver-phase-transport #driverPhaseSwitcher { margin-bottom:.4rem !important; }
+    #driverView.driver-phase-transport #driverTransportCard { padding-top:.65rem; }
+    #driverView.driver-phase-transport .driver-phase-top { margin-bottom:.2rem; }
+    #driverView.driver-phase-transport #driverTransportIntro { margin:.15rem 0 .45rem; }
+    .dispatcher-settings-slot-title { font-weight:800; color:var(--accent); font-size:.8rem; margin-bottom:.12rem; }
+    .dispatcher-settings-columns { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-top:1rem; }
+    .dispatcher-settings-tabs { display:grid; grid-template-columns:1fr 1fr; gap:.45rem; margin:.8rem 0; }
+    .dispatcher-settings-panel[hidden] { display:none; }
+    .area-profile-controls { display:grid; grid-template-columns:minmax(145px,.7fr) minmax(190px,1.25fr) minmax(180px,1fr); gap:.55rem; align-items:end; padding:.8rem; margin-top:.75rem; border:1px solid var(--border); border-radius:8px; background:rgba(0,0,0,.08); }
+    .area-profile-controls label { display:flex; flex-direction:column; gap:.3rem; color:var(--muted); font-size:.78rem; }
+    .area-profile-controls select, .area-profile-controls input { width:100%; padding:.55rem .65rem; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:6px; font:inherit; }
+    .area-profile-actions { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:.45rem; align-items:center; }
+    .area-profile-status { flex:1 1 250px; color:var(--muted); font-size:.82rem; }
+    .vehicle-registry-list { display:grid; gap:.65rem; margin-top:.75rem; }
+    .vehicle-registry-row { display:grid; grid-template-columns:minmax(9rem,1fr) minmax(9rem,1fr) minmax(7rem,.7fr) auto; gap:.55rem; align-items:end; padding:.75rem; border:1px solid var(--border); border-radius:9px; background:var(--bg); }
+    .vehicle-registry-row label { min-width:0; color:var(--muted); font-size:.76rem; }
+    .vehicle-registry-row input, .vehicle-registry-row select { width:100%; margin-top:.25rem; padding:.55rem .65rem; background:var(--card); border:1px solid var(--border); border-radius:7px; color:var(--text); font:inherit; }
+    .area-vehicle-select { width:100%; margin-top:.35rem; padding:.45rem .55rem; }
     .gmail-results { max-height:44vh; overflow:auto; display:grid; gap:.45rem; margin-top:.75rem; }
     .gmail-result { display:grid; grid-template-columns:auto minmax(0,1fr); gap:.65rem; align-items:start; padding:.7rem; border:1px solid var(--border); border-radius:8px; background:var(--bg); }
     .gmail-result small { display:block; margin-top:.25rem; color:var(--muted); overflow-wrap:anywhere; }
@@ -727,6 +759,8 @@
       #driverPhaseSwitcher { grid-template-columns:repeat(2,minmax(0,1fr)) !important; position:relative !important; top:auto !important; }
       #driverPhaseSwitcher .btn { padding:.55rem .35rem; font-size:.78rem; }
       .fleet-row { grid-template-columns: 36px 1fr 80px; }
+      #dispatcherSettingsModal .fleet-row { grid-template-columns:36px minmax(0,1fr); align-items:start; }
+      #dispatcherSettingsModal .fleet-areas { grid-column:1 / -1; overflow-wrap:anywhere; line-height:1.4; }
       #settingsCard > div[style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
       .driver-route-settings { grid-template-columns: 1fr; }
       .driver-route-stop { grid-template-columns: 34px minmax(0, 1fr); }
@@ -738,10 +772,19 @@
       .loading-nav strong { grid-column:1 / -1; grid-row:1; text-align:center; }
       .loading-nav .btn { width:100%; justify-content:center; }
       .transport-route-facts { grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr); }
-      .transport-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .transport-actions { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.42rem; margin-top:.6rem; }
       .transport-phone-buttons { display:grid; grid-template-columns:1fr; }
       .transport-row { padding:.9rem; }
-      .transport-actions .btn, .transport-phone-buttons .btn { min-height:68px; font-size:1.15rem; }
+      .transport-actions .btn { min-height:58px; padding:.55rem .3rem; font-size:.93rem; }
+      .transport-phone-buttons .btn { min-height:58px; font-size:1rem; }
+      .transport-utility-bar { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 52px; gap:.4rem; }
+      .transport-utility-bar .btn { min-height:52px; padding:.55rem .35rem; font-size:.92rem; }
+      .transport-utility-bar .settings-icon { width:52px; font-size:1.25rem; }
+      .dispatcher-settings-columns { grid-template-columns:1fr; }
+      .area-profile-controls { grid-template-columns:1fr; }
+      .area-profile-actions { grid-column:1; }
+      .vehicle-registry-row { grid-template-columns:1fr 1fr; }
+      .vehicle-registry-row .btn { width:100%; }
       #driverView.driver-phase-loading > .container,
       #driverView.driver-phase-transport > .container { padding:0; }
       #driverView.driver-phase-loading #driverLoadingCard,
@@ -765,7 +808,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v1.89</div>
+      <div style="font-weight:600; color:var(--text);">v2.00</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -780,7 +823,10 @@
   <main class="mode-view" id="dispatcherView" role="tabpanel" aria-labelledby="dispatcherTab">
   <div class="container">
     <div class="card">
-      <h2>1. Raahaa lähetteet</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.5rem;">
+        <h2 style="margin:0;">1. Raahaa lähetteet</h2>
+        <button class="btn btn-secondary" id="btnDispatcherSettings" type="button" aria-label="Asetukset" title="Ajojärjestelijän asetukset" style="min-width:52px;font-size:1.25rem;justify-content:center;">⚙</button>
+      </div>
       <div class="dropzone" id="dropzone">
         <div style="font-size: 2.5rem;">📄</div>
         <p><strong>Raahaa PDF- tai ZIP-tiedostot tähän</strong> tai klikkaa valitaksesi</p>
@@ -791,29 +837,8 @@
     </div>
 
     <div class="card" id="settingsCard" style="display: none;">
-      <h2>2. Ajoneuvot & alueet</h2>
-      <p style="color:var(--muted); font-size:0.9rem; margin-bottom:1rem;">
-        Rastita töissä olevat autot. Valitse auto → merkitse <strong>📍 pääalue</strong> ja tarvittaessa <strong>⚖ tasausalue</strong>.
-        Keikat jaetaan autoille alueiden, työmäärän ja kapasiteetin perusteella. Kuljettaja päättää lopullisen ajojärjestyksen omassa näkymässään.
-      </p>
-      <div id="fleetList"></div>
-      <div style="margin-top:.8rem;padding:.75rem;border:1px solid var(--border);border-radius:8px;">
-        <label style="display:flex;gap:.6rem;align-items:center;"><input type="checkbox" id="dispatcherLearningEnabled" style="width:auto;"> <strong>Hyödynnä aikaisempia käsin tehtyjä jakoja</strong></label>
-        <div class="modal-file-meta" style="margin-top:.35rem;">Toistuvat käsin tehdyt autosiirrot vaikuttavat ehdotukseen. Kapasiteetti, aluevalinnat ja autokiellot ovat aina tärkeämpiä.</div>
-        <details style="margin-top:.55rem;"><summary>Opitut ehdotukset</summary><div id="dispatcherLearningRules" style="margin-top:.5rem;"></div><button class="btn btn-secondary" id="btnClearDispatcherLearning" type="button" style="margin-top:.5rem;">Tyhjennä oppimishistoria</button></details>
-      </div>
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem; margin-top:1rem;">
-        <div>
-          <h3 style="font-size:0.95rem; margin-bottom:0.5rem;">Alueet – <span id="selectedVehicleLabel">valitse auto</span></h3>
-          <input id="areaFilterInput" type="search" placeholder="Hae alueella tai postinumerolla…" style="width:100%;margin-bottom:0.65rem;padding:0.55rem 0.7rem;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font:inherit;" />
-          <div id="areaCheckboxes" style="display:flex; flex-direction:column; gap:0.35rem;"></div>
-        </div>
-        <div>
-          <h3 style="font-size:0.95rem; margin-bottom:0.5rem;">Kartta</h3>
-          <div id="areaMap" style="height:360px; border-radius:8px; border:1px solid var(--border); background:#1a1a2e; z-index:1;"></div>
-          <p style="font-size:0.8rem; color:var(--muted); margin-top:0.4rem;">Karttaklikkaus vaihtaa 📍 pääaluetta. Punainen = ei millekään autolle. 📍 = pääalue, ⚖ = tasaus.</p>
-        </div>
-      </div>
+      <h2>2. Keikkajako</h2>
+      <p style="color:var(--muted);font-size:.9rem;margin-bottom:.65rem;">Alue-slotit, ajoneuvot, kapasiteetit sekä pää- ja tasausalueet löytyvät ⚙ Asetuksista. Jakotapa on sama kuin versiossa 1.89.</p>
       <div class="actions">
         <button class="btn btn-primary" id="btnDistribute">Jaa keikat autoille</button>
         <select id="mapAssignVehicle" aria-label="Auto karttavalintaa varten" style="width:auto; min-width:130px; padding:0.55rem 0.7rem;">
@@ -821,7 +846,10 @@
         </select>
         <button class="btn btn-secondary" id="btnMapAssign" type="button">🗺️ Valitse kartasta</button>
         <button class="btn btn-secondary" id="btnClear">Tyhjennä lähetteet</button>
-        <button class="btn btn-secondary" id="btnResetFleet">Palauta oletuskalusto</button>
+      </div>
+      <div class="actions" style="margin-top:.75rem;align-items:center;">
+        <button class="btn btn-secondary dispatcher-appinfo-sync" id="btnDispatcherSyncCustomersTop" type="button">🔄 Synkronoi asiakkaat.json</button>
+        <span class="dispatcher-appinfo-sync-status" role="status" aria-live="polite" style="color:var(--muted);font-size:.86rem;">Osoitekorjaukset tallennetaan ensin laitteelle.</span>
       </div>
     </div>
 
@@ -856,6 +884,10 @@
           </thead>
           <tbody id="stopsBody"></tbody>
         </table>
+      </div>
+      <div class="actions" style="margin-top:1rem;align-items:center;">
+        <button class="btn btn-secondary dispatcher-appinfo-sync" id="btnDispatcherSyncCustomersBottom" type="button">🔄 Synkronoi asiakkaat.json</button>
+        <span class="dispatcher-appinfo-sync-status" role="status" aria-live="polite" style="color:var(--muted);font-size:.86rem;">Osoitekorjaukset tallennetaan ensin laitteelle.</span>
       </div>
     </div>
 
@@ -894,7 +926,7 @@
       <div class="card driver-upload-card" id="driverUploadCard">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:0.35rem;">
           <h2 style="margin-bottom:0;">1. Omat lähetteet</h2>
-          <button class="btn btn-secondary" id="btnDriverSettings" type="button">⚙️ Asetukset</button>
+          <button class="btn btn-secondary" id="btnDriverSettings" type="button" aria-label="Asetukset" title="Kuljettajan asetukset" style="min-width:52px;justify-content:center;font-size:1.25rem;">⚙</button>
         </div>
         <p class="driver-upload-intro">Lataa kuljettajalle kuuluvat PDF-lähetteet. Tarkista osoite jokaisen tiedoston 🔍-painikkeella ennen reitin muodostamista.</p>
         <div class="dropzone" id="driverDropzone" role="button" tabindex="0" aria-controls="driverFileInput">
@@ -962,7 +994,6 @@
           <div><h2 style="margin-bottom:.2rem;">📦 Lastausvaihe</h2><p class="driver-upload-intro" style="margin:0;">Yksi keikka kerrallaan lastausjärjestyksessä.</p></div>
           <div class="driver-phase-top-actions"><button class="btn btn-secondary" data-driver-reset type="button">🔄 Aloita alusta</button></div>
         </div>
-        <div class="driver-pdf-save-destination" style="margin-top:.75rem;padding:.7rem .85rem;border:1px solid var(--border);border-radius:8px;background:rgba(15,23,42,.38);font-size:.84rem;color:var(--muted);"></div>
         <div class="loading-progress"><span id="driverLoadingProgress"></span></div>
         <div class="loading-job">
           <div class="loading-badges" id="driverLoadingBadges"></div>
@@ -982,18 +1013,23 @@
             <button class="btn btn-primary" id="btnDriverLoadingNext" type="button">Seuraava →</button>
           </div>
         </div>
-        <div class="actions" style="margin-top:1rem;">
-          <button class="btn btn-success" id="btnDownloadUpdatedLoadingPdf" type="button">💾 Päivitä paikallinen PDF</button>
+        <div class="transport-utility-bar" aria-label="Tallennus ja asetukset">
+          <button class="btn btn-success" id="btnDownloadUpdatedLoadingPdf" type="button" title="Päivitä paikallinen PDF">💾 PDF</button>
+          <button class="btn btn-primary" id="btnSaveDriverLoadingToDrive" type="button" title="Tallenna PDF Driveen ja synkronoi asiakkaat.json">💾 ☁ PDF</button>
+          <button class="btn btn-secondary settings-icon" id="btnDriverLoadingSettings" type="button" aria-label="Asetukset" title="Asetukset">⚙</button>
         </div>
       </div>
       <div class="card" id="driverTransportCard" style="display:none;" hidden>
         <div class="driver-phase-top"><h2 id="driverTransportTitle">🚚 Kuorma kuljetuksessa</h2><div class="driver-phase-top-actions"><button class="btn btn-secondary" data-driver-reset type="button">🔄 Aloita alusta</button></div></div>
         <p class="driver-upload-intro" id="driverTransportIntro">Yksi keikka kerrallaan: tarkista lähete, navigoi, soita asiakkaalle ja kirjaa kuittaus tai varaumat.</p>
-        <div class="driver-pdf-save-destination" style="margin-bottom:.75rem;padding:.7rem .85rem;border:1px solid var(--border);border-radius:8px;background:rgba(15,23,42,.38);font-size:.84rem;color:var(--muted);"></div>
         <div class="transport-list" id="driverTransportList"></div>
-        <div class="actions">
+        <div class="actions" style="margin-top:.65rem;">
           <button class="btn btn-primary" id="btnFinishDriverLoad" type="button">📦 Kuorma toimitettu – seuraavaan lastaukseen</button>
-          <button class="btn btn-success" id="btnDownloadCompletedDriverPdf" type="button">💾 Päivitä paikallinen PDF</button>
+        </div>
+        <div class="transport-utility-bar" aria-label="Tallennus ja asetukset">
+          <button class="btn btn-success" id="btnDownloadCompletedDriverPdf" type="button" title="Päivitä paikallinen PDF">💾 PDF</button>
+          <button class="btn btn-primary" id="btnSaveDriverTransportToDrive" type="button" title="Tallenna PDF Driveen ja synkronoi asiakkaat.json">💾 ☁ PDF</button>
+          <button class="btn btn-secondary settings-icon" id="btnDriverTransportSettings" type="button" aria-label="Asetukset" title="Asetukset">⚙</button>
         </div>
       </div>
     </div>
@@ -1109,6 +1145,66 @@
 
   <div class="driver-save-notice" id="driverSaveNotice" role="status" aria-live="polite"><span id="driverSaveNoticeText"></span><button type="button" class="btn btn-secondary" id="driverSaveRetry" hidden>Yritä uudelleen</button></div>
 
+  <div class="modal-overlay" id="dispatcherSettingsModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dispatcherSettingsTitle" style="max-width:min(1040px,97vw);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;">
+        <h3 id="dispatcherSettingsTitle" style="margin:0;">⚙ Ajojärjestelijän asetukset</h3>
+        <button class="btn btn-secondary" id="btnCloseDispatcherSettings" type="button">Sulje</button>
+      </div>
+      <div class="dispatcher-settings-tabs" role="tablist" aria-label="Asetusryhmä">
+        <button class="btn btn-secondary active" type="button" data-dispatcher-settings-tab="areas" role="tab">Alueet</button>
+        <button class="btn btn-secondary" type="button" data-dispatcher-settings-tab="vehicles" role="tab">Ajoneuvot</button>
+      </div>
+      <section class="dispatcher-settings-panel" data-dispatcher-settings-panel="areas">
+        <p class="modal-file-meta">Valitse liikenteessä olevien autojen määrä ja sille tallennettu aluejako. Aluejako sisältää pää- ja tasausalueet; ajoneuvot valitaan erikseen Alue-slotien pudotusvalikoista.</p>
+        <div class="area-profile-controls">
+          <label>Autoja liikenteessä
+            <select id="dispatcherVehicleCount"><option value="3">3 autoa</option><option value="4">4 autoa</option><option value="5">5 autoa</option><option value="6">6 autoa</option></select>
+          </label>
+          <label>Tallennettu aluejako
+            <select id="dispatcherAreaProfileSelect"></select>
+          </label>
+          <label>Aluejaon nimi
+            <input id="dispatcherAreaProfileName" type="text" maxlength="80" placeholder="Esimerkiksi Normaali 5 autoa">
+          </label>
+          <div class="area-profile-actions">
+            <button class="btn btn-secondary" id="btnAddDispatcherAreaProfile" type="button">➕ Lisää aluejako</button>
+            <button class="btn btn-primary" id="btnSaveDispatcherAreaProfile" type="button">💾 Tallenna aluejako</button>
+            <button class="btn btn-secondary" id="btnDeleteDispatcherAreaProfile" type="button">Poista aluejako</button>
+            <span class="area-profile-status" id="dispatcherAreaProfileStatus" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+        <div id="fleetList" style="margin-top:.8rem;"></div>
+        <div style="margin-top:.8rem;padding:.75rem;border:1px solid var(--border);border-radius:8px;">
+          <label style="display:flex;gap:.6rem;align-items:center;"><input type="checkbox" id="dispatcherLearningEnabled" style="width:auto;"> <strong>Hyödynnä aikaisempia käsin tehtyjä jakoja</strong></label>
+          <div class="modal-file-meta" style="margin-top:.35rem;">Toistuvat käsin tehdyt autosiirrot vaikuttavat ehdotukseen. Kapasiteetti, aluevalinnat ja autokiellot ovat aina tärkeämpiä.</div>
+          <details style="margin-top:.55rem;"><summary>Opitut ehdotukset</summary><div id="dispatcherLearningRules" style="margin-top:.5rem;"></div><button class="btn btn-secondary" id="btnClearDispatcherLearning" type="button" style="margin-top:.5rem;">Tyhjennä oppimishistoria</button></details>
+        </div>
+        <div class="dispatcher-settings-columns">
+          <div>
+            <h3 style="font-size:.95rem;margin-bottom:.5rem;">Aluevalinnat – <span id="selectedVehicleLabel">valitse sloti</span></h3>
+            <input id="areaFilterInput" type="search" placeholder="Hae alueella tai postinumerolla…" style="width:100%;margin-bottom:.65rem;padding:.55rem .7rem;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font:inherit;" />
+            <div id="areaCheckboxes" style="display:flex;flex-direction:column;gap:.35rem;"></div>
+          </div>
+          <div>
+            <h3 style="font-size:.95rem;margin-bottom:.5rem;">Kartta</h3>
+            <div id="areaMap" style="height:360px;border-radius:8px;border:1px solid var(--border);background:#1a1a2e;z-index:1;"></div>
+            <p class="modal-file-meta" style="margin-top:.4rem;">Karttaklikkaus vaihtaa 📍 pääaluetta. Punainen = ei millekään slotille. 📍 = pääalue, ⚖ = tasaus.</p>
+          </div>
+        </div>
+      </section>
+      <section class="dispatcher-settings-panel" data-dispatcher-settings-panel="vehicles" hidden>
+        <p class="modal-file-meta">Ajoneuvon rekisterinumero toimii näkyvänä nimenä. Pakettiauton kapasiteetti ilmoitetaan kuutiometreinä ja kuorma-auton lavapaikkoina.</p>
+        <button class="btn btn-primary" id="btnAddDispatcherVehicle" type="button" style="margin-top:.65rem;">➕ Lisää ajoneuvo</button>
+        <div id="dispatcherVehicleRegistry" class="vehicle-registry-list"></div>
+      </section>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="btnResetFleet" type="button">Palauta oletusajoneuvot ja alueet</button>
+        <button class="btn btn-primary" id="btnDoneDispatcherSettings" type="button">Valmis</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="driverZipModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="driverZipTitle" style="max-width:min(560px,96vw);">
       <h3 id="driverZipTitle">📦 Valitse oma aineisto ZIP-paketista</h3>
@@ -1129,6 +1225,11 @@
   <div class="modal-overlay" id="driverSettingsModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="driverSettingsTitle" style="max-width:min(560px,96vw);">
       <h3 id="driverSettingsTitle">⚙️ Kuljettajan asetukset</h3>
+      <div style="padding:.75rem;border:1px solid var(--border);border-radius:8px;margin-bottom:.8rem;">
+        <strong>PDF-tallennus</strong>
+        <div class="driver-pdf-save-destination" id="driverSettingsPdfDestination" style="margin-top:.5rem;font-size:.84rem;color:var(--muted);"></div>
+        <div id="driverSettingsCloudStatus" class="modal-file-meta" role="status" aria-live="polite" style="margin-top:.45rem;"></div>
+      </div>
       <div class="modal-fields">
         <div>
           <label for="driverFirstName">Kuljettajan nimi</label>
@@ -1356,12 +1457,14 @@
   </div>
 
   <footer>
-    Lähetejako v1.89 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Päivän päätös näkyy varmasti viimeisen kuljetuksen lopussa
+    Lähetejako v2.00 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/maplibre-gl@5.23.0/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://apis.google.com/js/api.js" async defer></script>
@@ -1481,6 +1584,8 @@
     const btnDriverLoadingNext = document.getElementById("btnDriverLoadingNext");
     const driverLoadingPosition = document.getElementById("driverLoadingPosition");
     const btnDownloadUpdatedLoadingPdf = document.getElementById("btnDownloadUpdatedLoadingPdf");
+    const btnSaveDriverLoadingToDrive = document.getElementById("btnSaveDriverLoadingToDrive");
+    const btnDriverLoadingSettings = document.getElementById("btnDriverLoadingSettings");
     const btnOpenDriverTransport = document.getElementById("btnOpenDriverTransport");
     const btnGoTransport = document.getElementById("btnGoTransport");
     const driverTransportCard = document.getElementById("driverTransportCard");
@@ -1489,6 +1594,9 @@
     const driverTransportList = document.getElementById("driverTransportList");
     const btnFinishDriverLoad = document.getElementById("btnFinishDriverLoad");
     const btnDownloadCompletedDriverPdf = document.getElementById("btnDownloadCompletedDriverPdf");
+    const btnSaveDriverTransportToDrive = document.getElementById("btnSaveDriverTransportToDrive");
+    const btnDriverTransportSettings = document.getElementById("btnDriverTransportSettings");
+    const driverSettingsCloudStatus = document.getElementById("driverSettingsCloudStatus");
     const driverEntryModal = document.getElementById("driverEntryModal");
     const driverEntryTitle = document.getElementById("driverEntryTitle");
     const driverEntryCustomer = document.getElementById("driverEntryCustomer");
@@ -1585,6 +1693,22 @@
     let driverTehoUnloadMaxVolume = 0;
     let driverNavigateOtherDevice = false;
     let mmlApiKey = "";
+    const MAP_BASE_STYLE = "https://tiles.openfreemap.org/styles/positron";
+    const MAP_BASE_ATTRIBUTION = '<a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>';
+    function appMapBaseConfig() {
+      return { style:MAP_BASE_STYLE, attribution:MAP_BASE_ATTRIBUTION };
+    }
+    function addAppMapBaseLayer(map) {
+      if (!map || typeof L === "undefined") return null;
+      if (typeof L.maplibreGL !== "function") {
+        console.warn("[Kartta] OpenFreeMap-karttatasoa ei voitu alustaa. Karttamerkinnät toimivat ilman taustakarttaa.");
+        return null;
+      }
+      const layer = L.maplibreGL({ style:MAP_BASE_STYLE, attribution:MAP_BASE_ATTRIBUTION, interactive:false, pane:"tilePane" });
+      layer.addTo(map);
+      return layer;
+    }
+    window.getLahetejakoMapBaseConfig = appMapBaseConfig;
     let googleDriveClientId = "";
     let googleDriveApiKey = "";
     let googleDriveAccessToken = "";
@@ -1649,6 +1773,7 @@
     let draggedDriverStopId = null;
     let driverGeometryRequestId = 0;
     let driverMapWindow = null;
+    let driverMapRenderRevision = 0;
     let dispatcherMapWindow = null;
     let dispatcherMapGroups = [];
     let dispatcherMapSelectedPlate = "";
@@ -1704,6 +1829,10 @@
     let appInfoLoadPromise = null;
     let appInfoSyncPromise = Promise.resolve();
     let appInfoPendingMutations = [];
+    let appInfoLocalStateGeneration = 0;
+    let appInfoPersistQueue = Promise.resolve();
+    let appInfoHydrationPromise = Promise.resolve();
+    let appInfoLocalPersistError = "";
     try {
       const stored = JSON.parse(localStorage.getItem(ADDRESS_CORRECTIONS_STORAGE_KEY) || "{}");
       if (stored && typeof stored === "object" && !Array.isArray(stored)) savedAddressCorrections = stored;
@@ -2658,16 +2787,15 @@
         localRahtikirjatHandle = await readDriverPersistentValue("local-rahtikirjat-handle");
         const pendingPdf = await readDriverPersistentValue("local-folder-pdf-outbox");
         const pendingAppInfo = await readDriverPersistentValue("local-folder-appinfo-outbox");
-        if (Array.isArray(pendingAppInfo)) {
-          pendingAppInfo.forEach(item => { if (item?.id && !appInfoPendingMutations.some(current => current.id === item.id)) appInfoPendingMutations.push(item); });
-          persistAppInfoLocalState();
-        }
         if (pendingPdf?.bytes || (Array.isArray(pendingAppInfo) && pendingAppInfo.length)) localFolderLastError = "Laitteella on odottavia muutoksia. Paina Yritä tallennusta uudelleen.";
         await queryLocalFolderPermission();
-        if (driverStorageMode === "local-folder") {
-          loadAppInfoLocalState(LOCAL_FOLDER_ROOT_ID);
-          if (localFolderPermission === "granted") await loadAppInfoDatabase({force:true});
+        if (driverStorageMode === "local-folder") loadAppInfoLocalState(LOCAL_FOLDER_ROOT_ID);
+        if (Array.isArray(pendingAppInfo)) {
+          pendingAppInfo.forEach(item => { if (item?.id && !appInfoPendingMutations.some(current => current.id === item.id)) appInfoPendingMutations.push(item); });
+          appInfoPendingMutations.filter(item => !item.rootId || item.rootId === appInfoCacheRootId).forEach(item => applyAppInfoMutation(appInfoDatabase, item));
+          persistAppInfoLocalState();
         }
+        if (driverStorageMode === "local-folder" && localFolderPermission === "granted") await loadAppInfoDatabase({force:true});
       } catch (error) { console.warn("Paikallisen kansiokahvan palautus epäonnistui:", error); }
       updateLocalFolderStatus();
     }
@@ -2949,12 +3077,15 @@
     }
 
     function loadAppInfoLocalState(rootId = googleDriveFolderId) {
+      const generation = ++appInfoLocalStateGeneration;
       appInfoCacheRootId = rootId || "";
       appInfoDatabase = emptyAppInfoDatabase();
       appInfoFileId = "";
       appInfoFileVersion = "";
       appInfoFileEtag = "";
       appInfoLoadedAt = 0;
+      // Vanha localStorage-tallenne luetaan ensin synkronisesti ja migroidaan
+      // IndexedDB:hen. Näin päivitys ei hukkaa odottavia asiakastietomuutoksia.
       try {
         const cached = JSON.parse(localStorage.getItem(APP_INFO_CACHE_STORAGE_KEY) || "null");
         if (cached?.rootId === appInfoCacheRootId) {
@@ -2969,15 +3100,78 @@
         appInfoPendingMutations = Array.isArray(pending) ? pending.filter(item => item?.id && item?.type) : [];
       } catch (_) { appInfoPendingMutations = []; }
       appInfoPendingMutations.filter(item => !item.rootId || item.rootId === appInfoCacheRootId).forEach(item => applyAppInfoMutation(appInfoDatabase, item));
-      persistAppInfoLocalState();
+      appInfoHydrationPromise = hydrateAppInfoLocalState(appInfoCacheRootId, generation);
       return appInfoDatabase;
     }
 
-    function persistAppInfoLocalState() {
+    async function hydrateAppInfoLocalState(rootId, generation) {
       try {
-        localStorage.setItem(APP_INFO_CACHE_STORAGE_KEY, JSON.stringify({rootId:appInfoCacheRootId, fileId:appInfoFileId, fileVersion:appInfoFileVersion, loadedAt:appInfoLoadedAt, data:appInfoDatabase}));
-        localStorage.setItem(APP_INFO_PENDING_STORAGE_KEY, JSON.stringify(appInfoPendingMutations));
-      } catch (error) { console.warn("AppInfo-välimuistin tallennus epäonnistui:", error); }
+        const stored = await readDriverPersistentValue("appinfo-local-state-v2");
+        if (generation !== appInfoLocalStateGeneration || rootId !== appInfoCacheRootId) return;
+        if (stored?.rootId === rootId && stored.data) {
+          const pendingById = new Map();
+          [...(Array.isArray(stored.pending) ? stored.pending : []), ...appInfoPendingMutations]
+            .filter(item => item?.id && item?.type)
+            .forEach(item => pendingById.set(item.id, item));
+          appInfoPendingMutations = [...pendingById.values()];
+          appInfoDatabase = normalizeAppInfoDatabase(stored.data);
+          appInfoPendingMutations.filter(item => !item.rootId || item.rootId === rootId).forEach(item => applyAppInfoMutation(appInfoDatabase, item));
+          appInfoFileId = stored.fileId || appInfoFileId;
+          appInfoFileVersion = String(stored.fileVersion || appInfoFileVersion || "");
+          appInfoLoadedAt = Math.max(appInfoLoadedAt, Number(stored.loadedAt) || 0);
+          if (typeof updateDriverCloudSyncStatus === "function") updateDriverCloudSyncStatus();
+        }
+        await persistAppInfoLocalState();
+      } catch (error) {
+        if (generation !== appInfoLocalStateGeneration) return;
+        appInfoLocalPersistError = error?.message || String(error);
+        console.warn("AppInfo-tietojen lukeminen IndexedDB:stä epäonnistui:", error);
+        if (typeof showDriverSaveNotice === "function") showDriverSaveNotice("Asiakastietojen paikallinen tallennus ei toimi. Muutokset voivat kadota, jos sovellus suljetaan ennen Drive-synkronointia.", "error", true);
+      }
+    }
+
+    function persistAppInfoLocalState() {
+      const snapshot = JSON.parse(JSON.stringify({
+        rootId:appInfoCacheRootId,
+        fileId:appInfoFileId,
+        fileVersion:appInfoFileVersion,
+        loadedAt:appInfoLoadedAt,
+        savedAt:new Date().toISOString(),
+        data:appInfoDatabase,
+        pending:appInfoPendingMutations
+      }));
+      const operation = appInfoPersistQueue.then(async () => {
+        let indexedDbError = null;
+        try {
+          if (navigator.storage?.persist) await navigator.storage.persist().catch(() => false);
+          await writeDriverPersistentValue("appinfo-local-state-v2", snapshot);
+        } catch (error) { indexedDbError = error; }
+        if (!indexedDbError) {
+          appInfoLocalPersistError = "";
+          // IndexedDB on nyt ensisijainen tallennuspaikka. Vanhat localStorage-
+          // kopiot poistetaan, jotta ne eivät myöhemmin korvaa tuoreempia tietoja.
+          try {
+            localStorage.removeItem(APP_INFO_CACHE_STORAGE_KEY);
+            localStorage.removeItem(APP_INFO_PENDING_STORAGE_KEY);
+          } catch (_) {}
+          return true;
+        }
+        // Jos IndexedDB ei ole käytettävissä, yritetään vielä vanhaa tapaa.
+        try {
+          localStorage.setItem(APP_INFO_CACHE_STORAGE_KEY, JSON.stringify({rootId:snapshot.rootId, fileId:snapshot.fileId, fileVersion:snapshot.fileVersion, loadedAt:snapshot.loadedAt, data:snapshot.data}));
+          localStorage.setItem(APP_INFO_PENDING_STORAGE_KEY, JSON.stringify(snapshot.pending));
+          appInfoLocalPersistError = "";
+          return true;
+        } catch (localStorageError) {
+          appInfoLocalPersistError = indexedDbError?.message || localStorageError?.message || String(indexedDbError || localStorageError);
+          console.warn("AppInfo-välimuistin tallennus epäonnistui:", indexedDbError, localStorageError);
+          if (typeof showDriverSaveNotice === "function") showDriverSaveNotice("Asiakastietojen paikallinen tallennus epäonnistui. Synkronoi Driveen ennen sovelluksen sulkemista.", "error", true);
+          if (typeof updateDriverCloudSyncStatus === "function") updateDriverCloudSyncStatus();
+          return false;
+        }
+      });
+      appInfoPersistQueue = operation.catch(() => false);
+      return operation;
     }
 
     function customerRecordMatchScore(customer, identity) {
@@ -3082,7 +3276,7 @@
       if (!appInfoPendingMutations.some(item => item.id === mutation.id)) appInfoPendingMutations.push(mutation);
       applyAppInfoMutation(appInfoDatabase, mutation);
       persistAppInfoLocalState();
-      if (driverStorageMode === "local-folder") void writeDriverPersistentValue("local-folder-appinfo-outbox", appInfoPendingMutations).catch(error => console.warn("AppInfo-varmistuksen tallennus epäonnistui:", error));
+      if (driverStorageMode === "local-folder") void writeDriverPersistentValue("local-folder-appinfo-outbox", appInfoPendingMutations).catch(error => { console.warn("AppInfo-varmistuksen tallennus epäonnistui:", error); showDriverSaveNotice("Asiakastietojen varmuuskopion tallennus laitteelle epäonnistui.", "error", true); });
       if (typeof updateDriverCloudSyncStatus === "function") updateDriverCloudSyncStatus(`Asiakastiedot päivitetty laitteelle. ${appInfoPendingMutations.length} muutosta odottaa Drive-synkronointia.`);
       return mutation;
     }
@@ -3187,6 +3381,7 @@
     }
 
     async function loadAppInfoDatabase({force = false, migrate = false} = {}) {
+      await appInfoHydrationPromise.catch(() => {});
       if (driverStorageMode === "local-folder") {
         if (!localRahtikirjatHandle || await queryLocalFolderPermission() !== "granted") return appInfoDatabase;
         if (!force && appInfoLoadedAt && Date.now() - appInfoLoadedAt < 60000) return appInfoDatabase;
@@ -3282,16 +3477,25 @@
     }
 
     function updateDriverCloudSyncStatus(message = "") {
-      if (!driverCloudSyncStatus) return;
+      if (!driverCloudSyncStatus && !driverSettingsCloudStatus) return;
       if (message) {
-        driverCloudSyncStatus.textContent = message;
+        if (driverCloudSyncStatus) driverCloudSyncStatus.textContent = message;
+        if (driverSettingsCloudStatus) driverSettingsCloudStatus.textContent = message;
+        return;
+      }
+      if (appInfoLocalPersistError) {
+        const errorStatus = "Asiakastietojen paikallinen tallennus epäonnistui. Synkronoi Driveen ennen sovelluksen sulkemista.";
+        if (driverCloudSyncStatus) driverCloudSyncStatus.textContent = errorStatus;
+        if (driverSettingsCloudStatus) driverSettingsCloudStatus.textContent = errorStatus;
         return;
       }
       const pending = appInfoPendingMutations.length;
       const pdf = driverCombinedPdfBytes ? driverRoutePdfName() : "PDF:ää ei ole vielä muodostettu";
-      driverCloudSyncStatus.textContent = pending
+      const status = pending
         ? `${pdf}. Asiakkaat.json on päivitetty laitteella; ${pending} muutosta odottaa Drive-synkronointia.`
         : `${pdf}. Asiakkaat.json on ajan tasalla laitteen muistissa.`;
+      if (driverCloudSyncStatus) driverCloudSyncStatus.textContent = status;
+      if (driverSettingsCloudStatus) driverSettingsCloudStatus.textContent = status;
     }
     updateDriverCloudSyncStatus();
 
@@ -3653,7 +3857,7 @@
       const pendingBefore = appInfoPendingMutations.length;
       let pdfSaved = false;
       let appInfoSynced = false;
-      driverCloudSyncStatus.textContent = dayEnd ? "Päätetään päivää: tallennetaan PDF ja synkronoidaan asiakkaat.json…" : "Tallennetaan PDF Driveen ja synkronoidaan asiakkaat.json…";
+      updateDriverCloudSyncStatus(dayEnd ? "Päätetään päivää: tallennetaan PDF ja synkronoidaan asiakkaat.json…" : "Tallennetaan PDF Driveen ja synkronoidaan asiakkaat.json…");
       if (mode === "local-folder") {
         await loadAppInfoDatabase({force:true});
         await flushPendingAddressCorrections();
@@ -3668,7 +3872,7 @@
       if (!pdfSaved) throw new Error("PDF:n Drive-tallennus epäonnistui. Paikallinen tiedosto ja asiakastietojen muutokset säilyvät laitteella.");
       if (!appInfoSynced) throw new Error("PDF tallennettiin Driveen, mutta asiakkaat.json-synkronointia ei voitu vahvistaa. Muutokset säilyvät laitteella odottamassa uutta yritystä.");
       const destination = mode === "local-folder" ? "paikalliseen Rahtikirjat-kansioon" : "Google Driveen";
-      driverCloudSyncStatus.textContent = `PDF tallennettu ${destination}. Asiakkaat.json synkronoitu molempiin suuntiin${pendingBefore ? `; ${pendingBefore} paikallista muutosta vietiin Driveen` : ""}.`;
+      updateDriverCloudSyncStatus(`PDF tallennettu ${destination}. Asiakkaat.json synkronoitu molempiin suuntiin${pendingBefore ? `; ${pendingBefore} paikallista muutosta vietiin Driveen` : ""}.`);
       updateDriverPdfSaveDestination();
       return true;
     }
@@ -3687,7 +3891,9 @@
 
     function updateDriverSettingsButton() {
       const identity = [driverName, driverPlate].filter(Boolean).join(" · ");
-      btnDriverSettings.textContent = identity ? `⚙️ Asetukset · ${identity}` : "⚙️ Asetukset";
+      btnDriverSettings.textContent = "⚙";
+      btnDriverSettings.title = identity ? `Asetukset · ${identity}` : "Kuljettajan asetukset";
+      btnDriverSettings.setAttribute("aria-label", btnDriverSettings.title);
     }
     updateDriverSettingsButton();
 
@@ -3841,10 +4047,7 @@
       const start = center || { lat:60.2055, lon:24.6559 };
       if (!driverCoordinateMap) {
         driverCoordinateMap = L.map("driverCoordinateMap", { zoomControl:true }).setView([start.lat, start.lon], center ? 17 : 10);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom:19,
-          attribution:'&copy; OpenStreetMapin tekijät'
-        }).addTo(driverCoordinateMap);
+        addAppMapBaseLayer(driverCoordinateMap);
         driverCoordinateMap.on("move", updateDriverCoordinatePosition);
         driverCoordinateMap.on("moveend", updateDriverCoordinatePosition);
       } else {
@@ -4610,9 +4813,49 @@
       return new Promise(resolve => { driverZipChoiceResolver = resolve; });
     }
 
+    // ZIP-tuonnin turvarajat estävät poikkeuksellisen suuren tai tiiviisti pakatun
+    // paketin aiheuttaman selaimen muistin loppumisen. Rajat ovat tarkoituksella
+    // reilusti tavallista päivän lähetepakettia suuremmat.
+    const MAX_ZIP_FILE_BYTES = 200 * 1024 * 1024;
+    const MAX_ZIP_ENTRIES = 1000;
+    const MAX_ZIP_UNCOMPRESSED_BYTES = 400 * 1024 * 1024;
+    const MAX_ZIP_PDF_BYTES = 75 * 1024 * 1024;
+
+    function zipEntryUncompressedSize(entry) {
+      const size = Number(entry?._data?.uncompressedSize);
+      return Number.isFinite(size) && size >= 0 ? size : null;
+    }
+
+    function validateZipArchive(zip, label) {
+      const entries = Object.values(zip.files || {}).filter(entry => !entry.dir);
+      if (entries.length > MAX_ZIP_ENTRIES) {
+        throw new Error(`${label}: ZIP sisältää yli ${MAX_ZIP_ENTRIES} tiedostoa`);
+      }
+      let total = 0;
+      for (const entry of entries) {
+        const size = zipEntryUncompressedSize(entry);
+        if (size === null) continue;
+        total += size;
+        if (entry.name.toLowerCase().endsWith(".pdf") && size > MAX_ZIP_PDF_BYTES) {
+          throw new Error(`${label}: PDF ${entry.name.split("/").pop()} on yli ${Math.round(MAX_ZIP_PDF_BYTES / 1024 / 1024)} Mt`);
+        }
+        if (total > MAX_ZIP_UNCOMPRESSED_BYTES) {
+          throw new Error(`${label}: ZIP:n purettu koko on yli ${Math.round(MAX_ZIP_UNCOMPRESSED_BYTES / 1024 / 1024)} Mt`);
+        }
+      }
+    }
+
+    function validateZipFileSize(zipFile) {
+      if (zipFile.size > MAX_ZIP_FILE_BYTES) {
+        throw new Error(`${zipFile.name}: ZIP on yli ${Math.round(MAX_ZIP_FILE_BYTES / 1024 / 1024)} Mt`);
+      }
+    }
+
     async function extractDriverPdfsFromZip(zipFile) {
       if (typeof JSZip === "undefined") throw new Error("ZIP-tuki ei ole latautunut");
+      validateZipFileSize(zipFile);
       const zip = await JSZip.loadAsync(zipFile);
+      validateZipArchive(zip, zipFile.name);
       let sourceZip = zip;
       let pdfEntries = Object.values(sourceZip.files).filter(entry => !entry.dir && entry.name.toLowerCase().endsWith(".pdf"));
       if (!pdfEntries.length) {
@@ -4621,7 +4864,10 @@
         const nestedEntries = Object.values(zip.files).filter(entry => !entry.dir && entry.name.toLowerCase().endsWith(".zip"));
         for (const entry of nestedEntries) {
           try {
-            const nestedZip = await JSZip.loadAsync(await entry.async("uint8array"));
+            const nestedBytes = await entry.async("uint8array");
+            if (nestedBytes.byteLength > MAX_ZIP_FILE_BYTES) throw new Error("Sisäkkäinen ZIP on liian suuri");
+            const nestedZip = await JSZip.loadAsync(nestedBytes);
+            validateZipArchive(nestedZip, entry.name);
             const nestedPdfs = Object.values(nestedZip.files).filter(item => !item.dir && item.name.toLowerCase().endsWith(".pdf"));
             if (nestedPdfs.length) nestedCandidates.push({ name:entry.name, zip:nestedZip, pdfEntries:nestedPdfs });
           } catch (_) { /* Vaurioitunut sisäkkäinen ZIP ohitetaan. */ }
@@ -4642,6 +4888,7 @@
       const selectedEntries = pdfEntries.filter(entry => folderFor(entry) === selectedFolder);
       return await Promise.all(selectedEntries.map(async entry => {
         const blob = await entry.async("blob");
+        if (blob.size > MAX_ZIP_PDF_BYTES) throw new Error(`PDF ${entry.name.split("/").pop()} on liian suuri`);
         const name = entry.name.split("/").pop() || "lahete.pdf";
         return new File([blob], name, { type: "application/pdf", lastModified: zipFile.lastModified });
       }));
@@ -5013,10 +5260,7 @@
     function renderDriverRouteMap(orderedStops, startPoint, endPoint, roadGeometry = null) {
       if (!driverRouteMap) {
         driverRouteMap = L.map("driverRouteMap").setView([60.22, 24.9], 10);
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: "&copy; OpenStreetMap contributors",
-          maxZoom: 19
-        }).addTo(driverRouteMap);
+        addAppMapBaseLayer(driverRouteMap);
       }
       if (driverRouteLayer) driverRouteLayer.remove();
       driverRouteLayer = L.layerGroup().addTo(driverRouteMap);
@@ -5072,23 +5316,26 @@
       popupDocument.write(`<!DOCTYPE html><html lang="fi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
         <title>Kuljettajan ajojärjestys</title>
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+        <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.23.0/dist/maplibre-gl.css">
         <style>
           *{box-sizing:border-box}html,body{height:100%;margin:0;background:#2c2e31;color:#f5f5f5;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
           body{display:grid;grid-template-rows:auto 1fr}.top{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.75rem 1rem;background:#383b3f;border-bottom:1px solid #565a60}
           .title{font-weight:800}.status{color:#c0c3c7;font-size:.88rem}.buttons{display:flex;gap:.5rem;flex-wrap:wrap}.buttons button{border:0;border-radius:7px;padding:.5rem .75rem;background:#565a60;color:#f5f5f5;font-weight:700;cursor:pointer}.buttons button.primary{background:#647f9f;color:white}.buttons button:hover{background:#686d74}.buttons button.primary:hover{background:#7891ae}.buttons button:disabled{opacity:.45;cursor:not-allowed}
-          #map{width:100%;height:100%}.route-marker{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:white;border:2px solid white;box-shadow:0 1px 6px rgba(0,0,0,.7);font-size:12px;font-weight:900}.leaflet-tooltip{font-size:13px}
+          #map{width:100%;height:100%}.maplibregl-map,.maplibregl-canvas{pointer-events:none!important}.route-marker{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:white;border:2px solid white;box-shadow:0 1px 6px rgba(0,0,0,.7);font-size:12px;font-weight:900}.leaflet-tooltip{font-size:13px}
         </style></head><body>
         <div class="top"><div><div class="title">🗺️ Valitse ensimmäiset pysähdykset</div><div class="status" id="status">Ladataan pysähdyksiä…</div></div><div class="buttons"><button class="primary" id="optimizeRemaining" onclick="window.opener?.driverMapOptimizeRemaining()">✨ Optimoi loput</button><button id="addLoad" onclick="window.opener?.driverMapAddLoad()">➕ Lisää lastaus</button><button id="removeLoad" onclick="window.opener?.driverMapRemoveLoad()">✖ Poista lastaus</button><button onclick="window.opener?.driverMapUndoSelection()">↩️ Peruuta viimeinen</button><button onclick="window.opener?.driverMapResetSelection()">🔄 Aloita alusta</button></div></div>
-        <div id="map"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script><script>
-          let map=null,layer=null,hasFitted=false;
+        <div id="map"></div><script>window.setDriverRouteStatus=function(text){const el=document.getElementById("status");if(el)el.textContent=text||""};<\/script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script><script src="https://unpkg.com/maplibre-gl@5.23.0/dist/maplibre-gl.js"><\/script><script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js"><\/script><script>
+          let map=null,layer=null,hasFitted=false,lastRevision=0;const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+          function addBaseMap(target){const cfg=window.opener?.getLahetejakoMapBaseConfig?.()||{style:"https://tiles.openfreemap.org/styles/positron",attribution:"OpenFreeMap · © OpenStreetMap contributors"};if(typeof L.maplibreGL==="function")L.maplibreGL({...cfg,interactive:false,pane:"tilePane"}).addTo(target)}
           window.renderDriverRoute=function(payload){
             if(!window.L){setTimeout(()=>window.renderDriverRoute(payload),100);return}
-            if(!map){map=L.map("map").setView([60.22,24.9],10);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap contributors",maxZoom:19}).addTo(map)}
+            if(Number(payload.revision||0)<lastRevision)return;lastRevision=Number(payload.revision||0);if(payload.forceFit)hasFitted=false;
+            if(!map){map=L.map("map").setView([60.22,24.9],10);addBaseMap(map)}
             const center=map.getCenter(),zoom=map.getZoom();if(layer)layer.remove();layer=L.layerGroup().addTo(map);const bounds=[];
             const circle=(p,color,label)=>{bounds.push([p.lat,p.lon]);L.circleMarker([p.lat,p.lon],{radius:8,color,fillColor:color,fillOpacity:1}).bindTooltip(label).addTo(layer)};
             circle(payload.start,"#22c55e","Lähtö");circle(payload.end,"#f59e0b","Reitin loppu");
             (payload.loadBreaks||[]).forEach((b,i)=>{const n=i+2,icon=L.divIcon({className:"",html:'<div class="route-marker" style="background:#a855f7">L'+n+'</div>',iconSize:[30,30],iconAnchor:[-10-(n-2)*32,15]});L.marker([payload.start.lat,payload.start.lon],{icon}).bindTooltip('Lastaus '+n+' · '+(b.forced?'kapasiteetin lisäämä':'käsin lisätty')).addTo(layer)});
-            payload.stops.forEach(s=>{bounds.push([s.lat,s.lon]);const markerHtml='<div class="route-marker" style="background:'+(s.selected?'#3b82f6':'#64748b')+';cursor:'+(s.selected?'default':'pointer')+'">'+(s.selected?s.order:'•')+'</div>';const icon=L.divIcon({className:"",html:markerHtml,iconSize:[30,30],iconAnchor:[15,15]});const tooltip=(s.selected?s.order+'. ':'Valitse: ')+s.recipient+'<br>'+s.address+'<br>EUR '+s.eur+' · Teho '+s.teho+' · Rullakko '+s.rollCages+' · lavapaikat '+s.units;const marker=L.marker([s.lat,s.lon],{icon}).bindTooltip(tooltip).addTo(layer);if(!s.selected)marker.on("click",()=>window.opener?.driverMapSelectStop(s.id))});
+            payload.stops.forEach(s=>{bounds.push([s.lat,s.lon]);const markerHtml='<div class="route-marker" style="background:'+(s.selected?'#3b82f6':'#64748b')+';cursor:'+(s.selected?'default':'pointer')+'">'+esc(s.selected?s.order:'•')+'</div>';const icon=L.divIcon({className:"",html:markerHtml,iconSize:[30,30],iconAnchor:[15,15]});const tooltip=esc(s.selected?s.order+'. ':'Valitse: ')+esc(s.recipient)+'<br>'+esc(s.address)+'<br>EUR '+esc(s.eur)+' · Teho '+esc(s.teho)+' · Rullakko '+esc(s.rollCages)+' · lavapaikat '+esc(s.units);const marker=L.marker([s.lat,s.lon],{icon}).bindTooltip(tooltip).addTo(layer);if(!s.selected)marker.on("click",()=>window.opener?.driverMapSelectStop(s.id))});
             const breakPositions=new Set((payload.loadBreaks||[]).map(b=>b.after)),fallbackLine=[[payload.start.lat,payload.start.lon]];payload.stops.filter(s=>s.selected).sort((a,b)=>a.order-b.order).forEach(s=>{fallbackLine.push([s.lat,s.lon]);if(breakPositions.has(s.order))fallbackLine.push([payload.start.lat,payload.start.lon])});const line=payload.geometry?.length?payload.geometry:fallbackLine;if(line.length>1)L.polyline(line,{color:"#3b82f6",weight:5,opacity:.88,dashArray:payload.geometry?null:"7 6"}).addTo(layer);
             document.getElementById("status").textContent=payload.status;
             const optimizeButton=document.getElementById("optimizeRemaining");if(optimizeButton){optimizeButton.disabled=!payload.canOptimizeRemaining;optimizeButton.style.display=payload.manualSelecting?'inline-block':'none'}
@@ -5101,11 +5348,23 @@
       return true;
     }
 
-    function updateDriverPopupMap(roadGeometry = null) {
+    function updateDriverMapLoadingStatus(message) {
+      if (!driverMapWindow || driverMapWindow.closed) return;
+      try {
+        if (typeof driverMapWindow.setDriverRouteStatus === "function") {
+          driverMapWindow.setDriverRouteStatus(message);
+        }
+      } catch (_) { /* Suljettu tai vielä latautuva karttaikkuna ei saa keskeyttää toimintoa. */ }
+    }
+
+    function updateDriverPopupMap(roadGeometry = null, options = {}) {
       if (!driverMapWindow || driverMapWindow.closed || !driverRouteState) return;
       const { ordered, manualCandidates = ordered, startPoint, endPoint, manualSelecting, loadBreaks = [] } = driverRouteState;
       const selectedOrder = new Map(ordered.map((stop, index) => [stop.id, index + 1]));
-      const stopsForMap = (manualCandidates.length ? manualCandidates : ordered).filter(stop => stop.geo).map(stop => ({
+      // Valmiissä reitissä käytetään aina lopullista ordered-listaa. Käsivalinnan
+      // ehdokaslista kuuluu vain varsinaiseen valintavaiheeseen.
+      const mapStops = manualSelecting && manualCandidates.length ? manualCandidates : ordered;
+      const stopsForMap = mapStops.filter(stop => stop.geo).map(stop => ({
         id: stop.id, lat: stop.geo.lat, lon: stop.geo.lon,
         recipient: stop.recipient || "Pysähdys", address: stop.address || stop.postalCode || "",
         selected: selectedOrder.has(stop.id), order: selectedOrder.get(stop.id) || 0,
@@ -5117,6 +5376,8 @@
       const popupLoadText = driverCapacity > 0 ? popupSegments.map(segment => ` · kuorma ${segment.number}: ${segment.units.toFixed(1).replace(".0", "")}/${driverCapacity.toFixed(1).replace(".0", "")}`).join("") : "";
       const manualBreaks = activeBreaks.filter(item => !item.forced);
       const payload = {
+        revision: ++driverMapRenderRevision,
+        forceFit: !!options.forceFit,
         start: startPoint, end: endPoint, stops: stopsForMap,
         geometry: roadGeometry || driverRouteState.roadGeometry || null,
         manualSelecting,
@@ -5126,10 +5387,13 @@
         canRemoveLoad: manualSelecting && manualBreaks.length > 0,
         status: (manualSelecting ? `Valittu alkuun ${ordered.length}/${stopsForMap.length} · valitse lisää tai paina Optimoi loput` : `${ordered.length} pysähdystä · ajojärjestys valmis`) + popupLoadText
       };
+      let deliveryAttempts = 0;
       const deliver = () => {
         if (!driverMapWindow || driverMapWindow.closed) return;
         if (typeof driverMapWindow.renderDriverRoute === "function") driverMapWindow.renderDriverRoute(payload);
-        else setTimeout(deliver, 100);
+        // CDN:n häiriö ei saa jättää loputonta ajastinketjua elämään.
+        else if (++deliveryAttempts < 150) setTimeout(deliver, 100);
+        else updateDriverMapLoadingStatus("Karttakirjastoa ei saatu ladattua. Sulje karttaikkuna ja yritä uudelleen.");
       };
       deliver();
     }
@@ -5147,10 +5411,10 @@
       const doc = dispatcherMapWindow.document;
       doc.open();
       doc.write(`<!DOCTYPE html><html lang="fi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Ajojärjestelijä – valitse keikat kartasta</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-        <style>*{box-sizing:border-box}html,body{height:100%;margin:0;background:#2c2e31;color:#f5f5f5;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}body{display:grid;grid-template-rows:auto 1fr}.top{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem 1rem;background:#383b3f;border-bottom:1px solid #565a60}.title{font-weight:800}.status{color:#c0c3c7;font-size:.85rem}.layout{min-height:0;display:grid;grid-template-columns:1fr 310px}#map{width:100%;height:100%}.side{padding:1rem;background:#383b3f;border-left:1px solid #565a60;overflow:auto}.side label{display:block;color:#c0c3c7;font-size:.8rem;margin-bottom:.3rem}.side select{width:100%;padding:.6rem;background:#2c2e31;color:#f5f5f5;border:1px solid #686d74;border-radius:7px;font-weight:700}.card{margin-top:1rem;padding:1rem;background:#2c2e31;border:1px solid #565a60;border-radius:10px}.plate{font-size:1.2rem;font-weight:900;color:#b5c4d3}.stat{display:flex;justify-content:space-between;gap:1rem;padding:.55rem 0;border-bottom:1px solid #4a4d52}.stat:last-child{border:0}.hint{margin-top:1rem;color:#c0c3c7;font-size:.82rem;line-height:1.5}.marker{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.7);font-size:11px;font-weight:900;cursor:pointer}@media(max-width:760px){.layout{grid-template-columns:1fr}.side{position:absolute;right:8px;top:70px;z-index:1000;width:260px;max-height:55vh;border:1px solid #565a60;border-radius:10px}}</style></head><body>
+        <title>Ajojärjestelijä – valitse keikat kartasta</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.23.0/dist/maplibre-gl.css">
+        <style>*{box-sizing:border-box}html,body{height:100%;margin:0;background:#2c2e31;color:#f5f5f5;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}body{display:grid;grid-template-rows:auto 1fr}.top{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem 1rem;background:#383b3f;border-bottom:1px solid #565a60}.title{font-weight:800}.status{color:#c0c3c7;font-size:.85rem}.layout{min-height:0;display:grid;grid-template-columns:1fr 310px}#map{width:100%;height:100%}.maplibregl-map,.maplibregl-canvas{pointer-events:none!important}.side{padding:1rem;background:#383b3f;border-left:1px solid #565a60;overflow:auto}.side label{display:block;color:#c0c3c7;font-size:.8rem;margin-bottom:.3rem}.side select{width:100%;padding:.6rem;background:#2c2e31;color:#f5f5f5;border:1px solid #686d74;border-radius:7px;font-weight:700}.card{margin-top:1rem;padding:1rem;background:#2c2e31;border:1px solid #565a60;border-radius:10px}.plate{font-size:1.2rem;font-weight:900;color:#b5c4d3}.stat{display:flex;justify-content:space-between;gap:1rem;padding:.55rem 0;border-bottom:1px solid #4a4d52}.stat:last-child{border:0}.hint{margin-top:1rem;color:#c0c3c7;font-size:.82rem;line-height:1.5}.marker{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.7);font-size:11px;font-weight:900;cursor:pointer}@media(max-width:760px){.layout{grid-template-columns:1fr}.side{position:absolute;right:8px;top:70px;z-index:1000;width:260px;max-height:55vh;border:1px solid #565a60;border-radius:10px}}</style></head><body>
         <div class="top"><div><div class="title">🗺️ Valitse keikat autolle</div><div class="status" id="status">Valmistellaan karttaa…</div></div></div><div class="layout"><div id="map"></div><aside class="side"><label for="vehicle">Valittu auto</label><select id="vehicle" onchange="window.opener?.dispatcherMapChangeVehicle(this.value)"></select><div class="card"><div class="plate" id="plate">–</div><div class="stat"><span>Keikkoja</span><strong id="jobs">0</strong></div><div class="stat"><span>EUR-lavoja</span><strong id="eur">0</strong></div><div class="stat"><span>Teho-lavoja</span><strong id="teho">0</strong></div><div class="stat"><span>Rullakoita</span><strong id="rollCages">0</strong></div><div class="stat"><span id="unitsLabel">Lavapaikkoja</span><strong id="units">0</strong></div><div class="stat"><span>Kapasiteetti</span><strong id="capacity">–</strong></div></div><div class="hint">Napsauta kartan palloa lisätäksesi koko fyysisen osoitteen valitulle autolle. Napsauta valitun auton palloa uudelleen poistaaksesi valinnan. Toiselle autolle valittu keikka voidaan siirtää napsauttamalla sitä.</div></aside></div>
-        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script><script>let map=null,layer=null,hasFitted=false;window.setDispatcherStatus=function(text){document.getElementById("status").textContent=text};window.renderDispatcherAssignments=function(payload){if(!window.L){setTimeout(()=>window.renderDispatcherAssignments(payload),100);return}if(!map){map=L.map("map").setView([60.22,24.9],10);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap contributors",maxZoom:19}).addTo(map)}const center=map.getCenter(),zoom=map.getZoom();if(layer)layer.remove();layer=L.layerGroup().addTo(map);const bounds=[];const select=document.getElementById("vehicle");const old=select.value;select.innerHTML=payload.vehicles.map(v=>'<option value="'+v.plate+'">'+v.plate+'</option>').join('');select.value=payload.selectedPlate||old;payload.groups.forEach(g=>{bounds.push([g.lat,g.lon]);const own=g.assignedPlate===payload.selectedPlate;const other=g.assignedPlate&&!own;const color=own?'#3b82f6':(other?g.color:'#64748b');const label=own?'✓':(other?g.shortPlate:'•');const html='<div class="marker" style="background:'+color+'">'+label+'</div>';const icon=L.divIcon({className:'',html:html,iconSize:[30,30],iconAnchor:[15,15]});L.marker([g.lat,g.lon],{icon}).bindTooltip((g.assignedPlate?'['+g.assignedPlate+'] ':'')+g.recipient+'<br>'+g.address+'<br>EUR '+g.eur+' · Teho '+g.teho+' · Rullakko '+g.rollCages+' · Tilavuus '+g.volumeM3+' m³ · Paino '+g.weightKg+' kg').on('click',()=>window.opener?.dispatcherMapToggleGroup(g.key)).addTo(layer)});document.getElementById('plate').textContent=payload.stats.plate;document.getElementById('jobs').textContent=payload.stats.jobs;document.getElementById('eur').textContent=payload.stats.eur;document.getElementById('teho').textContent=payload.stats.teho;document.getElementById('rollCages').textContent=payload.stats.rollCages;document.getElementById('unitsLabel').textContent=payload.stats.unitsLabel;document.getElementById('units').textContent=payload.stats.units;document.getElementById('capacity').textContent=payload.stats.capacity;document.getElementById('status').textContent=payload.groups.length+' kartalle sijoitettua keikkaa · '+payload.unresolved+' ilman karttapistettä';if(!hasFitted&&bounds.length){map.fitBounds(bounds,{padding:[30,30]});hasFitted=true}else{map.setView(center,zoom,{animate:false})}setTimeout(()=>map.invalidateSize(),40)};<\/script></body></html>`);
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script><script src="https://unpkg.com/maplibre-gl@5.23.0/dist/maplibre-gl.js"><\/script><script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js"><\/script><script>let map=null,layer=null,hasFitted=false;const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function addBaseMap(target){const cfg=window.opener?.getLahetejakoMapBaseConfig?.()||{style:"https://tiles.openfreemap.org/styles/positron",attribution:"OpenFreeMap · © OpenStreetMap contributors"};if(typeof L.maplibreGL==="function")L.maplibreGL({...cfg,interactive:false,pane:"tilePane"}).addTo(target)}window.setDispatcherStatus=function(text){document.getElementById("status").textContent=text};window.renderDispatcherAssignments=function(payload){if(!window.L){setTimeout(()=>window.renderDispatcherAssignments(payload),100);return}if(!map){map=L.map("map").setView([60.22,24.9],10);addBaseMap(map)}const center=map.getCenter(),zoom=map.getZoom();if(layer)layer.remove();layer=L.layerGroup().addTo(map);const bounds=[];const select=document.getElementById("vehicle");const old=select.value;select.innerHTML=payload.vehicles.map(v=>'<option value="'+esc(v.plate)+'">'+esc(v.plate)+'</option>').join('');select.value=payload.selectedPlate||old;payload.groups.forEach(g=>{bounds.push([g.lat,g.lon]);const own=g.assignedPlate===payload.selectedPlate;const other=g.assignedPlate&&!own;const color=own?'#3b82f6':(other&&/^#[0-9a-f]{6}$/i.test(g.color||'')?g.color:'#64748b');const label=own?'✓':(other?g.shortPlate:'•');const html='<div class="marker" style="background:'+color+'">'+esc(label)+'</div>';const icon=L.divIcon({className:'',html:html,iconSize:[30,30],iconAnchor:[15,15]});L.marker([g.lat,g.lon],{icon}).bindTooltip(esc(g.assignedPlate?'['+g.assignedPlate+'] ':'')+esc(g.recipient)+'<br>'+esc(g.address)+'<br>EUR '+esc(g.eur)+' · Teho '+esc(g.teho)+' · Rullakko '+esc(g.rollCages)+' · Tilavuus '+esc(g.volumeM3)+' m³ · Paino '+esc(g.weightKg)+' kg').on('click',()=>window.opener?.dispatcherMapToggleGroup(g.key)).addTo(layer)});document.getElementById('plate').textContent=payload.stats.plate;document.getElementById('jobs').textContent=payload.stats.jobs;document.getElementById('eur').textContent=payload.stats.eur;document.getElementById('teho').textContent=payload.stats.teho;document.getElementById('rollCages').textContent=payload.stats.rollCages;document.getElementById('unitsLabel').textContent=payload.stats.unitsLabel;document.getElementById('units').textContent=payload.stats.units;document.getElementById('capacity').textContent=payload.stats.capacity;document.getElementById('status').textContent=payload.groups.length+' kartalle sijoitettua keikkaa · '+payload.unresolved+' ilman karttapistettä';if(!hasFitted&&bounds.length){map.fitBounds(bounds,{padding:[30,30]});hasFitted=true}else{map.setView(center,zoom,{animate:false})}setTimeout(()=>map.invalidateSize(),40)};<\/script></body></html>`);
       doc.close();
       dispatcherMapWindow.focus();
       return true;
@@ -5160,7 +5424,7 @@
       const routePoints = driverRoutePointsWithReload(orderedStops, startPoint, endPoint, loadBreaks);
       const coordinates = routePoints.map(point => `${point.lon},${point.lat}`).join(";");
       const url = `${OSRM_BASE}/route/v1/driving/${coordinates}?overview=full&geometries=geojson&steps=false`;
-      const response = await fetch(url, { headers: { "Accept": "application/json" } });
+      const response = await fetchWithTimeout(url, { headers: { "Accept": "application/json" } }, 12000);
       if (!response.ok) throw new Error(`OSRM-reitti ${response.status}`);
       const data = await response.json();
       const geometry = data?.routes?.[0]?.geometry?.coordinates;
@@ -5299,9 +5563,7 @@
       const savedZoom = hadMap ? driverRouteMap.getZoom() : null;
       if (!driverRouteMap) {
         driverRouteMap = L.map("driverRouteMap").setView([60.22, 24.9], 10);
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: "&copy; OpenStreetMap contributors", maxZoom: 19
-        }).addTo(driverRouteMap);
+        addAppMapBaseLayer(driverRouteMap);
       }
       if (driverRouteLayer) driverRouteLayer.remove();
       driverRouteLayer = L.layerGroup().addTo(driverRouteMap);
@@ -5388,7 +5650,7 @@
       renderDriverManualSelection();
     }
 
-    function optimizeDriverRouteRemainder() {
+    async function optimizeDriverRouteRemainder() {
       if (!driverRouteState?.manualSelecting) return;
       const ordered = (driverRouteState.ordered || []).map((stop, index) => normalizeDriverRouteStop(stop, index)).filter(stop => stop && validDriverRouteGeo(stop.geo));
       const allCandidates = (driverRouteState.manualCandidates || []).map((stop, index) => normalizeDriverRouteStop(stop, index)).filter(Boolean);
@@ -5398,7 +5660,7 @@
         driverRouteState.unresolved = [...(driverRouteState.unresolved || []), ...invalidCandidates.filter(stop => !unresolvedIds.has(stop.id))];
       }
       const manualCandidates = allCandidates.filter(stop => validDriverRouteGeo(stop.geo));
-      const { endPoint, distanceCache } = driverRouteState;
+      const { endPoint } = driverRouteState;
       if (!ordered.length) {
         alert("Valitse kartalta ensin vähintään yksi pysähdys.");
         return;
@@ -5415,23 +5677,44 @@
         driverUploadStatus.innerHTML = `<strong style="color:var(--danger)">Loppuosaa ei voitu optimoida:</strong> lähtö- tai loppupiste puuttuu. Valitut ensimmäiset pysähdykset säilytettiin.`;
         return;
       }
-      // Varsinainen tieverkkomatriisi on kuljettajan reittitilassa. Ota se tämän
-      // optimoinnin ajaksi käyttöön, jotta loppuosa ei järjesty linnuntie-etäisyydellä.
+      btnOptimizeDriverRemainder.disabled = true;
+      driverUploadStatus.style.display = "flex";
+      driverUploadStatus.innerHTML = `<span class="spinner"></span> <span>Lasketaan jäljellä olevan reitin tieverkkoa...</span>`;
+      updateDriverMapLoadingStatus("Lasketaan jäljellä olevan reitin tieverkkoa…");
+
+      // Karttavalinnan avaaminen ei enää odota tieverkkomatriisia. Matriisi
+      // muodostetaan vasta tässä, kun käyttäjä todella pyytää loppuosan optimointia.
       const savedRoadCache = new Map(roadDistanceCache);
+      const savedRoadReady = roadNetworkReady;
+      const savedRoadPartial = roadNetworkPartial;
       roadDistanceCache.clear();
-      (distanceCache instanceof Map ? distanceCache : new Map(Array.isArray(distanceCache) ? distanceCache : [])).forEach((value, key) => roadDistanceCache.set(key, value));
       let optimizedRemainder;
       try {
+        await buildRoadDistanceMatrix([continuationStart, endPoint, ...remaining.map(stop => stop.geo)], (done, total) => {
+          driverUploadStatus.innerHTML = `<span class="spinner"></span> <span>Lasketaan jäljellä olevan reitin tieverkkoa ${done}/${total}...</span>`;
+          updateDriverMapLoadingStatus(`Lasketaan jäljellä olevan reitin tieverkkoa ${done}/${total}…`);
+        });
+        driverRouteState.distanceCache = new Map(roadDistanceCache);
+        optimizedRemainder = optimizeStopOrder(remaining, continuationStart, endPoint);
+      } catch (error) {
+        console.warn("Loppureitin tieverkkolaskenta epäonnistui, käytetään etäisyysarviota:", error);
         optimizedRemainder = optimizeStopOrder(remaining, continuationStart, endPoint);
       } finally {
         roadDistanceCache.clear();
         savedRoadCache.forEach((value, key) => roadDistanceCache.set(key, value));
+        roadNetworkReady = savedRoadReady;
+        roadNetworkPartial = savedRoadPartial;
+        btnOptimizeDriverRemainder.disabled = false;
       }
       driverRouteState.ordered = [...ordered, ...optimizedRemainder];
+      driverRouteState.manualCandidates = [...driverRouteState.ordered];
       driverRouteState.loadBreaks = recalculateDriverLoadBreaks(driverRouteState.ordered, driverRouteState.loadBreaks);
       driverRouteState.manualSelecting = false;
       driverRouteState.roadGeometry = null;
       renderDriverRouteResult(true);
+      // Pakota erillinen karttaikkuna irti käsivalinnan vanhasta kuvasta heti.
+      // Revisionumero estää hitaasti toimitetun vanhan payloadin ylikirjoittamasta valmista reittiä.
+      updateDriverPopupMap(null, { forceFit:true });
       driverUploadStatus.style.display = "flex";
       driverUploadStatus.innerHTML = `<strong>Valittu alku säilytettiin.</strong> ${ordered.length} ensimmäistä pysähdystä lukittiin ja ${optimizedRemainder.length} jäljellä ollutta optimoitiin niiden perään.`;
     }
@@ -5514,6 +5797,7 @@
 
         const routeStops = groupDriverStopsByAddress(parsedStops).map((stop, index) => normalizeDriverRouteStop(stop, index)).filter(Boolean);
         driverUploadStatus.innerHTML = `<span class="spinner"></span> <span>Haetaan osoitteita 0/${routeStops.length}...</span>`;
+        updateDriverMapLoadingStatus(`Haetaan osoitteita 0/${routeStops.length}…`);
         for (let i = 0; i < routeStops.length; i++) {
           const stop = routeStops[i];
           try {
@@ -5525,21 +5809,32 @@
           }
           if (!validDriverRouteGeo(stop.geo)) stop.geo = null;
           driverUploadStatus.innerHTML = `<span class="spinner"></span> <span>Haetaan osoitteita ${i + 1}/${routeStops.length}...</span>`;
+          updateDriverMapLoadingStatus(`Haetaan osoitteita ${i + 1}/${routeStops.length}…`);
         }
         const unresolved = routeStops.filter(stop => !validDriverRouteGeo(stop.geo));
         const routable = routeStops.filter(stop => validDriverRouteGeo(stop.geo));
         if (!routable.length) throw new Error("Yhdellekään lähetteelle ei löytynyt reititettävää osoitetta.");
 
         driverUploadStatus.innerHTML = `<span class="spinner"></span> <span>Haetaan lähtö- ja loppuosoite...</span>`;
+        updateDriverMapLoadingStatus("Haetaan lähtö- ja loppuosoite…");
         const startPoint = await geocodeAddressText(startText);
         if (!validDriverRouteGeo(startPoint)) throw new Error("Lähtöosoitetta ei löytynyt. Tarkista osoite ja postinumero.");
         const endPoint = endText ? await geocodeAddressText(endText) : startPoint;
         if (!validDriverRouteGeo(endPoint)) throw new Error("Reitin loppuosoitetta ei löytynyt. Tarkista osoite ja postinumero.");
 
-        driverUploadStatus.innerHTML = `<span class="spinner"></span> <span>Lasketaan tieverkko ja optimoidaan reitti...</span>`;
-        await buildRoadDistanceMatrix([startPoint, endPoint, ...routable.map(stop => stop.geo)], (done, total) => {
-          driverUploadStatus.innerHTML = `<span class="spinner"></span> <span>Lasketaan tieverkkoa ${done}/${total}...</span>`;
-        });
+        if (!manualSelection) {
+          driverUploadStatus.innerHTML = `<span class="spinner"></span> <span>Lasketaan tieverkko ja optimoidaan reitti...</span>`;
+          await buildRoadDistanceMatrix([startPoint, endPoint, ...routable.map(stop => stop.geo)], (done, total) => {
+            driverUploadStatus.innerHTML = `<span class="spinner"></span> <span>Lasketaan tieverkkoa ${done}/${total}...</span>`;
+          });
+        } else {
+          // Manuaalinen karttavalinta tarvitsee tässä vaiheessa vain koordinaatit.
+          // Hidas OSRM-taulukko haetaan vasta "Optimoi loput" -painalluksella.
+          roadDistanceCache.clear();
+          roadNetworkReady = false;
+          roadNetworkPartial = false;
+          updateDriverMapLoadingStatus("Piirretään osoitepallot kartalle…");
+        }
         const ordered = manualSelection ? [] : optimizeStopOrder(routable, startPoint, endPoint);
         const automaticLoadBreaks = manualSelection ? [] : recalculateDriverLoadBreaks(ordered, []);
         const automaticLoads = driverLoadSegments(ordered, automaticLoadBreaks);
@@ -5554,7 +5849,7 @@
           startPoint,
           endPoint,
           pdfCount: driverPdfFiles.length,
-          distanceCache: new Map(roadDistanceCache),
+          distanceCache: manualSelection ? new Map() : new Map(roadDistanceCache),
           manualCandidates: manualSelection ? routable : [],
           manualSelecting: manualSelection,
           manualMapFitted: false,
@@ -5656,7 +5951,7 @@
       if (event.target !== driverZipModal) return;
       document.getElementById("driverZipCancel").click();
     });
-    btnDriverSettings.addEventListener("click", () => {
+    function openDriverSettingsModal() {
       driverNavigationApp.value = driverNavigationChoice;
       driverFirstName.value = driverName;
       driverVehiclePlate.value = driverPlate;
@@ -5673,8 +5968,13 @@
       driverStorageModeInput.querySelector('option[value="local-folder"]').disabled = !localFolderSupported();
       updateLocalFolderStatus();
       updateGoogleDriveStatus();
+      updateDriverPdfSaveDestination();
+      updateDriverCloudSyncStatus();
       driverSettingsModal.classList.add("open");
-    });
+    }
+    btnDriverSettings.addEventListener("click", openDriverSettingsModal);
+    btnDriverLoadingSettings.addEventListener("click", openDriverSettingsModal);
+    btnDriverTransportSettings.addEventListener("click", openDriverSettingsModal);
     driverStorageModeInput.addEventListener("change", () => {
       const selected = driverStorageModeInput.value;
       if (selected === "local-folder" && !localFolderSupported()) {
@@ -5851,18 +6151,22 @@
       }
     });
     btnOptimizeDriverRoute.addEventListener("click", () => optimizeDriverRoute(false));
-    btnSaveDriverToDrive.addEventListener("click", async () => {
-      btnSaveDriverToDrive.disabled = true;
-      btnSaveDriverToDrive.innerHTML = `<span class="spinner"></span> Tallennetaan Driveen…`;
+    async function handleExplicitDriverDriveSave(button) {
+      const compact = button === btnSaveDriverTransportToDrive || button === btnSaveDriverLoadingToDrive;
+      button.disabled = true;
+      button.innerHTML = `<span class="spinner"></span> ${compact ? "Drive…" : "Tallennetaan Driveen…"}`;
       try {
         await saveDriverWorkToDrive();
       } catch (error) {
-        if (error?.code !== "FILE_NAME_REQUIRED") driverCloudSyncStatus.innerHTML = `<strong style="color:var(--danger)">Drive-tallennus epäonnistui:</strong> ${escapeHtml(error.message || String(error))}`;
+        if (error?.code !== "FILE_NAME_REQUIRED") updateDriverCloudSyncStatus(`Drive-tallennus epäonnistui: ${error.message || String(error)}`);
       } finally {
-        btnSaveDriverToDrive.disabled = false;
-        btnSaveDriverToDrive.textContent = "☁️ Tallenna Driveen";
+        button.disabled = false;
+        button.textContent = compact ? "💾 ☁ PDF" : "☁️ Tallenna Driveen";
       }
-    });
+    }
+    btnSaveDriverToDrive.addEventListener("click", () => handleExplicitDriverDriveSave(btnSaveDriverToDrive));
+    btnSaveDriverTransportToDrive.addEventListener("click", () => handleExplicitDriverDriveSave(btnSaveDriverTransportToDrive));
+    btnSaveDriverLoadingToDrive.addEventListener("click", () => handleExplicitDriverDriveSave(btnSaveDriverLoadingToDrive));
     btnResumeDriverPhase.addEventListener("click", async () => {
       const phase = driverResumePhase;
       driverResumePhase = null;
@@ -5959,7 +6263,7 @@
         alert("PDF:n luonti epäonnistui: " + (error.message || error));
       } finally {
         btnDownloadCompletedDriverPdf.disabled = false;
-        btnDownloadCompletedDriverPdf.innerHTML = "💾 Päivitä paikallinen PDF";
+        btnDownloadCompletedDriverPdf.innerHTML = "💾 PDF";
       }
     });
     btnDownloadDriverPdf.addEventListener("click", async () => {
@@ -6097,7 +6401,7 @@
         alert("PDF:n luonti epäonnistui: " + (error.message || error));
       } finally {
         btnDownloadUpdatedLoadingPdf.disabled = false;
-        btnDownloadUpdatedLoadingPdf.innerHTML = "💾 Päivitä paikallinen PDF";
+        btnDownloadUpdatedLoadingPdf.innerHTML = "💾 PDF";
       }
     });
     btnFinishDriverLoad.addEventListener("click", async () => {
@@ -6604,6 +6908,7 @@
     let lastDistributionAudit = null;
 
     function dispatcherVehicleRole(vehicleOrName) {
+      if (typeof vehicleOrName === "object" && vehicleOrName?.dispatchRole) return vehicleOrName.dispatchRole;
       const plate = String(typeof vehicleOrName === "string" ? vehicleOrName : (vehicleOrName?.name || vehicleOrName?.plate || "")).toUpperCase();
       if (plate.startsWith("SLT")) return "slt";
       if (plate.startsWith("ENR")) return "enr";
@@ -6673,7 +6978,7 @@
     function distributionMetrics(driverList) {
       return (driverList || []).map(driver => {
         const facts = dispatcherGroupFacts(driver.stops);
-        return {plate:driver.name, stops:physicalStopCount(driver.stops), weightKg:facts.weightKg, volumeM3:facts.volumeM3, eur:facts.eur, teho:facts.teho, rollCages:facts.rollCages, palletPlaces:facts.palletPlaces, unloadablePallets:facts.unloadablePallets, capacityUsed:Number(driver.totalUnits) || 0, capacity:Number(driver.capacity) || 0};
+        return {plate:driver.name, dispatchRole:dispatcherVehicleRole(driver), stops:physicalStopCount(driver.stops), weightKg:facts.weightKg, volumeM3:facts.volumeM3, eur:facts.eur, teho:facts.teho, rollCages:facts.rollCages, palletPlaces:facts.palletPlaces, unloadablePallets:facts.unloadablePallets, capacityUsed:Number(driver.totalUnits) || 0, capacity:Number(driver.capacity) || 0};
       });
     }
 
@@ -6806,10 +7111,16 @@
         migrateLegacyAreas && LEGACY_AREA_EXPANSIONS[area] ? LEGACY_AREA_EXPANSIONS[area] : [area]
       ))].filter(area => ALL_AREAS.includes(area));
       return {
-        plate: v.plate,
-        capacity: v.capacity,
+        id: v.id || "",
+        slotId: v.slotId || "",
+        vehicleId: v.vehicleId || "",
+        dispatchRole: v.dispatchRole || "",
+        plate: String(v.plate || "").trim().toUpperCase(),
+        vehicleType: v.vehicleType === "van" || (!v.vehicleType && v.plate === SLT_PLATE) ? "van" : "truck",
+        capacity: Math.max(0.5, Number(v.capacity) || 1),
         maxJobVolume: Math.max(0, Number(v.maxJobVolume) || 0),
         active: !!v.active,
+        missingVehicle: !!v.missingVehicle,
         areas: expandAreas(v.areas),
         balanceAreas: expandAreas(v.balanceAreas),
         startAddress: v.startAddress || DEFAULT_DEPOT_ADDRESS,
@@ -6818,6 +7129,7 @@
     }
 
     function usesVolumeCapacity(vehicleOrPlate) {
+      if (typeof vehicleOrPlate === "object" && vehicleOrPlate?.vehicleType) return vehicleOrPlate.vehicleType === "van";
       const plate = typeof vehicleOrPlate === "string"
         ? vehicleOrPlate
         : (vehicleOrPlate?.plate || vehicleOrPlate?.name || "");
@@ -6861,7 +7173,7 @@
       return SLT_RESTAURANT_AREAS.has(group?.area) && (group?.list || []).some(stop => isRestaurantRecipient(stop?.recipient));
     }
 
-    function loadFleet() {
+    function loadLegacyFleet() {
       try {
         const raw = localStorage.getItem("lahetejako_fleet");
         if (raw) {
@@ -6881,12 +7193,249 @@
       return DEFAULT_FLEET.map(vehicle => normalizeVehicle(vehicle, false));
     }
 
-    function saveFleet() {
-      try { localStorage.setItem("lahetejako_fleet", JSON.stringify(fleet)); } catch (_) {}
+    const DISPATCHER_FLEET_CONFIG_KEY = "lahetejako_dispatcher_fleet_slots_v1";
+    const DISPATCHER_AREA_PROFILES_KEY = "lahetejako_dispatcher_area_profiles_v1";
+
+    function dispatcherVehicleCount(value) {
+      return Math.min(6, Math.max(3, Math.round(Number(value) || 6)));
     }
 
-    let fleet = loadFleet();
+    function dispatcherVehicleId(plate, index = 0) {
+      return `vehicle-${stableInfoHash(`${String(plate || "").toUpperCase()}|${index}`)}`;
+    }
+
+    function migrateDispatcherFleetConfig(legacyFleet) {
+      const vehicles = legacyFleet.map((item, index) => ({
+        id: dispatcherVehicleId(item.plate, index),
+        plate: item.plate,
+        vehicleType: usesVolumeCapacity(item) ? "van" : "truck",
+        capacity: Math.max(.5, Number(item.capacity) || 1),
+        maxJobVolume: Math.max(0, Number(item.maxJobVolume) || 0)
+      }));
+      const slots = legacyFleet.map((item, index) => ({
+        id: `area-slot-${index + 1}`,
+        number: index + 1,
+        vehicleId: vehicles[index].id,
+        dispatchRole: dispatcherVehicleRole(item),
+        active: item.active !== false,
+        areas: [...(item.areas || [])],
+        balanceAreas: [...(item.balanceAreas || [])],
+        startAddress: item.startAddress || DEFAULT_DEPOT_ADDRESS,
+        homeAddress: item.homeAddress || DEFAULT_DEPOT_ADDRESS
+      }));
+      return {version:1, activeSlotCount:dispatcherVehicleCount(legacyFleet.length), vehicles, slots};
+    }
+
+    function normalizeDispatcherFleetConfig(value, legacyFleet) {
+      if (!value || value.version !== 1 || !Array.isArray(value.vehicles) || !Array.isArray(value.slots)) return migrateDispatcherFleetConfig(legacyFleet);
+      const vehicles = value.vehicles.map((item, index) => ({
+        id: item.id || dispatcherVehicleId(item.plate, index),
+        plate: String(item.plate || "").trim().toUpperCase(),
+        vehicleType: item.vehicleType === "van" ? "van" : "truck",
+        capacity: Math.max(.5, Number(item.capacity) || 1),
+        maxJobVolume: Math.max(0, Number(item.maxJobVolume) || 0)
+      })).filter(item => item.plate);
+      const slots = value.slots.map((item, index) => ({
+        id: item.id || `area-slot-${index + 1}`,
+        number: Number(item.number) || index + 1,
+        vehicleId: String(item.vehicleId || ""),
+        dispatchRole: item.dispatchRole || dispatcherVehicleRole(legacyFleet[index] || {}),
+        active: item.active !== false,
+        areas: [...new Set(Array.isArray(item.areas) ? item.areas : [])].filter(area => ALL_AREAS.includes(area)),
+        balanceAreas: [...new Set(Array.isArray(item.balanceAreas) ? item.balanceAreas : [])].filter(area => ALL_AREAS.includes(area)),
+        startAddress: item.startAddress || DEFAULT_DEPOT_ADDRESS,
+        homeAddress: item.homeAddress || DEFAULT_DEPOT_ADDRESS
+      })).filter(item => item.number >= 1 && item.number <= 6);
+      for (let number = 1; number <= 6; number++) {
+        if (slots.some(slot => slot.number === number)) continue;
+        const source = legacyFleet[number - 1] || DEFAULT_FLEET[number - 1] || {};
+        slots.push({
+          id:`area-slot-${number}`,
+          number,
+          vehicleId:"",
+          dispatchRole:dispatcherVehicleRole(source),
+          active:false,
+          areas:[...(source.areas || [])],
+          balanceAreas:[...(source.balanceAreas || [])],
+          startAddress:source.startAddress || DEFAULT_DEPOT_ADDRESS,
+          homeAddress:source.homeAddress || DEFAULT_DEPOT_ADDRESS
+        });
+      }
+      return {version:1, activeSlotCount:dispatcherVehicleCount(value.activeSlotCount ?? value.slots.length), vehicles, slots:slots.sort((a, b) => a.number - b.number)};
+    }
+
+    function loadDispatcherFleetConfig(legacyFleet) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(DISPATCHER_FLEET_CONFIG_KEY) || "null");
+        if (saved?.version === 1) return normalizeDispatcherFleetConfig(saved, legacyFleet);
+      } catch (_) { /* Vaurioitunut uusi asetus korvataan turvallisella migraatiolla. */ }
+      const migrated = normalizeDispatcherFleetConfig(migrateDispatcherFleetConfig(legacyFleet), legacyFleet);
+      try { localStorage.setItem(DISPATCHER_FLEET_CONFIG_KEY, JSON.stringify(migrated)); } catch (_) {}
+      return migrated;
+    }
+
+    function fleetFromDispatcherConfig(config) {
+      const activeCount = dispatcherVehicleCount(config.activeSlotCount);
+      return config.slots.sort((a, b) => a.number - b.number).filter(slot => slot.number <= activeCount).map(slot => {
+        const vehicle = config.vehicles.find(item => item.id === slot.vehicleId);
+        return normalizeVehicle(vehicle ? {
+          ...vehicle,
+          slotId: slot.id,
+          vehicleId: vehicle.id,
+          dispatchRole: slot.dispatchRole,
+          active: slot.active,
+          areas: slot.areas,
+          balanceAreas: slot.balanceAreas,
+          startAddress: slot.startAddress,
+          homeAddress: slot.homeAddress
+        } : {
+          slotId: slot.id,
+          vehicleId: "",
+          dispatchRole: slot.dispatchRole,
+          plate: `PUUTTUU-${slot.number}`,
+          vehicleType: "truck",
+          capacity: 1,
+          active: false,
+          missingVehicle: true,
+          areas: slot.areas,
+          balanceAreas: slot.balanceAreas,
+          startAddress: slot.startAddress,
+          homeAddress: slot.homeAddress
+        }, false);
+      });
+    }
+
+    function syncDispatcherConfigFromFleet() {
+      fleet.forEach(item => {
+        const slot = dispatcherFleetConfig.slots.find(candidate => candidate.id === item.slotId);
+        if (!slot) return;
+        slot.active = item.missingVehicle ? false : item.active;
+        slot.areas = [...(item.areas || [])];
+        slot.balanceAreas = [...(item.balanceAreas || [])];
+        slot.startAddress = item.startAddress || DEFAULT_DEPOT_ADDRESS;
+        slot.homeAddress = item.homeAddress || DEFAULT_DEPOT_ADDRESS;
+      });
+    }
+
+    function persistDispatcherFleetConfig() {
+      try {
+        localStorage.setItem(DISPATCHER_FLEET_CONFIG_KEY, JSON.stringify(dispatcherFleetConfig));
+        localStorage.setItem("lahetejako_fleet", JSON.stringify(fleet.filter(item => !item.missingVehicle)));
+      } catch (_) {}
+    }
+
+    function rebuildFleetFromDispatcherConfig() {
+      fleet = fleetFromDispatcherConfig(dispatcherFleetConfig);
+      if (!fleet.some(item => item.plate === selectedPlate)) selectedPlate = fleet.find(item => item.active)?.plate || fleet[0]?.plate || null;
+      persistDispatcherFleetConfig();
+    }
+
+    function saveFleet() {
+      syncDispatcherConfigFromFleet();
+      persistDispatcherFleetConfig();
+      saveCurrentDispatcherAreaProfile();
+    }
+
+    function dispatcherAreaProfileSlots(count = dispatcherFleetConfig.activeSlotCount) {
+      return dispatcherFleetConfig.slots
+        .filter(slot => slot.number <= dispatcherVehicleCount(count))
+        .sort((a, b) => a.number - b.number)
+        .map(slot => ({
+          number:slot.number,
+          dispatchRole:slot.dispatchRole || "",
+          areas:[...(slot.areas || [])],
+          balanceAreas:[...(slot.balanceAreas || [])]
+        }));
+    }
+
+    function createDispatcherAreaProfile(count, name = "") {
+      const vehicleCount = dispatcherVehicleCount(count);
+      return {
+        id:`area-profile-${vehicleCount}-${crypto.randomUUID()}`,
+        name:String(name || `${vehicleCount} autoa · aluejako`).trim(),
+        vehicleCount,
+        slots:dispatcherAreaProfileSlots(vehicleCount),
+        updatedAt:new Date().toISOString()
+      };
+    }
+
+    function normalizeDispatcherAreaProfiles(value) {
+      const profiles = Array.isArray(value?.profiles) ? value.profiles.map((profile, index) => {
+        const vehicleCount = dispatcherVehicleCount(profile.vehicleCount);
+        return {
+          id:String(profile.id || `area-profile-${vehicleCount}-${index + 1}`),
+          name:String(profile.name || `${vehicleCount} autoa · aluejako ${index + 1}`).trim(),
+          vehicleCount,
+          slots:(Array.isArray(profile.slots) ? profile.slots : []).slice(0, vehicleCount).map((slot, slotIndex) => ({
+            number:Number(slot.number) || slotIndex + 1,
+            dispatchRole:String(slot.dispatchRole || ""),
+            areas:[...new Set(Array.isArray(slot.areas) ? slot.areas : [])].filter(area => ALL_AREAS.includes(area)),
+            balanceAreas:[...new Set(Array.isArray(slot.balanceAreas) ? slot.balanceAreas : [])].filter(area => ALL_AREAS.includes(area))
+          }))
+        };
+      }).filter(profile => profile.id && profile.name) : [];
+      const selectedByCount = {...(value?.selectedByCount || {})};
+      for (let count = 3; count <= 6; count++) {
+        if (!profiles.some(profile => profile.vehicleCount === count)) {
+          const profile = createDispatcherAreaProfile(count, `${count} autoa · oletus`);
+          profiles.push(profile);
+          selectedByCount[count] = profile.id;
+        } else if (!profiles.some(profile => profile.id === selectedByCount[count] && profile.vehicleCount === count)) {
+          selectedByCount[count] = profiles.find(profile => profile.vehicleCount === count)?.id || "";
+        }
+      }
+      return {version:1, selectedByCount, profiles};
+    }
+
+    function loadDispatcherAreaProfiles() {
+      try { return normalizeDispatcherAreaProfiles(JSON.parse(localStorage.getItem(DISPATCHER_AREA_PROFILES_KEY) || "null")); }
+      catch (_) { return normalizeDispatcherAreaProfiles(null); }
+    }
+
+    function persistDispatcherAreaProfiles() {
+      try { localStorage.setItem(DISPATCHER_AREA_PROFILES_KEY, JSON.stringify(dispatcherAreaProfiles)); } catch (_) {}
+    }
+
+    function selectedDispatcherAreaProfile(count = dispatcherFleetConfig.activeSlotCount) {
+      const vehicleCount = dispatcherVehicleCount(count);
+      const selectedId = dispatcherAreaProfiles.selectedByCount[vehicleCount];
+      return dispatcherAreaProfiles.profiles.find(profile => profile.id === selectedId && profile.vehicleCount === vehicleCount) || null;
+    }
+
+    function saveCurrentDispatcherAreaProfile(name = "") {
+      if (typeof dispatcherAreaProfiles === "undefined" || !dispatcherAreaProfiles) return null;
+      const profile = selectedDispatcherAreaProfile();
+      if (!profile) return null;
+      if (String(name || "").trim()) profile.name = String(name).trim();
+      profile.slots = dispatcherAreaProfileSlots(profile.vehicleCount);
+      profile.updatedAt = new Date().toISOString();
+      persistDispatcherAreaProfiles();
+      return profile;
+    }
+
+    function applyDispatcherAreaProfile(profile) {
+      if (!profile) return false;
+      dispatcherFleetConfig.activeSlotCount = dispatcherVehicleCount(profile.vehicleCount);
+      profile.slots.forEach((saved, index) => {
+        const number = Number(saved.number) || index + 1;
+        const slot = dispatcherFleetConfig.slots.find(item => item.number === number);
+        if (!slot) return;
+        slot.dispatchRole = saved.dispatchRole || slot.dispatchRole;
+        slot.areas = [...(saved.areas || [])];
+        slot.balanceAreas = [...(saved.balanceAreas || [])];
+      });
+      dispatcherAreaProfiles.selectedByCount[profile.vehicleCount] = profile.id;
+      persistDispatcherAreaProfiles();
+      return true;
+    }
+
+    const legacyFleet = loadLegacyFleet();
+    let dispatcherFleetConfig = loadDispatcherFleetConfig(legacyFleet);
+    let dispatcherAreaProfiles = loadDispatcherAreaProfiles();
+    applyDispatcherAreaProfile(selectedDispatcherAreaProfile());
+    let fleet = fleetFromDispatcherConfig(dispatcherFleetConfig);
     let selectedPlate = fleet.find(v => v.active)?.plate || fleet[0]?.plate || null;
+    persistDispatcherFleetConfig();
     const DELIVERY_RULES_STORAGE_KEY = "lahetejako_delivery_vehicle_rules_v1";
     const DISPATCH_LEARNING_STORAGE_KEY = "lahetejako_dispatch_learning_v1";
     const DISPATCH_LEARNING_ENABLED_KEY = "lahetejako_dispatch_learning_enabled_v1";
@@ -7023,10 +7572,23 @@
     } catch (_) { /* Vaurioitunut välimuisti ei saa estää koko ohjelman käynnistymistä. */ }
     let lastGeoRequest = 0;
     let lastPhotonRequest = 0;
-    const GEOCODER_VERSION = "v6-finnish-address-pipeline";
+    const GEOCODER_VERSION = "v8-postal-first-city-cleanup";
     const ADDRESS_DIAGNOSTIC_LIMIT = 80;
     const addressDiagnosticHistory = new Map();
     const failedGeocodeCache = new Map();
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } catch (error) {
+        if (error?.name === "AbortError") throw new Error(`Verkkopyyntö aikakatkaistiin ${Math.round(timeoutMs / 1000)} sekunnin jälkeen`);
+        throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
 
     // Laajennettava luettelo vanhoista ja vaihtoehtoisista kadunnimistä.
     // Käyttäjän paikalliset ja asiakkaat.json-tiedoston korjaukset käsitellään aina ensin.
@@ -7182,9 +7744,9 @@
       lastGeoRequest = Date.now();
       try {
         const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=fi&limit=1&q=${encodeURIComponent(query)}`;
-        const res = await fetch(url, {
+        const res = await fetchWithTimeout(url, {
           headers: { "Accept": "application/json", "User-Agent": "LaheteJako/1.76 (Teemu H. Fingerroos)" }
-        });
+        }, 9000);
         if (!res.ok) return null;
         const data = await res.json();
         if (!data || !data.length) return null;
@@ -7201,7 +7763,7 @@
       if (!mmlApiKey) { traceGeocode(trace, "palvelu ohitettu", {provider:"Maanmittauslaitos", outcome:"API-avainta ei ole asetettu"}); return null; }
       const normalizedStreet = String(street || "").replace(/,.*$/, "").trim();
       const normalizedPostal = String(postalCode || "").replace(/\s/g, "");
-      const normalizedCity = String(cityHint || "").trim();
+      const normalizedCity = normalizeCityHint(cityHint);
       if (!normalizedStreet) return null;
       const cacheKey = `mml:${GEOCODER_VERSION}:${normalizedStreet.toLowerCase()}|${normalizedPostal}|${normalizedCity.toLowerCase()}`;
       if (geoCache[cacheKey]) { traceGeocode(trace, "välimuisti", {provider:"Maanmittauslaitos", query:normalizedStreet, outcome:"osuma"}); return geoCache[cacheKey]; }
@@ -7210,14 +7772,13 @@
           text: [normalizedStreet, normalizedPostal, normalizedCity].filter(Boolean).join(" "),
           sources: "addresses,interpolated-road-addresses",
           lang: "fi",
-          crs: "EPSG:4326",
           size: "10",
           options: "nowildcard,use_postal_code,use_any_codelist_lang_match",
           "api-key": mmlApiKey
         });
-        const response = await fetch(`https://avoin-paikkatieto.maanmittauslaitos.fi/geocoding/v2/pelias/search?${params}`, {
+        const response = await fetchWithTimeout(`https://avoin-paikkatieto.maanmittauslaitos.fi/geocoding/v2/pelias/search?${params}`, {
           headers: { "Accept": "application/geo+json, application/json" }
-        });
+        }, 9000);
         if (!response.ok) { traceGeocode(trace, "palveluvirhe", {provider:"Maanmittauslaitos", outcome:`HTTP ${response.status}`}); return null; }
         const data = await response.json();
         const features = Array.isArray(data?.features) ? data.features : [];
@@ -7230,7 +7791,14 @@
             road:String(properties.street || parsedLabel.road || properties.name || ""),
             house:String(properties.housenumber || properties.house_number || parsedLabel.house || ""),
             postalCode:String(properties.postalcode || properties.postcode || properties.postal_code || label.match(/\b\d{5}\b/)?.[0] || "").replace(/\s/g, ""),
-            cities:[properties.locality, properties.localadmin, properties.municipality, properties.region],
+            // MML v2 palauttaa hallinnolliset arvot usein koodeina (esim. 049),
+            // mutta ihmisen luettavan kunnan nimen label:-kentässä (Espoo).
+            // Nimi on validoinnissa ensisijainen; pelkkää kuntakoodia ei verrata kaupunkiin.
+            cities:[
+              properties["label:locality"], properties["label:localadmin"],
+              properties["label:municipality"], properties["label:region"],
+              properties.locality, properties.localadmin, properties.municipality, properties.region
+            ],
             countryCode:String(properties.country_a || properties.country_code || "FI").slice(0,2),
             lat:Number(coordinates[1]), lon:Number(coordinates[0]), label
           };
@@ -7251,14 +7819,30 @@
       }
     }
 
+    function normalizeCityHint(value) {
+      const words = String(value || "")
+        .replace(/[;|/]+/g, " ")
+        .replace(/\b(?:Finland|Suomi)\b/gi, " ")
+        .replace(/[^\p{L}\p{M}\- ]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .split(" ")
+        .filter(Boolean);
+      const collapsed = [];
+      words.forEach(word => {
+        if (normalizeText(collapsed.at(-1) || "") !== normalizeText(word)) collapsed.push(word);
+      });
+      return collapsed.join(" ");
+    }
+
     function addressCityHint(address, postalCode = "") {
       const text = String(address || "").trim();
       const postal = String(postalCode || "").replace(/\s/g, "");
       const postalMatch = text.match(/\b\d{5}\b\s+([^,]+)(?:,|$)/);
-      if (postalMatch) return postalMatch[1].trim();
+      if (postalMatch) return normalizeCityHint(postalMatch[1]);
       const parts = text.split(",").map(part => part.trim()).filter(Boolean);
       const last = parts.length > 1 ? parts[parts.length - 1] : "";
-      if (last && !/\d/.test(last) && !/^(?:finland|suomi)$/i.test(last)) return last;
+      if (last && !/\d/.test(last) && !/^(?:finland|suomi)$/i.test(last)) return normalizeCityHint(last);
       return postal ? "" : "";
     }
 
@@ -7277,7 +7861,7 @@
     }
 
     function locationNameMatches(wantedCity, candidateNames = []) {
-      const wanted = normalizeText(wantedCity).replace(/\b(?:kaupunki|stad)\b/g, " ").replace(/\s+/g, " ").trim();
+      const wanted = normalizeText(normalizeCityHint(wantedCity)).replace(/\b(?:kaupunki|stad)\b/g, " ").replace(/\s+/g, " ").trim();
       if (!wanted) return false;
       return candidateNames.some(value => {
         const candidate = normalizeText(value).replace(/\b(?:kaupunki|stad)\b/g, " ").replace(/\s+/g, " ").trim();
@@ -7288,11 +7872,16 @@
     function locationEvidenceMatches(postalCode, cityHint, resultPostalCode, candidateNames = []) {
       const wantedPostal = String(postalCode || "").replace(/\s/g, "");
       const resultPostal = String(resultPostalCode || "").replace(/\s/g, "");
-      const hasCandidateCity = candidateNames.some(value => String(value || "").trim());
-      const cityMatches = locationNameMatches(cityHint, candidateNames);
+      // Hallinnolliset rajapinnat voivat palauttaa nimien lisäksi pelkkiä koodeja
+      // (esim. MML:n kuntakoodi 049). Koodi ei ole ristiriitainen kaupunkitieto.
+      const namedCandidates = candidateNames.filter(value => /\p{L}/u.test(String(value || "")));
+      const hasCandidateCity = namedCandidates.length > 0;
+      const cityMatches = locationNameMatches(cityHint, namedCandidates);
       if (wantedPostal && resultPostal) {
         if (wantedPostal !== resultPostal) return false;
-        if (cityHint && hasCandidateCity && !cityMatches) return false;
+        // Suomessa täsmäävä viisinumeroinen postinumero on kaupunkitekstiä
+        // vahvempi sijaintitodiste. Palvelut voivat palauttaa kaupungin sijasta
+        // kaupunginosan, kunnan tai kaksikielisen nimen.
         return true;
       }
       if (cityHint && hasCandidateCity && !cityMatches) return false;
@@ -7366,9 +7955,9 @@
           const wait = 1100 - (now - lastGeoRequest);
           if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
           lastGeoRequest = Date.now();
-          const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
+          const response = await fetchWithTimeout(`https://nominatim.openstreetmap.org/search?${params}`, {
             headers: { "Accept": "application/json", "User-Agent": "LaheteJako/1.76 (Teemu H. Fingerroos)" }
-          });
+          }, 9000);
           if (!response.ok) { traceGeocode(trace, "palveluvirhe", {provider:"Nominatim", outcome:`HTTP ${response.status}`}); return []; }
           return await response.json();
         };
@@ -7443,9 +8032,9 @@
         lastPhotonRequest = Date.now();
         const query = fullAddress || [normalizedStreet, normalizedPostal, normalizedCity, "Finland"].filter(Boolean).join(", ");
         const params = new URLSearchParams({ q: query, limit: "10" });
-        const response = await fetch(`https://photon.komoot.io/api/?${params}`, {
+        const response = await fetchWithTimeout(`https://photon.komoot.io/api/?${params}`, {
           headers: { "Accept": "application/json" }
-        });
+        }, 9000);
         if (!response.ok) { traceGeocode(trace, "palveluvirhe", {provider:"Photon", outcome:`HTTP ${response.status}`}); return null; }
         const data = await response.json();
         const candidates = (Array.isArray(data?.features) ? data.features : []).map(feature => {
@@ -7488,7 +8077,7 @@
     function addressSearchVariants(address, postalCode = "", cityHint = "", identitySource = null) {
       const original = String(address || "").trim();
       const postal = String(postalCode || original.match(/\b\d{5}\b/)?.[0] || "").replace(/\s/g, "");
-      const city = String(cityHint || addressCityHint(original, postal) || "").trim();
+      const city = normalizeCityHint(cityHint || addressCityHint(original, postal) || "");
       const candidates = [...correctedAddressCandidates(original, postal, identitySource), {address:original, source:"PDF:n alkuperäinen osoite"}];
       const variants = [];
       const seen = new Set();
@@ -7533,6 +8122,14 @@
         const nominatimPoint = await nominatimAddressSearch(variant.street, variant.postalCode, variant.city, recipient, variant.fullAddress, trace);
         if (nominatimPoint) return {...nominatimPoint, matchedVariant:variant.fullAddress, aliasUsed:variant.alias};
       }
+      // Oikea postinumero yksilöi paikan paremmin kuin karttapalvelun vaihteleva
+      // kunta-/kaupunginosanimi. Kokeile MML:ää vielä ilman kaupunkitekstiä.
+      for (const variant of variants) {
+        if (!variant.postalCode || !variant.city) continue;
+        traceGeocode(trace, "MML-hakuyritys postinumerolla ilman kaupunkia", {address:[variant.street, variant.postalCode].join(", "), source:variant.source});
+        const mmlPostalPoint = await mmlAddressSearch(variant.street, variant.postalCode, "", trace);
+        if (mmlPostalPoint) return {...mmlPostalPoint, matchedVariant:[variant.street, variant.postalCode].join(", "), aliasUsed:variant.alias};
+      }
       // Väärä/vanha postinumero voidaan ohittaa vain, jos paikkakunta tunnetaan.
       // Kaupungin täsmäys pysyy tällöinkin pakollisena, joten samanniminen katu
       // toisessa kaupungissa ei kelpaa.
@@ -7540,6 +8137,8 @@
         for (const variant of variants) {
           const relaxedAddress = [variant.street, variant.city, "Finland"].filter(Boolean).join(", ");
           traceGeocode(trace, "hakuyritys ilman postinumeroa", {address:relaxedAddress, source:variant.source});
+          const mmlPoint = await mmlAddressSearch(variant.street, "", variant.city, trace);
+          if (mmlPoint) return {...mmlPoint, matchedVariant:relaxedAddress, aliasUsed:variant.alias};
           const photonPoint = await photonAddressSearch(variant.street, "", variant.city, relaxedAddress, trace);
           if (photonPoint) return {...photonPoint, matchedVariant:relaxedAddress, aliasUsed:variant.alias};
           const nominatimPoint = await nominatimAddressSearch(variant.street, "", variant.city, recipient, relaxedAddress, trace);
@@ -7662,7 +8261,7 @@
       const offset = sourcePoints.length;
       const destinations = destinationPoints.map((_, i) => offset + i).join(";");
       const url = `${OSRM_BASE}/table/v1/driving/${coordText}?sources=${sources}&destinations=${destinations}&annotations=distance`;
-      const res = await fetch(url, { headers: { "Accept": "application/json" } });
+      const res = await fetchWithTimeout(url, { headers: { "Accept": "application/json" } }, 12000);
       if (!res.ok) throw new Error(`OSRM ${res.status}`);
       const data = await res.json();
       if (!data || data.code !== "Ok" || !Array.isArray(data.distances)) throw new Error("OSRM-taulukkoa ei saatu");
@@ -7969,7 +8568,22 @@
     const fileInput = document.getElementById("fileInput");
     const uploadStatus = document.getElementById("uploadStatus");
     const settingsCard = document.getElementById("settingsCard");
+    const dispatcherSettingsModal = document.getElementById("dispatcherSettingsModal");
+    const btnDispatcherSettings = document.getElementById("btnDispatcherSettings");
+    const btnCloseDispatcherSettings = document.getElementById("btnCloseDispatcherSettings");
+    const btnDoneDispatcherSettings = document.getElementById("btnDoneDispatcherSettings");
+    const btnAddDispatcherVehicle = document.getElementById("btnAddDispatcherVehicle");
+    const dispatcherVehicleRegistry = document.getElementById("dispatcherVehicleRegistry");
+    const dispatcherVehicleCountSelect = document.getElementById("dispatcherVehicleCount");
+    const dispatcherAreaProfileSelect = document.getElementById("dispatcherAreaProfileSelect");
+    const dispatcherAreaProfileName = document.getElementById("dispatcherAreaProfileName");
+    const dispatcherAreaProfileStatus = document.getElementById("dispatcherAreaProfileStatus");
+    const btnAddDispatcherAreaProfile = document.getElementById("btnAddDispatcherAreaProfile");
+    const btnSaveDispatcherAreaProfile = document.getElementById("btnSaveDispatcherAreaProfile");
+    const btnDeleteDispatcherAreaProfile = document.getElementById("btnDeleteDispatcherAreaProfile");
     const listCard = document.getElementById("listCard");
+    const dispatcherAppInfoSyncButtons = [...document.querySelectorAll(".dispatcher-appinfo-sync")];
+    const dispatcherAppInfoSyncStatuses = [...document.querySelectorAll(".dispatcher-appinfo-sync-status")];
     const driversCard = document.getElementById("driversCard");
     const stopsBody = document.getElementById("stopsBody");
     const driverCards = document.getElementById("driverCards");
@@ -7997,6 +8611,40 @@
     const modalUnmergeFile = document.getElementById("modalUnmergeFile");
     const modalMergeSelected = document.getElementById("modalMergeSelected");
     let modalPdfIndex = 0;
+
+    function updateDispatcherAppInfoSyncStatus(message, state = "normal") {
+      const color = state === "success" ? "var(--success)" : state === "error" ? "var(--danger)" : "var(--muted)";
+      dispatcherAppInfoSyncStatuses.forEach(element => {
+        element.textContent = message;
+        element.style.color = color;
+      });
+    }
+
+    async function syncDispatcherAppInfo() {
+      dispatcherAppInfoSyncButtons.forEach(button => { button.disabled = true; });
+      updateDispatcherAppInfoSyncStatus("Synkronoidaan asiakkaat.json molempiin suuntiin…");
+      try {
+        const mode = await ensureExplicitDriverDriveDestination();
+        await loadAppInfoDatabase({force:true, migrate:mode === "drive-api"});
+        await flushPendingAddressCorrections();
+        const pendingBefore = appInfoPendingMutations.length;
+        const synced = await syncPendingAppInfoMutations({explicit:true});
+        if (!synced) throw new Error("asiakkaat.json-synkronointia ei voitu vahvistaa. Paikalliset muutokset säilyvät laitteella.");
+        const customerCount = Object.keys(appInfoDatabase?.customers || {}).length;
+        const destination = mode === "local-folder" ? "paikalliseen Rahtikirjat-kansioon" : "Google Driveen";
+        const suffix = mode === "local-folder" ? " Drive for desktopin pilvisynkronoinnin valmistumista selain ei pysty tarkistamaan." : "";
+        updateDispatcherAppInfoSyncStatus(`✅ Asiakkaat.json synkronoitu ${destination}. ${pendingBefore} paikallista muutosta vietiin ja ${customerCount} asiakastietuetta on käytettävissä.${suffix}`, "success");
+      } catch (error) {
+        console.warn("Ajojärjestelijän asiakkaat.json-synkronointi epäonnistui:", error);
+        const message = error?.message || String(error);
+        updateDispatcherAppInfoSyncStatus(`❌ Synkronointi epäonnistui: ${message}`, "error");
+        alert(`Asiakkaat.json-synkronointi epäonnistui.\n\n${message}`);
+      } finally {
+        dispatcherAppInfoSyncButtons.forEach(button => { button.disabled = false; });
+      }
+    }
+
+    dispatcherAppInfoSyncButtons.forEach(button => button.addEventListener("click", syncDispatcherAppInfo));
 
     dropzone.addEventListener("click", () => fileInput.click());
     dropzone.addEventListener("dragover", (e) => {
@@ -8274,7 +8922,9 @@
 
     async function extractDispatcherPdfsFromZip(zipFile) {
       if (typeof JSZip === "undefined") throw new Error("ZIP-tuki ei ole latautunut");
+      validateZipFileSize(zipFile);
       const zip = await JSZip.loadAsync(zipFile);
+      validateZipArchive(zip, zipFile.name);
       const entries = Object.values(zip.files).filter(entry => !entry.dir && entry.name.toLowerCase().endsWith(".pdf"));
       if (!entries.length) throw new Error(`${zipFile.name}: ZIP ei sisällä PDF-tiedostoja`);
       const baseCounts = new Map();
@@ -8284,6 +8934,7 @@
       });
       return await Promise.all(entries.map(async entry => {
         const blob = await entry.async("blob");
+        if (blob.size > MAX_ZIP_PDF_BYTES) throw new Error(`PDF ${entry.name.split("/").pop()} on liian suuri`);
         const base = entry.name.split("/").pop() || "lahete.pdf";
         const folderPrefix = entry.name.split("/").slice(0, -1).join("-").replace(/[^\p{L}\p{N}_.-]+/gu, "-");
         const name = baseCounts.get(base.toLowerCase()) > 1 && folderPrefix ? `${folderPrefix}-${base}` : base;
@@ -8320,7 +8971,7 @@
       const newStops = [];
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        uploadStatus.innerHTML = `<span class="spinner"></span> <span>Käsitellään ${i + 1}/${files.length}: ${file.name}</span>`;
+        uploadStatus.innerHTML = `<span class="spinner"></span> <span>Käsitellään ${i + 1}/${files.length}: ${escapeHtml(file.name)}</span>`;
         try {
           const extracted = await extractFromPdf(file);
           const rememberedAddress = await resolvedAddressCorrection(extracted.address || "", extracted.postalCode || "", extracted);
@@ -8397,7 +9048,6 @@
       settingsCard.style.display = "block";
       listCard.style.display = "block";
       renderFleetUI();
-      setTimeout(() => initAreaMap(), 150);
       const multi = stops.filter(s => s.files && s.files.length > 1).length;
       uploadStatus.innerHTML =
         `<strong>${pdfCount}</strong> PDF → <strong>${stops.length}</strong> keikkaa` +
@@ -9190,31 +9840,140 @@
       mapAssignVehicle.value = activeFleet.some(vehicle => vehicle.plate === previous) ? previous : (activeFleet[0]?.plate || "");
     }
 
+    function setDispatcherAreaProfileStatus(message, state = "normal") {
+      if (!dispatcherAreaProfileStatus) return;
+      dispatcherAreaProfileStatus.textContent = message;
+      dispatcherAreaProfileStatus.style.color = state === "success" ? "var(--success)" : state === "error" ? "var(--danger)" : "var(--muted)";
+    }
+
+    function renderDispatcherAreaProfileControls() {
+      if (!dispatcherVehicleCountSelect || !dispatcherAreaProfileSelect || !dispatcherAreaProfileName) return;
+      const count = dispatcherVehicleCount(dispatcherFleetConfig.activeSlotCount);
+      dispatcherVehicleCountSelect.value = String(count);
+      const profiles = dispatcherAreaProfiles.profiles.filter(profile => profile.vehicleCount === count);
+      const selected = selectedDispatcherAreaProfile(count);
+      dispatcherAreaProfileSelect.innerHTML = profiles.length
+        ? profiles.map(profile => `<option value="${escapeHtml(profile.id)}" ${profile.id === selected?.id ? "selected" : ""}>${escapeHtml(profile.name)}</option>`).join("")
+        : `<option value="">Ei tallennettua aluejakoa</option>`;
+      dispatcherAreaProfileName.value = selected?.name || "";
+      btnDeleteDispatcherAreaProfile.disabled = profiles.length <= 1 || !selected;
+    }
+
+    function normalizeActiveAreaSlotVehicles() {
+      const activeCount = dispatcherVehicleCount(dispatcherFleetConfig.activeSlotCount);
+      const used = new Set();
+      dispatcherFleetConfig.slots.filter(slot => slot.number <= activeCount).sort((a, b) => a.number - b.number).forEach(slot => {
+        const vehicleExists = dispatcherFleetConfig.vehicles.some(vehicle => vehicle.id === slot.vehicleId);
+        if (!slot.vehicleId || !vehicleExists || used.has(slot.vehicleId)) {
+          slot.vehicleId = "";
+          slot.active = false;
+          return;
+        }
+        used.add(slot.vehicleId);
+        slot.active = true;
+      });
+    }
+
+    function activateDispatcherAreaProfile(profile, message = "") {
+      if (!profile) return;
+      applyDispatcherAreaProfile(profile);
+      normalizeActiveAreaSlotVehicles();
+      rebuildFleetFromDispatcherConfig();
+      renderFleetUI();
+      renderAreaControls();
+      updateAreaMap();
+      if (message) setDispatcherAreaProfileStatus(message, "success");
+    }
+
+    dispatcherVehicleCountSelect?.addEventListener("change", () => {
+      saveCurrentDispatcherAreaProfile(dispatcherAreaProfileName?.value || "");
+      const count = dispatcherVehicleCount(dispatcherVehicleCountSelect.value);
+      dispatcherFleetConfig.activeSlotCount = count;
+      let profile = selectedDispatcherAreaProfile(count);
+      if (!profile) {
+        profile = createDispatcherAreaProfile(count, `${count} autoa · aluejako`);
+        dispatcherAreaProfiles.profiles.push(profile);
+        dispatcherAreaProfiles.selectedByCount[count] = profile.id;
+      }
+      activateDispatcherAreaProfile(profile, `${count} Alue-slottia käytössä. Valitse niihin liikenteessä olevat ajoneuvot.`);
+    });
+
+    dispatcherAreaProfileSelect?.addEventListener("change", () => {
+      saveCurrentDispatcherAreaProfile(dispatcherAreaProfileName?.value || "");
+      const count = dispatcherVehicleCount(dispatcherFleetConfig.activeSlotCount);
+      const profile = dispatcherAreaProfiles.profiles.find(item => item.vehicleCount === count && item.id === dispatcherAreaProfileSelect.value);
+      if (profile) activateDispatcherAreaProfile(profile, `Aluejako “${profile.name}” otettu käyttöön.`);
+    });
+
+    btnAddDispatcherAreaProfile?.addEventListener("click", () => {
+      saveCurrentDispatcherAreaProfile(dispatcherAreaProfileName?.value || "");
+      const count = dispatcherVehicleCount(dispatcherFleetConfig.activeSlotCount);
+      const existing = dispatcherAreaProfiles.profiles.filter(profile => profile.vehicleCount === count).length;
+      const requestedName = String(dispatcherAreaProfileName?.value || "").trim();
+      const profile = createDispatcherAreaProfile(count, requestedName && requestedName !== selectedDispatcherAreaProfile(count)?.name ? requestedName : `${count} autoa · aluejako ${existing + 1}`);
+      dispatcherAreaProfiles.profiles.push(profile);
+      dispatcherAreaProfiles.selectedByCount[count] = profile.id;
+      persistDispatcherAreaProfiles();
+      renderDispatcherAreaProfileControls();
+      setDispatcherAreaProfileStatus(`Uusi aluejako “${profile.name}” lisätty.`, "success");
+    });
+
+    btnSaveDispatcherAreaProfile?.addEventListener("click", () => {
+      const count = dispatcherVehicleCount(dispatcherFleetConfig.activeSlotCount);
+      let profile = selectedDispatcherAreaProfile(count);
+      if (!profile) {
+        profile = createDispatcherAreaProfile(count, dispatcherAreaProfileName?.value || `${count} autoa · aluejako`);
+        dispatcherAreaProfiles.profiles.push(profile);
+        dispatcherAreaProfiles.selectedByCount[count] = profile.id;
+      }
+      saveCurrentDispatcherAreaProfile(dispatcherAreaProfileName?.value || profile.name);
+      renderDispatcherAreaProfileControls();
+      setDispatcherAreaProfileStatus(`Aluejako “${selectedDispatcherAreaProfile(count)?.name || profile.name}” tallennettu.`, "success");
+    });
+
+    btnDeleteDispatcherAreaProfile?.addEventListener("click", () => {
+      const count = dispatcherVehicleCount(dispatcherFleetConfig.activeSlotCount);
+      const profiles = dispatcherAreaProfiles.profiles.filter(profile => profile.vehicleCount === count);
+      const selected = selectedDispatcherAreaProfile(count);
+      if (!selected || profiles.length <= 1) {
+        setDispatcherAreaProfileStatus("Jokaiselle automäärälle säilytetään vähintään yksi aluejako.", "error");
+        return;
+      }
+      if (!confirm(`Poistetaanko tallennettu aluejako “${selected.name}”?`)) return;
+      dispatcherAreaProfiles.profiles = dispatcherAreaProfiles.profiles.filter(profile => profile.id !== selected.id);
+      const next = dispatcherAreaProfiles.profiles.find(profile => profile.vehicleCount === count) || null;
+      dispatcherAreaProfiles.selectedByCount[count] = next?.id || "";
+      persistDispatcherAreaProfiles();
+      if (next) activateDispatcherAreaProfile(next, `Aluejako “${selected.name}” poistettiin.`);
+      else renderDispatcherAreaProfileControls();
+    });
+
     function renderFleetUI() {
+      renderDispatcherAreaProfileControls();
       refreshMapAssignVehicleSelect();
-      fleetList.innerHTML = fleet.map(v => {
+      fleetList.innerHTML = fleet.map((v, index) => {
+        const slot = dispatcherFleetConfig.slots.find(item => item.id === v.slotId);
+        const assignedVehicle = dispatcherFleetConfig.vehicles.find(item => item.id === slot?.vehicleId);
         const primary = (v.areas && v.areas.length) ? v.areas.join(", ") : "–";
         const bal = (v.balanceAreas && v.balanceAreas.length) ? v.balanceAreas.join(", ") : "–";
-        const capacityUnit = capacityUnitLabel(v);
-        const capacityTitle = usesVolumeCapacity(v) ? "Tilavuuskapasiteetti kuutiometreinä" : "Lavapaikkakapasiteetti";
+        const vehicleOptions = `<option value="">Ajoneuvo puuttuu</option>` + dispatcherFleetConfig.vehicles.map(vehicle =>
+          `<option value="${escapeHtml(vehicle.id)}" ${vehicle.id === slot?.vehicleId ? "selected" : ""}>${escapeHtml(vehicle.plate)}</option>`
+        ).join("");
+        const capacityText = assignedVehicle
+          ? `${formatCapacityAmount(assignedVehicle.capacity)} ${assignedVehicle.vehicleType === "van" ? "m³" : "lavapaikkaa"} · ${assignedVehicle.vehicleType === "van" ? "Pakettiauto" : "Kuorma-auto"}`
+          : "Valitse ajoneuvo";
         return `
-          <div class="fleet-row ${v.active ? "" : "inactive"} ${selectedPlate === v.plate ? "selected" : ""}" data-plate="${v.plate}">
-            <input type="checkbox" class="fleet-active" data-plate="${v.plate}" ${v.active ? "checked" : ""} title="Töissä" />
-            <div class="fleet-plate">${v.plate}</div>
+          <div class="fleet-row ${v.active ? "" : "inactive"} ${selectedPlate === v.plate ? "selected" : ""}" data-plate="${escapeHtml(v.plate)}" data-slot-id="${escapeHtml(v.slotId)}">
+            <input type="checkbox" class="fleet-active" data-slot-id="${escapeHtml(v.slotId)}" ${v.active ? "checked" : ""} ${v.missingVehicle ? "disabled" : ""} title="Töissä" />
+            <div class="fleet-plate"><div class="dispatcher-settings-slot-title">Alue ${slot?.number || index + 1}</div><select class="area-vehicle-select" data-slot-id="${escapeHtml(v.slotId)}" aria-label="Valitse ajoneuvo alueelle ${slot?.number || index + 1}">${vehicleOptions}</select><div class="modal-file-meta" style="margin-top:.3rem;">${escapeHtml(capacityText)}</div></div>
             <div class="fleet-areas"><span title="Pääalueet">📍 ${primary}</span><br><span title="Tasausalueet" style="opacity:0.85">⚖ ${bal}</span></div>
-            <div title="${capacityTitle}">
-              <div style="margin-bottom:0.2rem;text-align:center;color:var(--muted);font-size:0.72rem;">Kapasiteetti</div>
-              <input type="number" class="fleet-cap" data-plate="${v.plate}" min="0.5" max="100" step="0.1" value="${v.capacity}" title="${capacityTitle}" />
-              <div style="margin-top:0.2rem;text-align:center;color:var(--muted);font-size:0.72rem;">${capacityUnit}</div>
-              ${usesVolumeCapacity(v) ? `<div style="margin:.55rem 0 .2rem;text-align:center;color:var(--muted);font-size:0.72rem;">Keikka enintään</div><input type="number" class="fleet-max-job-volume" data-plate="${v.plate}" min="0" max="100" step="0.1" value="${v.maxJobVolume > 0 ? v.maxJobVolume : ""}" placeholder="Ei rajaa" title="Yksittäisen keikan enimmäistilavuus" /><div style="margin-top:0.2rem;text-align:center;color:var(--muted);font-size:0.72rem;">m³ / keikka</div>` : ""}
-            </div>
           </div>
         `;
       }).join("");
 
       fleetList.querySelectorAll(".fleet-row").forEach(row => {
         row.addEventListener("click", (e) => {
-          if (e.target.classList.contains("fleet-active") || e.target.classList.contains("fleet-cap") || e.target.classList.contains("fleet-max-job-volume")) return;
+          if (e.target.classList.contains("fleet-active") || e.target.classList.contains("area-vehicle-select")) return;
           selectedPlate = row.dataset.plate;
           renderFleetUI();
           renderAreaControls();
@@ -9224,22 +9983,30 @@
       fleetList.querySelectorAll(".fleet-active").forEach(cb => {
         cb.addEventListener("change", (e) => {
           e.stopPropagation();
-          const v = fleet.find(x => x.plate === cb.dataset.plate);
-          if (v) { v.active = cb.checked; saveFleet(); renderFleetUI(); }
+          const slot = dispatcherFleetConfig.slots.find(item => item.id === cb.dataset.slotId);
+          if (slot) { slot.active = cb.checked; rebuildFleetFromDispatcherConfig(); renderFleetUI(); }
         });
       });
-      fleetList.querySelectorAll(".fleet-cap").forEach(inp => {
-        inp.addEventListener("change", (e) => {
+      fleetList.querySelectorAll(".area-vehicle-select").forEach(select => {
+        select.addEventListener("change", (e) => {
           e.stopPropagation();
-          const v = fleet.find(x => x.plate === inp.dataset.plate);
-          if (v) { v.capacity = parseFloat(inp.value) || 1; saveFleet(); }
-        });
-      });
-      fleetList.querySelectorAll(".fleet-max-job-volume").forEach(inp => {
-        inp.addEventListener("change", (e) => {
-          e.stopPropagation();
-          const v = fleet.find(x => x.plate === inp.dataset.plate);
-          if (v) { v.maxJobVolume = Math.max(0, parseFloat(inp.value) || 0); saveFleet(); }
+          const slot = dispatcherFleetConfig.slots.find(item => item.id === select.dataset.slotId);
+          if (!slot) return;
+          const selectedVehicleId = select.value;
+          const duplicate = dispatcherFleetConfig.slots.find(item => item.number <= dispatcherVehicleCount(dispatcherFleetConfig.activeSlotCount) && item.id !== slot.id && item.vehicleId === selectedVehicleId);
+          if (selectedVehicleId && duplicate) {
+            alert(`Ajoneuvo on jo valittu Alue ${duplicate.number} -slotiin.`);
+            select.value = slot.vehicleId;
+            return;
+          }
+          slot.vehicleId = selectedVehicleId;
+          slot.active = !!selectedVehicleId;
+          rebuildFleetFromDispatcherConfig();
+          const rebuilt = fleet.find(item => item.slotId === slot.id);
+          selectedPlate = rebuilt?.plate || selectedPlate;
+          renderFleetUI();
+          renderAreaControls();
+          updateAreaMap();
         });
       });
 
@@ -9261,7 +10028,6 @@
       }
 
       renderAreaControls();
-      setTimeout(() => initAreaMap(), 50);
     }
 
     function dispatcherAssignedPlate(stop) {
@@ -9453,11 +10219,13 @@
       }
       saveFleet();
       renderFleetUI();
+      updateAreaMap();
     }
 
     function renderAreaControls() {
       const v = fleet.find(x => x.plate === selectedPlate);
-      selectedVehicleLabel.textContent = v ? v.plate : "valitse auto";
+      const slotIndex = v ? fleet.indexOf(v) : -1;
+      selectedVehicleLabel.textContent = v ? `Alue ${slotIndex + 1} · ${v.missingVehicle ? "Ajoneuvo puuttuu" : v.plate}` : "valitse sloti";
       const filterTerm = String(areaFilterInput?.value || "").trim().toLocaleLowerCase("fi");
 
       let html = `<div style="font-size:0.75rem; color:var(--muted); margin-bottom:0.5rem; display:grid; grid-template-columns:1fr 52px 52px; gap:0.25rem;">
@@ -9518,9 +10286,131 @@
           }
           saveFleet();
           renderFleetUI();
+          updateAreaMap();
         });
       });
     }
+
+    function renderDispatcherVehicleRegistry() {
+      dispatcherVehicleRegistry.innerHTML = dispatcherFleetConfig.vehicles.length ? dispatcherFleetConfig.vehicles.map(vehicle => {
+        const usedBy = dispatcherFleetConfig.slots
+          .filter(slot => slot.number <= dispatcherVehicleCount(dispatcherFleetConfig.activeSlotCount) && slot.vehicleId === vehicle.id)
+          .map(slot => `Alue ${slot.number}`);
+        const unit = vehicle.vehicleType === "van" ? "m³" : "lavapaikkaa";
+        return `<div class="vehicle-registry-row" data-vehicle-id="${escapeHtml(vehicle.id)}">
+          <label>Rekisterinumero<input class="registry-plate" type="text" value="${escapeHtml(vehicle.plate)}" autocomplete="off"></label>
+          <label>Ajoneuvotyyppi<select class="registry-type"><option value="van" ${vehicle.vehicleType === "van" ? "selected" : ""}>Pakettiauto · m³</option><option value="truck" ${vehicle.vehicleType === "truck" ? "selected" : ""}>Kuorma-auto · lavapaikat</option></select></label>
+          <label>Kapasiteetti (${unit})<input class="registry-capacity" type="number" min="0.5" max="200" step="0.1" value="${vehicle.capacity}"></label>
+          ${vehicle.vehicleType === "van" ? `<label>Yksi keikka enintään (m³)<input class="registry-max-volume" type="number" min="0" max="200" step="0.1" value="${vehicle.maxJobVolume > 0 ? vehicle.maxJobVolume : ""}" placeholder="Ei rajaa"></label>` : ""}
+          <button class="btn btn-secondary registry-remove" type="button">Poista ajoneuvo</button>
+          <div class="modal-file-meta" style="grid-column:1/-1;">${usedBy.length ? `Valittu: ${escapeHtml(usedBy.join(", "))}` : "Ei valittu yhteenkään Alue-slotiin"}${vehicle.vehicleType === "van" && vehicle.maxJobVolume > 0 ? ` · yksittäinen keikka enintään ${formatCapacityAmount(vehicle.maxJobVolume)} m³` : ""}</div>
+        </div>`;
+      }).join("") : `<div class="status-bar" style="display:flex;">Ajoneuvoja ei ole. Lisää vähintään yksi ajoneuvo.</div>`;
+
+      dispatcherVehicleRegistry.querySelectorAll("[data-vehicle-id]").forEach(row => {
+        const vehicle = dispatcherFleetConfig.vehicles.find(item => item.id === row.dataset.vehicleId);
+        if (!vehicle) return;
+        row.querySelector(".registry-plate").addEventListener("change", event => {
+          const plate = String(event.target.value || "").trim().toUpperCase().replace(/\s+/g, "");
+          if (!plate || dispatcherFleetConfig.vehicles.some(item => item.id !== vehicle.id && item.plate === plate)) {
+            alert("Anna yksilöllinen rekisterinumero.");
+            event.target.value = vehicle.plate;
+            return;
+          }
+          const oldPlate = vehicle.plate;
+          const wasSelected = selectedPlate === oldPlate;
+          vehicle.plate = plate;
+          stops.forEach(stop => {
+            if (stop.lockedDriverPlate === oldPlate) stop.lockedDriverPlate = plate;
+            if (stop.preferredDriverPlate === oldPlate) stop.preferredDriverPlate = plate;
+            stop.forbiddenDriverPlates = normalizeForbiddenPlates(stop.forbiddenDriverPlates).map(item => item === oldPlate ? plate : item);
+          });
+          Object.values(deliveryVehicleRules).forEach(rule => {
+            if (rule?.preferredPlate === oldPlate) rule.preferredPlate = plate;
+            if (Array.isArray(rule?.forbiddenPlates)) rule.forbiddenPlates = rule.forbiddenPlates.map(item => item === oldPlate ? plate : item);
+          });
+          saveDeliveryVehicleRules();
+          rebuildFleetFromDispatcherConfig();
+          if (wasSelected) selectedPlate = plate;
+          renderDispatcherVehicleRegistry();
+          renderFleetUI();
+        });
+        row.querySelector(".registry-type").addEventListener("change", event => {
+          vehicle.vehicleType = event.target.value === "van" ? "van" : "truck";
+          rebuildFleetFromDispatcherConfig();
+          renderDispatcherVehicleRegistry();
+          renderFleetUI();
+        });
+        row.querySelector(".registry-capacity").addEventListener("change", event => {
+          vehicle.capacity = Math.max(.5, Number(event.target.value) || 1);
+          rebuildFleetFromDispatcherConfig();
+          renderDispatcherVehicleRegistry();
+          renderFleetUI();
+        });
+        row.querySelector(".registry-max-volume")?.addEventListener("change", event => {
+          vehicle.maxJobVolume = Math.max(0, Number(event.target.value) || 0);
+          rebuildFleetFromDispatcherConfig();
+          renderDispatcherVehicleRegistry();
+          renderFleetUI();
+        });
+        row.querySelector(".registry-remove").addEventListener("click", () => {
+          const usedBy = dispatcherFleetConfig.slots.filter(slot => slot.vehicleId === vehicle.id);
+          const warning = usedBy.length ? ` Ajoneuvo poistuu myös sloteista ${usedBy.map(slot => `Alue ${slot.number}`).join(", ")}, joihin pitää valita uusi ajoneuvo.` : "";
+          if (!confirm(`Poistetaanko ajoneuvo ${vehicle.plate}?${warning}`)) return;
+          dispatcherFleetConfig.vehicles = dispatcherFleetConfig.vehicles.filter(item => item.id !== vehicle.id);
+          dispatcherFleetConfig.slots.forEach(slot => {
+            if (slot.vehicleId !== vehicle.id) return;
+            slot.vehicleId = "";
+            slot.active = false;
+          });
+          rebuildFleetFromDispatcherConfig();
+          renderDispatcherVehicleRegistry();
+          renderFleetUI();
+          renderAreaControls();
+          updateAreaMap();
+        });
+      });
+    }
+
+    function showDispatcherSettingsTab(tab) {
+      document.querySelectorAll("[data-dispatcher-settings-panel]").forEach(panel => { panel.hidden = panel.dataset.dispatcherSettingsPanel !== tab; });
+      document.querySelectorAll("[data-dispatcher-settings-tab]").forEach(button => {
+        const active = button.dataset.dispatcherSettingsTab === tab;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-selected", String(active));
+      });
+      if (tab === "vehicles") renderDispatcherVehicleRegistry();
+      else {
+        renderFleetUI();
+        renderAreaControls();
+        setTimeout(initAreaMap, 80);
+      }
+    }
+
+    function openDispatcherSettings() {
+      dispatcherSettingsModal.classList.add("open");
+      showDispatcherSettingsTab("areas");
+    }
+
+    function closeDispatcherSettings() {
+      dispatcherSettingsModal.classList.remove("open");
+    }
+
+    btnDispatcherSettings.addEventListener("click", openDispatcherSettings);
+    btnCloseDispatcherSettings.addEventListener("click", closeDispatcherSettings);
+    btnDoneDispatcherSettings.addEventListener("click", closeDispatcherSettings);
+    dispatcherSettingsModal.addEventListener("click", event => {
+      if (event.target === dispatcherSettingsModal) closeDispatcherSettings();
+    });
+    document.querySelectorAll("[data-dispatcher-settings-tab]").forEach(button => button.addEventListener("click", () => showDispatcherSettingsTab(button.dataset.dispatcherSettingsTab)));
+    btnAddDispatcherVehicle.addEventListener("click", () => {
+      let number = 1;
+      while (dispatcherFleetConfig.vehicles.some(vehicle => vehicle.plate === `UUSI-${number}`)) number++;
+      dispatcherFleetConfig.vehicles.push({id:`vehicle-${crypto.randomUUID()}`, plate:`UUSI-${number}`, vehicleType:"truck", capacity:18, maxJobVolume:0});
+      rebuildFleetFromDispatcherConfig();
+      renderDispatcherVehicleRegistry();
+      dispatcherVehicleRegistry.querySelector(`[data-vehicle-id="${dispatcherFleetConfig.vehicles.at(-1).id}"] .registry-plate`)?.focus();
+    });
 
     areaFilterInput?.addEventListener("input", renderAreaControls);
 
@@ -9539,11 +10429,7 @@
         scrollWheelZoom: true,
         dragging: true
       }).setView([60.22, 24.95], 10);
-
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap contributors",
-        maxZoom: 18
-      }).addTo(areaMap);
+      addAppMapBaseLayer(areaMap);
 
       // invalidateSize kun kontti on näkyvissä
       setTimeout(() => {
@@ -9593,11 +10479,20 @@
     }
 
     document.getElementById("btnResetFleet")?.addEventListener("click", () => {
-      if (!confirm("Palautetaanko oletuskalusto ja alueet?")) return;
-      fleet = DEFAULT_FLEET.map(vehicle => normalizeVehicle(vehicle, false));
+      if (!confirm("Palautetaanko oletusajoneuvot ja alueet?")) return;
+      dispatcherFleetConfig = normalizeDispatcherFleetConfig(
+        migrateDispatcherFleetConfig(DEFAULT_FLEET.map(vehicle => normalizeVehicle(vehicle, false))),
+        DEFAULT_FLEET
+      );
+      dispatcherFleetConfig.activeSlotCount = 6;
+      dispatcherAreaProfiles = normalizeDispatcherAreaProfiles(null);
+      applyDispatcherAreaProfile(selectedDispatcherAreaProfile(6));
+      fleet = fleetFromDispatcherConfig(dispatcherFleetConfig);
       selectedPlate = fleet[0].plate;
-      saveFleet();
+      persistDispatcherFleetConfig();
+      persistDispatcherAreaProfiles();
       renderFleetUI();
+      renderDispatcherVehicleRegistry();
       setTimeout(() => initAreaMap(), 100);
     });
 
@@ -9626,6 +10521,8 @@
         });
         drivers = activeFleet.map(v => ({
           name: v.plate,
+          dispatchRole: v.dispatchRole,
+          vehicleType: v.vehicleType,
           capacity: v.capacity,
           maxJobVolume: Math.max(0, Number(v.maxJobVolume) || 0),
           preferredAreas: new Set(v.areas || []),
@@ -10351,10 +11248,7 @@
       if (!el || !drivers.length || typeof L === "undefined") return;
       if (!resultMap) {
         resultMap = L.map(el, { zoomControl: true }).setView([60.22, 24.85], 10);
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: "&copy; OpenStreetMap contributors",
-          maxZoom: 19
-        }).addTo(resultMap);
+        addAppMapBaseLayer(resultMap);
       }
       if (resultMapLayer) resultMap.removeLayer(resultMapLayer);
       resultMapLayer = L.layerGroup().addTo(resultMap);
@@ -10390,11 +11284,11 @@
       if (!lastDistributionAudit?.after?.length) return "";
       const current = distributionMetrics(drivers);
       const comparisonRoles = new Set(["enr", "llt", "jts", "mty"]);
-      const namedComparison = current.filter(item => comparisonRoles.has(dispatcherVehicleRole(item.plate)));
-      const comparison = namedComparison.length ? namedComparison : current.filter(item => dispatcherVehicleRole(item.plate) !== "slt");
+      const namedComparison = current.filter(item => comparisonRoles.has(dispatcherVehicleRole(item)));
+      const comparison = namedComparison.length ? namedComparison : current.filter(item => dispatcherVehicleRole(item) !== "slt");
       const average = comparison.length ? comparison.reduce((sum, item) => sum + item.stops, 0) / comparison.length : 0;
       const target = {average, min:average + 4, max:average + 8};
-      const slt = current.find(item => dispatcherVehicleRole(item.plate) === "slt");
+      const slt = current.find(item => dispatcherVehicleRole(item) === "slt");
       const difference = slt && target ? slt.stops - target.average : null;
       const inTarget = difference != null && difference >= 4 - 0.01 && difference <= 8 + 0.01;
       const rejection = lastDistributionAudit.sltRejections || {};
@@ -10876,11 +11770,12 @@
       if (!stop) return;
       const preferred = stop.preferredDriverPlate || "";
       const forbidden = normalizeForbiddenPlates(stop.forbiddenDriverPlates);
-      const options = fleet.map(vehicle =>
+      const availableVehicles = fleet.filter(vehicle => !vehicle.missingVehicle);
+      const options = availableVehicles.map(vehicle =>
         `<option value="${escapeHtml(vehicle.plate)}">${escapeHtml(vehicle.plate)}${vehicle.active ? "" : " (ei töissä)"}</option>`
       ).join("");
       modalPreferredVehicle.innerHTML = `<option value="">Automaattinen – ei pysyvää pakotusta</option>${options}`;
-      modalPreferredVehicle.value = fleet.some(vehicle => vehicle.plate === preferred) ? preferred : "";
+      modalPreferredVehicle.value = availableVehicles.some(vehicle => vehicle.plate === preferred) ? preferred : "";
       modalOpenVehicleBan.textContent = forbidden.length
         ? `🚫 Estetyt autot (${forbidden.length}) – muokkaa`
         : "🚫 Estä autot tältä paikalta";
@@ -10899,8 +11794,9 @@
       vehicleBanStopId = stop.id;
       const forbidden = new Set(normalizeForbiddenPlates(stop.forbiddenDriverPlates));
       vehicleBanStopInfo.textContent = `${stop.recipient || "Ei tunnistettua vastaanottajaa"} · ${stop.address || "Osoite puuttuu"}${stop.postalCode ? `, ${stop.postalCode}` : ""}`;
-      vehicleBanOptions.innerHTML = fleet.length
-        ? fleet.map(vehicle => `
+      const availableVehicles = fleet.filter(vehicle => !vehicle.missingVehicle);
+      vehicleBanOptions.innerHTML = availableVehicles.length
+        ? availableVehicles.map(vehicle => `
             <label style="display:flex;align-items:center;gap:0.65rem;padding:0.7rem 0.8rem;border:1px solid var(--border);border-radius:8px;background:rgba(15,23,42,0.45);cursor:pointer;">
               <input type="checkbox" class="vehicle-ban-checkbox" value="${escapeHtml(vehicle.plate)}" ${forbidden.has(vehicle.plate) ? "checked" : ""}>
               <span><strong>${escapeHtml(vehicle.plate)}</strong>${vehicle.active ? "" : " · ei töissä"}</span>
