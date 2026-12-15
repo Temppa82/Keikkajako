@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.00</title>
+  <title>Lähetejako v2.01</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -808,7 +808,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.00</div>
+      <div style="font-weight:600; color:var(--text);">v2.01</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1457,7 +1457,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.00 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.01 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1499,7 +1499,22 @@
       deferredInstallPrompt = null;
     });
     if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-      navigator.serviceWorker.register("./service-worker.js").catch(error => console.warn("Offline-tuen käyttöönotto epäonnistui:", error));
+      // Automaattinen päivitys: tarkista uusi versio avautuessa ja sovellukseen
+      // palattaessa. Kun uusi service worker ottaa vallan, sivu ladataan kerran
+      // uudelleen, jotta käyttäjä ei jää vanhaan välimuistiversioon.
+      // Ensimmäisellä asennuskerralla uudelleenlatausta ei tehdä.
+      const hadController = !!navigator.serviceWorker.controller;
+      let reloading = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (hadController && !reloading) { reloading = true; location.reload(); }
+      });
+      navigator.serviceWorker.register("./service-worker.js").then(registration => {
+        const check = () => registration.update().catch(() => {});
+        check();
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") check();
+        });
+      }).catch(error => console.warn("Offline-tuen käyttöönotto epäonnistui:", error));
     }
 
     const dispatcherTab = document.getElementById("dispatcherTab");
