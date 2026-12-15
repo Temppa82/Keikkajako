@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.02</title>
+  <title>Lähetejako v2.03</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -834,7 +834,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.02</div>
+      <div style="font-weight:600; color:var(--text);">v2.03</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1549,7 +1549,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.02 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.03 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -2397,6 +2397,27 @@
     loadAppInfoLocalState(googleDriveFolderId);
     driverServiceDate = localIsoDate();
     updateDriverServiceDateControl();
+
+    function driverNavigationDestination(stop) {
+      const lat = Number(stop?.geo?.lat);
+      const lon = Number(stop?.geo?.lon);
+      const hasGeo = Number.isFinite(lat) && Number.isFinite(lon);
+      // Käsin valittu purkupaikka on tarkin kohde.
+      if (stop?.geo?.manual && hasGeo) return `${lat.toFixed(6)},${lon.toFixed(6)}`;
+      const address = String(stop?.address || "").trim();
+      const postalCode = String(stop?.postalCode || "").trim();
+      const city = String(stop?.city || "").trim();
+      const recipient = String(stop?.recipient || "").trim();
+      const parts = [];
+      if (recipient && recipient !== "Ei tunnistettu") parts.push(recipient);
+      if (address) parts.push(address);
+      if (postalCode && !address.includes(postalCode)) parts.push(postalCode);
+      if (city && !address.toLowerCase().includes(city.toLowerCase())) parts.push(city);
+      // Ilman karttapistettäkin navigointi avautuu osoitetekstillä.
+      if (address || postalCode) return parts.join(", ");
+      if (hasGeo) return `${lat.toFixed(6)},${lon.toFixed(6)}`;
+      return parts.join(", ");
+    }
 
     async function openDriverNavigation(destination) {
       const encoded = encodeURIComponent(destination);
@@ -4127,7 +4148,7 @@
           await geocodeStop(stop);
           if (stop.geo && driverRouteState?.unresolved?.includes(stop)) {
             driverRouteState.unresolved = driverRouteState.unresolved.filter(item => item !== stop);
-            driverRouteState.ordered.push(stop);
+            insertDriverStopAtReadyOrder(driverRouteState.ordered, stop);
           }
         }
         if (affected.length && driverRouteState) renderDriverRouteResult(true);
@@ -4208,7 +4229,7 @@
         stop.geo = geo;
         if (driverRouteState?.unresolved?.includes(stop)) {
           driverRouteState.unresolved = driverRouteState.unresolved.filter(item => item !== stop);
-          driverRouteState.ordered.push(stop);
+          insertDriverStopAtReadyOrder(driverRouteState.ordered, stop);
         }
       });
       const shared = await saved.sharedPromise;
@@ -5129,6 +5150,27 @@
       return stop;
     }
 
+    const driverReadyGeocodeRuns = new WeakSet();
+
+    async function geocodeReadyDriverRouteInBackground(state) {
+      if (!state?.readyRoute || driverReadyGeocodeRuns.has(state)) return;
+      driverReadyGeocodeRuns.add(state);
+      try {
+        for (const stop of state.ordered || []) {
+          if (driverRouteState !== state) return;
+          if (validDriverRouteGeo(stop.geo) || !(stop.address || stop.streetKey || stop.postalCode)) continue;
+          try { await geocodeStop(stop); } catch (_) { /* Navigointi toimii osoitetekstillä. */ }
+          if (driverRouteState !== state) return;
+          if (validDriverRouteGeo(stop.geo)) {
+            queueDriverSessionSave();
+            if (driverCurrentPhase === "route") renderDriverRouteResult(true);
+          }
+        }
+      } finally {
+        driverReadyGeocodeRuns.delete(state);
+      }
+    }
+
     async function loadReadyDriverRoute(fileList) {
       const selected = Array.from(fileList || []).filter(file => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
       if (!selected.length) return;
@@ -5144,7 +5186,13 @@
           driverUploadStatus.innerHTML = `<span class="spinner"></span> Luetaan ${index + 1}/${routeFiles.length} lähetettä…`;
         }
         driverPdfFiles = routeFiles;
-        const ordered = groupDriverStopsByAddress(parsedStops).map((stop, index) => normalizeDriverRouteStop(stop, index)).filter(Boolean);
+        // Valmiin listan järjestys on totuus: merkitse jokainen keikka käsin
+        // sijoitetuksi, jotta puuttuva karttapiste ei siirrä sitä loppuun.
+        const ordered = groupDriverStopsByAddress(parsedStops).map((stop, index) => {
+          stop.manualOrder = true;
+          stop.readyOrder = index;
+          return normalizeDriverRouteStop(stop, index);
+        }).filter(Boolean);
         const depotPoint = { lat: DEPOT.lat, lon: DEPOT.lon, label: DEPOT.label };
         driverRouteState = {
           ordered,
@@ -5167,11 +5215,15 @@
         updateDriverPdfSaveDestination();
         renderDriverFiles();
         driverRouteCard.style.display = "none";
-        driverUploadStatus.innerHTML = `<strong>Valmis ajojärjestys ladattu.</strong> ${ordered.length} keikkaa siirrettiin suoraan lastausvaiheeseen.`;
+        const missingGeoCount = ordered.filter(stop => !stop.geo).length;
+        driverUploadStatus.innerHTML = `<strong>Valmis ajojärjestys ladattu.</strong> ${ordered.length} keikkaa siirrettiin suoraan lastausvaiheeseen.${missingGeoCount ? ` ${missingGeoCount} keikkaa on vielä ilman karttapistettä, mutta ne pysyvät omilla paikoillaan järjestyksessä. Osoitteita haetaan kartalle taustalla, ja navigointi toimii sillä välin osoitetekstillä.` : ""}`;
         driverResumePhase = null;
         setDriverPhase("loading", { save:false });
         openDriverLoadingPhase();
         await enqueueDriverPdfSave(() => syncDriverCombinedPdf({ downloadFallback: false }), "Tallennetaan valmis ajojärjestys");
+        // Karttapisteet haetaan taustalla navigointia ja karttaa varten.
+        // Järjestys ei muutu, onnistui haku tai ei.
+        void geocodeReadyDriverRouteInBackground(driverRouteState);
       } catch (error) {
         console.error(error);
         driverUploadStatus.innerHTML = `<strong style="color:var(--danger)">Valmiin ajojärjestyksen tuonti epäonnistui:</strong> ${escapeHtml(error.message || String(error))}`;
@@ -5284,11 +5336,25 @@
       if (!state || typeof state !== "object") return null;
       const ordered = (Array.isArray(state.ordered) ? state.ordered : []).map((stop, index) => normalizeDriverRouteStop(stop, index)).filter(Boolean);
       const unresolved = (Array.isArray(state.unresolved) ? state.unresolved : []).map((stop, index) => normalizeDriverRouteStop(stop, ordered.length + index)).filter(Boolean);
-      const invalidOrdered = ordered.filter(stop => !validDriverRouteGeo(stop.geo) && !stop.manualOrder);
-      const unresolvedIds = new Set(unresolved.map(stop => stop.id));
-      // Käsin sijoitettu uusi keikka säilyttää paikkansa myös ilman karttapistettä.
-      state.ordered = ordered.filter(stop => validDriverRouteGeo(stop.geo) || stop.manualOrder);
-      state.unresolved = [...unresolved, ...invalidOrdered.filter(stop => !unresolvedIds.has(stop.id))];
+      if (state.readyRoute) {
+        // Valmiiksi järjestetty lista: PDF:n järjestys säilyy geo-tilasta
+        // riippumatta latauksessa, session palautuksessa ja yhdistetyssä
+        // PDF:ssä. Vanhemman version tallenteessa loppuun pudonneet keikat
+        // palautetaan ordered-listaan näkyvässä järjestyksessä.
+        const orderedIds = new Set(ordered.map(stop => stop.id));
+        state.ordered = [...ordered, ...unresolved.filter(stop => !orderedIds.has(stop.id))];
+        state.ordered.forEach((stop, index) => {
+          stop.manualOrder = true;
+          if (stop.readyOrder == null || !Number.isFinite(Number(stop.readyOrder))) stop.readyOrder = index;
+        });
+        state.unresolved = [];
+      } else {
+        const invalidOrdered = ordered.filter(stop => !validDriverRouteGeo(stop.geo) && !stop.manualOrder);
+        const unresolvedIds = new Set(unresolved.map(stop => stop.id));
+        // Käsin sijoitettu uusi keikka säilyttää paikkansa myös ilman karttapistettä.
+        state.ordered = ordered.filter(stop => validDriverRouteGeo(stop.geo) || stop.manualOrder);
+        state.unresolved = [...unresolved, ...invalidOrdered.filter(stop => !unresolvedIds.has(stop.id))];
+      }
       state.manualCandidates = (Array.isArray(state.manualCandidates) ? state.manualCandidates : []).map((stop, index) => normalizeDriverRouteStop(stop, index)).filter(stop => stop && validDriverRouteGeo(stop.geo));
       const depotPoint = {lat:60.2785, lon:25.0405, label:"Lastaus (01380 Vantaa)"};
       state.startPoint = validDriverRouteGeo(state.startPoint) ? state.startPoint : depotPoint;
@@ -5297,6 +5363,19 @@
       state.loadBreaks = normalizeDriverLoadBreaks(state.loadBreaks, state.ordered.length);
       state.pdfCount = Number(state.pdfCount) || state.ordered.reduce((sum, stop) => sum + Math.max(1, Number(stop.pdfCount) || stop.files.length), 0) + state.unresolved.reduce((sum, stop) => sum + Math.max(1, Number(stop.pdfCount) || stop.files.length), 0);
       return state;
+    }
+
+    function insertDriverStopAtReadyOrder(ordered, stop) {
+      const list = Array.isArray(ordered) ? ordered : [];
+      const readyOrder = stop?.readyOrder == null ? NaN : Number(stop.readyOrder);
+      // Ilman valmiin listan paikkaa keikka menee loppuun kuten ennenkin;
+      // valmiin listan keikka palaa alkuperäiselle paikalleen.
+      if (!Number.isFinite(readyOrder)) {
+        list.push(stop);
+        return list;
+      }
+      list.splice(clampDriverInsertIndex(readyOrder, list.length), 0, stop);
+      return list;
     }
 
     async function refreshDriverRouteMeasurements(routeState) {
@@ -5845,6 +5924,7 @@
       if (!driverRouteState?.manualSelecting) return;
       const stop = driverRouteState.manualCandidates.find(item => item.id === stopId);
       if (!stop || driverRouteState.ordered.some(item => item.id === stopId)) return;
+      stop.manualOrder = true;
       driverRouteState.ordered.push(stop);
       driverRouteState.loadBreaks = recalculateDriverLoadBreaks(driverRouteState.ordered, driverRouteState.loadBreaks);
       renderDriverManualSelection();
@@ -6490,7 +6570,7 @@
             setDriverAddJobStatus(`Haetaan osoitetta kartalta: ${stop.recipient}…`);
             try { await geocodeStop(stop); } catch (error) { console.warn("Uuden keikan geokoodaus epäonnistui", error); }
           }
-          if (!stop.geo) stop.manualOrder = true;
+          stop.manualOrder = true; // Käyttäjän valitsema sijoitusväli säilyy geo-tilasta riippumatta.
           ordered.splice(insertSlot, 0, stop);
           insertSlot++;
           addedCount++;
@@ -6594,12 +6674,15 @@
       if (orderedIndex >= 0) {
         const moved = moveDriverStopInList(ordered, orderedIndex, slotIndex);
         if (!moved) return false;
+        stop.manualOrder = true;
+        delete stop.readyOrder;
         driverRouteState.ordered = moved;
       } else {
         const unresolvedIndex = unresolved.indexOf(stop);
         if (unresolvedIndex < 0 || !driverCanPlaceAtSlot(ordered, slotIndex)) return false;
         unresolved.splice(unresolvedIndex, 1);
-        if (!stop.geo) stop.manualOrder = true;
+        stop.manualOrder = true;
+        delete stop.readyOrder;
         ordered.splice(clampDriverInsertIndex(slotIndex, ordered.length), 0, stop);
       }
       driverOrderUndo = snapshot;
@@ -7086,10 +7169,7 @@
       } else if (action === "info") {
         openCustomerInfo(stop);
       } else if (action === "navigate") {
-        const destination = stop.geo?.manual
-          ? `${Number(stop.geo.lat).toFixed(6)},${Number(stop.geo.lon).toFixed(6)}`
-          : (stop.address || stop.postalCode);
-        openDriverNavigation(destination);
+        openDriverNavigation(driverNavigationDestination(stop));
       } else {
         openDriverEntry(stop.id, action);
       }
@@ -7499,6 +7579,7 @@
           ? saved.serviceDate
           : (driverArchiveDate || localIsoDate());
         measurementsRefreshed = await refreshDriverRouteMeasurements(driverRouteState);
+        if (driverRouteState?.readyRoute) void geocodeReadyDriverRouteInBackground(driverRouteState);
         updateDriverServiceDateControl();
         updateDriverPdfSaveDestination();
         driverCurrentPhase = saved.phase || (driverRouteState ? "route" : "upload");
