@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.03</title>
+  <title>Lähetejako v2.04</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -558,22 +558,23 @@
       flex-direction:column;
       overflow:auto;
     }
+    /* Edellinen/Seuraava-palkki on tavallinen elementti sisällön jälkeen,
+       ei tarttuva (sticky) palkki: tarttuva palkki peitti alleen kortin
+       kuittaustietorivin puhelimen näytöllä. margin-top:auto pitää palkin
+       kortin alareunassa, kun sisältö mahtuu, ja sisällön jälkeen
+       vieritettävänä, kun ei mahdu. */
     #driverView.driver-phase-loading .loading-nav {
-      position:sticky;
-      bottom:0;
+      flex:0 0 auto;
       margin-top:auto;
       padding-top:.7rem;
       padding-bottom:.15rem;
-      background:linear-gradient(transparent, var(--card) 28%);
     }
     #driverView.driver-phase-transport #driverTransportCard .transport-list { flex:1; min-height:0; overflow:hidden; }
     #driverView.driver-phase-transport .transport-row { height:100%; display:flex; flex-direction:column; overflow:auto; }
     #driverView.driver-phase-transport .transport-step-nav {
-      position:sticky;
-      bottom:0;
+      flex:0 0 auto;
       margin-top:auto;
       padding:.75rem 0 .15rem;
-      background:linear-gradient(transparent, var(--card) 28%);
     }
     .driver-phase-top { display:flex; justify-content:space-between; align-items:flex-start; gap:.65rem; }
     .driver-phase-top-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.45rem; }
@@ -834,7 +835,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.03</div>
+      <div style="font-weight:600; color:var(--text);">v2.04</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1046,7 +1047,7 @@
         </div>
       </div>
       <div class="card" id="driverTransportCard" style="display:none;" hidden>
-        <div class="driver-phase-top"><h2 id="driverTransportTitle">🚚 Kuorma kuljetuksessa</h2><div class="driver-phase-top-actions"><button class="btn btn-primary" type="button" data-driver-add-job>➕ Lisää keikka</button><button class="btn btn-secondary" type="button" data-driver-order>↕ Järjestä</button><button class="btn btn-secondary" data-driver-reset type="button">🔄 Aloita alusta</button></div></div>
+        <div class="driver-phase-top"><h2 id="driverTransportTitle">🚚 Kuorma kuljetuksessa</h2><div class="driver-phase-top-actions"><button class="btn btn-secondary" data-driver-reset type="button">🔄 Aloita alusta</button></div></div>
         <p class="driver-upload-intro" id="driverTransportIntro">Yksi keikka kerrallaan: tarkista lähete, navigoi, soita asiakkaalle ja kirjaa kuittaus tai varaumat.</p>
         <div class="transport-list" id="driverTransportList"></div>
         <div class="actions" style="margin-top:.65rem;">
@@ -1549,7 +1550,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.03 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.04 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
