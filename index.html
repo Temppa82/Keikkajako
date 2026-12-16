@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.04</title>
+  <title>Lähetejako v2.05</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -721,6 +721,11 @@
     .transport-utility-bar { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 54px; gap:.55rem; margin-top:.7rem; }
     .transport-utility-bar .btn { min-width:0; min-height:52px; padding:.65rem .55rem; justify-content:center; font-size:1rem; font-weight:850; white-space:nowrap; }
     .transport-utility-bar .settings-icon { width:54px; padding:.65rem; font-size:1.35rem; }
+    /* Päivän päätös samassa rivissä tallennuspainikkeiden kanssa, jotta
+       keikkakortille jää enemmän korkeutta. Kun painike on piilossa
+       (ei viimeinen keikka), rivi palaa kolmisarakkeiseksi. */
+    #driverTransportCard .transport-utility-bar:has(#btnFinishDriverLoad:not([hidden])) { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) 54px; }
+    #btnFinishDriverLoad { white-space:normal; line-height:1.15; text-align:center; }
     #driverView.driver-phase-loading #driverCloudActions,
     #driverView.driver-phase-transport #driverCloudActions { display:none !important; }
     #driverView.driver-phase-loading #driverPhaseSwitcher { margin-bottom:.4rem !important; }
@@ -783,8 +788,11 @@
       .driver-add-cargo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .driver-placement-stop, .driver-order-row { grid-template-columns:34px minmax(0,1fr); }
       .driver-order-tools { grid-column:2; justify-content:flex-start; }
-      #driverPhaseSwitcher { grid-template-columns:repeat(2,minmax(0,1fr)) !important; position:relative !important; top:auto !important; }
-      #driverPhaseSwitcher .btn { padding:.55rem .35rem; font-size:.78rem; }
+      /* Vaihepainikkeet yhteen tiiviiseen riviin puhelimella, jotta
+         keikkakortti mahtuu ruudulle kokonaan. Pitkät nimet saavat
+         rivittyä kahdelle riville painikkeen sisällä. */
+      #driverPhaseSwitcher { grid-template-columns:repeat(4,minmax(0,1fr)) !important; position:relative !important; top:auto !important; gap:.25rem !important; padding:.25rem !important; }
+      #driverPhaseSwitcher .btn { min-height:42px; padding:.28rem .18rem; font-size:.68rem; line-height:1.15; justify-content:flex-start; text-align:left; }
       .fleet-row { grid-template-columns: 36px 1fr 80px; }
       #dispatcherSettingsModal .fleet-row { grid-template-columns:36px minmax(0,1fr); align-items:start; }
       #dispatcherSettingsModal .fleet-areas { grid-column:1 / -1; overflow-wrap:anywhere; line-height:1.4; }
@@ -798,15 +806,20 @@
       .loading-nav { grid-template-columns:1fr 1fr; }
       .loading-nav strong { grid-column:1 / -1; grid-row:1; text-align:center; }
       .loading-nav .btn { width:100%; justify-content:center; }
-      .transport-route-facts { grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr); }
-      .transport-actions { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.42rem; margin-top:.6rem; }
-      .transport-phone-buttons { display:grid; grid-template-columns:1fr; }
-      .transport-row { padding:.9rem; }
+      .transport-route-facts { grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr); gap:.5rem; margin-top:.55rem; }
+      .transport-route-fact { padding:.55rem .65rem; }
+      .driver-phase-job-actions { margin-top:.5rem; }
+      .transport-actions { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.42rem; margin-top:.5rem; }
+      .transport-phone-buttons { display:grid; grid-template-columns:1fr; margin-top:.5rem; }
+      .transport-row { padding:.65rem; }
       .transport-actions .btn { min-height:58px; padding:.55rem .3rem; font-size:.93rem; }
-      .transport-phone-buttons .btn { min-height:58px; font-size:1rem; }
-      .transport-utility-bar { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 52px; gap:.4rem; }
-      .transport-utility-bar .btn { min-height:52px; padding:.55rem .35rem; font-size:.92rem; }
-      .transport-utility-bar .settings-icon { width:52px; font-size:1.25rem; }
+      .transport-phone-buttons .btn { min-height:52px; font-size:1rem; }
+      /* Alareunan tallennuspainikkeet mataliksi: yksi tiivis rivi. */
+      .transport-utility-bar { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px; gap:.35rem; margin-top:.45rem; }
+      .transport-utility-bar .btn { min-height:44px; padding:.35rem .3rem; font-size:.88rem; }
+      .transport-utility-bar .settings-icon { width:44px; padding:.35rem; font-size:1.15rem; }
+      #driverTransportCard .transport-utility-bar:has(#btnFinishDriverLoad:not([hidden])) { grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr) minmax(0,.8fr) 44px; }
+      #btnFinishDriverLoad { font-size:.82rem; }
       .dispatcher-settings-columns { grid-template-columns:1fr; }
       .area-profile-controls { grid-template-columns:1fr; }
       .area-profile-actions { grid-column:1; }
@@ -819,11 +832,14 @@
         max-width:none;
         border:0;
         border-radius:0;
-        padding:.75rem;
+        padding:.5rem .6rem;
       }
-      .driver-phase-top { align-items:center; }
-      .driver-phase-top h2 { font-size:1.15rem; }
-      .driver-phase-top-actions .btn { padding:.58rem .65rem; font-size:.82rem; }
+      .driver-phase-top { align-items:center; gap:.45rem; }
+      .driver-phase-top h2 { font-size:1.02rem; line-height:1.2; }
+      .driver-phase-top-actions .btn { min-height:40px; padding:.4rem .55rem; font-size:.78rem; }
+      #driverView.driver-phase-transport #driverTransportIntro { font-size:.84rem; line-height:1.3; margin:.1rem 0 .35rem; }
+      #driverView.driver-phase-transport .transport-step-nav { padding:.5rem 0 .1rem; }
+      #driverView.driver-phase-loading .loading-nav { padding-top:.5rem; }
     }
   </style>
 </head>
@@ -835,7 +851,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.04</div>
+      <div style="font-weight:600; color:var(--text);">v2.05</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1050,10 +1066,8 @@
         <div class="driver-phase-top"><h2 id="driverTransportTitle">🚚 Kuorma kuljetuksessa</h2><div class="driver-phase-top-actions"><button class="btn btn-secondary" data-driver-reset type="button">🔄 Aloita alusta</button></div></div>
         <p class="driver-upload-intro" id="driverTransportIntro">Yksi keikka kerrallaan: tarkista lähete, navigoi, soita asiakkaalle ja kirjaa kuittaus tai varaumat.</p>
         <div class="transport-list" id="driverTransportList"></div>
-        <div class="actions" style="margin-top:.65rem;">
-          <button class="btn btn-primary" id="btnFinishDriverLoad" type="button">📦 Kuorma toimitettu – seuraavaan lastaukseen</button>
-        </div>
         <div class="transport-utility-bar" aria-label="Tallennus ja asetukset">
+          <button class="btn btn-primary" id="btnFinishDriverLoad" type="button">📦 Kuorma toimitettu – seuraavaan lastaukseen</button>
           <button class="btn btn-success" id="btnDownloadCompletedDriverPdf" type="button" title="Päivitä paikallinen PDF">💾 PDF</button>
           <button class="btn btn-primary" id="btnSaveDriverTransportToDrive" type="button" title="Tallenna PDF Driveen ja synkronoi asiakkaat.json">💾 ☁ PDF</button>
           <button class="btn btn-secondary settings-icon" id="btnDriverTransportSettings" type="button" aria-label="Asetukset" title="Asetukset">⚙</button>
@@ -1550,7 +1564,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.04 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.05 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
