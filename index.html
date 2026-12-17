@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.06</title>
+  <title>Lähetejako v2.07</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -857,7 +857,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.06</div>
+      <div style="font-weight:600; color:var(--text);">v2.07</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1571,7 +1571,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.06 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.07 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -2435,15 +2435,20 @@
       const postalCode = String(stop?.postalCode || "").trim();
       const city = String(stop?.city || "").trim();
       const recipient = String(stop?.recipient || "").trim();
-      const parts = [];
-      if (recipient && recipient !== "Ei tunnistettu") parts.push(recipient);
-      if (address) parts.push(address);
-      if (postalCode && !address.includes(postalCode)) parts.push(postalCode);
-      if (city && !address.toLowerCase().includes(city.toLowerCase())) parts.push(city);
-      // Ilman karttapistettäkin navigointi avautuu osoitetekstillä.
-      if (address || postalCode) return parts.join(", ");
+      const locality = [
+        postalCode && !address.includes(postalCode) ? postalCode : "",
+        city && !address.toLowerCase().includes(city.toLowerCase()) ? city : "",
+      ].filter(Boolean).join(" ");
+      // Navigointikohde on pelkkä toimitusosoite ilman asiakkaan nimeä:
+      // nimi hakukyselyssä voi ohjata ketjun väärään toimipisteeseen.
+      if (address) return [address, locality].filter(Boolean).join(", ");
       if (hasGeo) return `${lat.toFixed(6)},${lon.toFixed(6)}`;
-      return parts.join(", ");
+      // Ilman katuosoitetta ja karttapistettä nimi on viimeinen varakohde.
+      const fallbackLocality = [postalCode, city].filter(Boolean).join(" ");
+      if (recipient && recipient !== "Ei tunnistettu") {
+        return [recipient, fallbackLocality].filter(Boolean).join(", ");
+      }
+      return fallbackLocality;
     }
 
     async function openDriverNavigation(destination) {
