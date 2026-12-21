@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.07</title>
+  <title>Lähetejako v2.08</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -857,7 +857,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.07</div>
+      <div style="font-weight:600; color:var(--text);">v2.08</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -985,9 +985,12 @@
         </div>
         <div class="actions" style="margin-top:.8rem;"><button class="btn btn-secondary" id="btnDriverGmail" type="button">📧 Hae lähetteet Gmailista</button></div>
         <div style="margin-top:0.8rem;padding:0.85rem;border:1px solid rgba(100,127,159,.45);border-radius:9px;background:rgba(100,127,159,.09);">
-          <button class="btn btn-primary" id="btnLoadReadyDriverRoute" type="button">📥 Lataa valmis ajojärjestys</button>
+          <div style="display:flex;flex-wrap:wrap;gap:.55rem;">
+            <button class="btn btn-primary" id="btnFetchDriverDayRoute" type="button">📥 Hae päivän keikat Drivesta</button>
+            <button class="btn btn-secondary" id="btnLoadReadyDriverRoute" type="button">📥 Lataa valmis ajojärjestys</button>
+          </div>
           <input type="file" id="driverReadyRouteInput" multiple accept=".pdf,application/pdf" hidden />
-          <div class="modal-file-meta" style="margin-top:.45rem;">Valitse valmiiksi oikeassa ajojärjestyksessä olevat PDF:t tai yksi yhdistetty PDF. Ohjelma siirtyy suoraan lastaus- ja kuljetusvaiheeseen ilman reitin optimointia.</div>
+          <div class="modal-file-meta" style="margin-top:.45rem;">Hae päivän keikat Drivesta etsii tämän päivän ajojärjestyksen Rahtikirjat-kansiosta (tiedostonimi muodostetaan kuljettajan nimestä ja päivämäärästä, esim. TeemuPPKKVVVV.pdf; nimi asetetaan kuljettajan asetuksissa). Voit myös valita valmiiksi oikeassa ajojärjestyksessä olevat PDF:t tai yhden yhdistetyn PDF:n itse. Ohjelma siirtyy suoraan lastaus- ja kuljetusvaiheeseen ilman reitin optimointia.</div>
         </div>
         <div class="status-bar" id="driverUploadStatus" style="margin-top: 1rem; display: none;"></div>
         <label for="driverServiceDate" style="display:block;margin-top:1rem;font-weight:700;">
@@ -1348,7 +1351,7 @@
         <div>
           <label for="driverFirstName">Kuljettajan nimi</label>
           <input type="text" id="driverFirstName" placeholder="esim. Teemu" autocomplete="given-name" />
-          <div class="modal-file-meta" style="margin-top:0.35rem;">Nimi näkyy lisäämissäsi kohdetiedoissa. PDF-tiedoston nimen kirjoitat itse PDF-listassa.</div>
+          <div class="modal-file-meta" style="margin-top:0.35rem;">Nimi näkyy lisäämissäsi kohdetiedoissa ja määrää tiedostonimen, jota "Hae päivän keikat Drivesta" etsii (esim. TeemuPPKKVVVV.pdf). Jos nimi on tyhjä, käytetään nimeä Teemu.</div>
         </div>
         <div hidden>
           <label for="driverNavigationApp">Navigointisovellus</label>
@@ -1571,7 +1574,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.07 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.08 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1652,6 +1655,7 @@
 
     const driverDropzone = document.getElementById("driverDropzone");
     const driverFileInput = document.getElementById("driverFileInput");
+    const btnFetchDriverDayRoute = document.getElementById("btnFetchDriverDayRoute");
     const btnLoadReadyDriverRoute = document.getElementById("btnLoadReadyDriverRoute");
     const driverReadyRouteInput = document.getElementById("driverReadyRouteInput");
     const driverServiceDateInput = document.getElementById("driverServiceDate");
@@ -5236,7 +5240,7 @@
 
     async function loadReadyDriverRoute(fileList) {
       const selected = Array.from(fileList || []).filter(file => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
-      if (!selected.length) return;
+      if (!selected.length) return false;
       btnLoadReadyDriverRoute.disabled = true;
       btnLoadReadyDriverRoute.innerHTML = `<span class="spinner"></span> Luetaan valmista ajojärjestystä…`;
       driverUploadStatus.style.display = "flex";
@@ -5287,13 +5291,174 @@
         // Karttapisteet haetaan taustalla navigointia ja karttaa varten.
         // Järjestys ei muutu, onnistui haku tai ei.
         void geocodeReadyDriverRouteInBackground(driverRouteState);
+        return true;
       } catch (error) {
         console.error(error);
-        driverUploadStatus.innerHTML = `<strong style="color:var(--danger)">Valmiin ajojärjestyksen tuonti epäonnistui:</strong> ${escapeHtml(error.message || String(error))}`;
+        driverUploadStatus.innerHTML = `<strong style="color:var(--danger)">Valmiin ajojärjestyksen tuonti epäonnistui:</strong> ${escapeHtml(error.message || String(error))} Nykyinen työtila säilyi ennallaan.`;
+        return false;
       } finally {
         btnLoadReadyDriverRoute.disabled = false;
         btnLoadReadyDriverRoute.textContent = "📥 Lataa valmis ajojärjestys";
         driverReadyRouteInput.value = "";
+      }
+    }
+
+    function driverDayRouteFileName(nameValue, date) {
+      const dateValue = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+      const safeName = String(nameValue || "").replace(/[^A-Za-zÅÄÖåäö0-9_-]/g, "") || "Teemu";
+      const dd = String(dateValue.getDate()).padStart(2, "0");
+      const mm = String(dateValue.getMonth() + 1).padStart(2, "0");
+      return `${safeName}${dd}${mm}${dateValue.getFullYear()}.pdf`;
+    }
+
+    function driverDatePlusDays(date, days) {
+      const base = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+      return new Date(base.getFullYear(), base.getMonth(), base.getDate() + (Number(days) || 0), 12);
+    }
+
+    function driverDayRouteSearchQuery(fileName) {
+      return `name='${googleDriveQueryEscape(fileName)}' and mimeType='application/pdf' and trashed=false`;
+    }
+
+    function pickLatestDriveFile(files) {
+      const list = (Array.isArray(files) ? files : []).filter(file => file && file.id);
+      if (!list.length) return null;
+      return [...list].sort((a, b) => String(b.modifiedTime || "").localeCompare(String(a.modifiedTime || "")))[0];
+    }
+
+    function driverDayRouteReplaceWarning(summary) {
+      const fileCount = Math.max(0, Number(summary?.fileCount) || 0);
+      const stopCount = Math.max(0, Number(summary?.stopCount) || 0);
+      const confirmedCount = Math.max(0, Number(summary?.confirmedCount) || 0);
+      const reservationsCount = Math.max(0, Number(summary?.reservationsCount) || 0);
+      if (!fileCount && !stopCount) return "";
+      let text = `Sovelluksessa on jo työtila (${stopCount} keikkaa, ${fileCount} PDF-tiedostoa).`;
+      if (confirmedCount) text += ` Niistä ${confirmedCount} on kuitattu.`;
+      if (reservationsCount) text += ` ${reservationsCount} keikalla on varaumia.`;
+      text += " Päivän keikkojen haku korvaa nykyisen työtilan. Jatketaanko?";
+      return text;
+    }
+
+    let driverDayRouteFetchInProgress = false;
+
+    async function searchDriverDayRouteFile(fileName) {
+      const params = new URLSearchParams({
+        q: driverDayRouteSearchQuery(fileName),
+        spaces: "drive",
+        pageSize: "100",
+        includeItemsFromAllDrives: "true",
+        supportsAllDrives: "true",
+        fields: "files(id,name,mimeType,modifiedTime,size,webViewLink)",
+        orderBy: "modifiedTime desc"
+      });
+      const response = await googleDriveFetch(`https://www.googleapis.com/drive/v3/files?${params}`);
+      if (!response.ok) throw new Error(`Päivän keikkojen haku Drivesta epäonnistui (${response.status}).`);
+      const data = await response.json();
+      return Array.isArray(data.files) ? data.files : [];
+    }
+
+    function driverWorkspaceSummary() {
+      const stops = driverRouteState?.ordered || [];
+      return {
+        fileCount: driverPdfFiles.length,
+        stopCount: stops.length,
+        confirmedCount: stops.filter(stop => stop.confirmation).length,
+        reservationsCount: stops.filter(stop => stop.reservations).length
+      };
+    }
+
+    async function fetchDriverDayRouteFromDrive() {
+      if (driverDayRouteFetchInProgress) return;
+      driverDayRouteFetchInProgress = true;
+      const originalLabel = btnFetchDriverDayRoute.textContent;
+      btnFetchDriverDayRoute.disabled = true;
+      btnFetchDriverDayRoute.innerHTML = `<span class="spinner"></span> Haetaan päivän keikkoja Drivesta…`;
+      driverUploadStatus.style.display = "flex";
+      const setStatus = html => { driverUploadStatus.innerHTML = html; };
+      try {
+        if (!googleDriveTokenIsValid()) {
+          setStatus(`<span class="spinner"></span> Yhdistetään Google Driveen…`);
+          await connectGoogleDrive();
+        }
+        const today = driverDatePlusDays(new Date(), 0);
+        let targetDate = today;
+        let fileName = driverDayRouteFileName(driverName, targetDate);
+        setStatus(`<span class="spinner"></span> Etsitään tiedostoa ${escapeHtml(fileName)} Drivesta…`);
+        let matches = await searchDriverDayRouteFile(fileName);
+        let tomorrow = false;
+        if (!matches.length) {
+          const tomorrowDate = driverDatePlusDays(today, 1);
+          const tomorrowName = driverDayRouteFileName(driverName, tomorrowDate);
+          const tomorrowMatches = await searchDriverDayRouteFile(tomorrowName);
+          if (!tomorrowMatches.length) {
+            setStatus(`<strong style="color:var(--danger)">Päivän keikkoja ei löytynyt Drivesta.</strong> Tiedostoa ${escapeHtml(fileName)} ei löydy. Tarkista, että ajojärjestys on tallennettu Rahtikirjat-kansioon ja että kuljettajan nimi asetuksissa vastaa tiedostonimeä. Nykyinen työtila säilyi ennallaan.`);
+            return;
+          }
+          if (!confirm(`Tämän päivän tiedostoa ${fileName} ei löytynyt, mutta huomisen tiedosto ${tomorrowName} löytyi. Ladataanko huomisen keikat?`)) {
+            setStatus(`<strong>Haku peruutettiin.</strong> Nykyinen työtila säilyi ennallaan.`);
+            return;
+          }
+          targetDate = tomorrowDate;
+          fileName = tomorrowName;
+          matches = tomorrowMatches;
+          tomorrow = true;
+        }
+        const chosen = pickLatestDriveFile(matches);
+        const duplicateNote = matches.length > 1
+          ? ` Drivessa oli ${matches.length} samannimistä tiedostoa, joista valittiin viimeksi muokattu.`
+          : "";
+        const warning = driverDayRouteReplaceWarning(driverWorkspaceSummary());
+        if (warning && !confirm(`${warning}\n\nLadattava tiedosto: ${fileName}.${duplicateNote}`)) {
+          setStatus(`<strong>Haku peruutettiin.</strong> Nykyinen työtila säilyi ennallaan.`);
+          return;
+        }
+        setStatus(`<span class="spinner"></span> Ladataan tiedostoa ${escapeHtml(fileName)} Drivesta…`);
+        const response = await googleDriveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(chosen.id)}?alt=media&supportsAllDrives=true`);
+        if (!response.ok) throw new Error(`Tiedoston ${fileName} lataus Drivesta epäonnistui (${response.status}).`);
+        const blob = await response.blob();
+        if (!blob.size) throw new Error(`Tiedosto ${fileName} on tyhjä.`);
+        const header = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
+        if (String.fromCharCode(...header) !== "%PDF-") throw new Error(`Tiedosto ${fileName} ei ole kelvollinen PDF.`);
+        const file = new File([blob], fileName, {
+          type: "application/pdf",
+          lastModified: Date.parse(chosen.modifiedTime || "") || Date.now()
+        });
+        const previous = {
+          serviceDate: driverServiceDate,
+          archiveDate: driverArchiveDate,
+          customPdfName: driverCustomPdfName
+        };
+        driverServiceDate = localIsoDate(targetDate);
+        driverArchiveDate = "";
+        driverCustomPdfName = fileName;
+        if (driverCustomPdfNameInput) driverCustomPdfNameInput.value = fileName;
+        driverDrivePathNeedsRefresh = true;
+        driverActiveDriveDailyFolderId = "";
+        driverActiveDriveDailyFolderKey = "";
+        updateDriverServiceDateControl();
+        // Sama polku kuin käsin ladatulla valmiilla listalla: järjestys
+        // säilyy sivujärjestyksenä eikä sitä optimoida uudelleen.
+        const loaded = await loadReadyDriverRoute([file]);
+        if (!loaded) {
+          driverServiceDate = previous.serviceDate;
+          driverArchiveDate = previous.archiveDate;
+          driverCustomPdfName = previous.customPdfName;
+          if (driverCustomPdfNameInput) driverCustomPdfNameInput.value = previous.customPdfName;
+          updateDriverServiceDateControl();
+          updateDriverPdfSaveDestination();
+          return;
+        }
+        updateDriverServiceDateControl();
+        updateDriverPdfSaveDestination();
+        queueDriverSessionSave(0);
+        showDriverSaveNotice(`Päivän keikat haettu Drivesta: ${fileName}${tomorrow ? " (huomisen keikat)" : ""}.${duplicateNote}`, "success");
+      } catch (error) {
+        console.error(error);
+        setStatus(`<strong style="color:var(--danger)">Päivän keikkojen haku Drivesta epäonnistui:</strong> ${escapeHtml(error.message || String(error))} Nykyinen työtila säilyi ennallaan.`);
+      } finally {
+        driverDayRouteFetchInProgress = false;
+        btnFetchDriverDayRoute.disabled = false;
+        btnFetchDriverDayRoute.textContent = originalLabel;
       }
     }
 
@@ -7045,6 +7210,7 @@
       addDriverFiles(event.dataTransfer.files);
     });
     driverFileInput.addEventListener("change", () => addDriverFiles(driverFileInput.files));
+    btnFetchDriverDayRoute.addEventListener("click", () => { void fetchDriverDayRouteFromDrive(); });
     btnLoadReadyDriverRoute.addEventListener("click", () => {
       if (ensureDriverPdfFileName()) driverReadyRouteInput.click();
     });
