@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.08</title>
+  <title>Lähetejako v2.09</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -857,7 +857,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.08</div>
+      <div style="font-weight:600; color:var(--text);">v2.09</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -990,7 +990,11 @@
             <button class="btn btn-secondary" id="btnLoadReadyDriverRoute" type="button">📥 Lataa valmis ajojärjestys</button>
           </div>
           <input type="file" id="driverReadyRouteInput" multiple accept=".pdf,application/pdf" hidden />
-          <div class="modal-file-meta" style="margin-top:.45rem;">Hae päivän keikat Drivesta etsii tämän päivän ajojärjestyksen Rahtikirjat-kansiosta (tiedostonimi muodostetaan kuljettajan nimestä ja päivämäärästä, esim. TeemuPPKKVVVV.pdf; nimi asetetaan kuljettajan asetuksissa). Voit myös valita valmiiksi oikeassa ajojärjestyksessä olevat PDF:t tai yhden yhdistetyn PDF:n itse. Ohjelma siirtyy suoraan lastaus- ja kuljetusvaiheeseen ilman reitin optimointia.</div>
+          <div class="modal-file-meta" style="margin-top:.45rem;">Hae päivän keikat Drivesta etsii ajopäivän ajojärjestyksen Rahtikirjat-kansiosta (tiedostonimi muodostetaan kuljettajan nimestä ja päivämäärästä, esim. TeemuPPKKVVVV.pdf; nimi asetetaan kuljettajan asetuksissa). Voit myös valita valmiiksi oikeassa ajojärjestyksessä olevat PDF:t tai yhden yhdistetyn PDF:n itse. Ohjelma siirtyy suoraan lastaus- ja kuljetusvaiheeseen ilman reitin optimointia.</div>
+        </div>
+        <div id="driverPreviousDayActions" hidden style="margin-top:.8rem;padding:.85rem;border:1px solid rgba(100,127,159,.45);border-radius:9px;background:rgba(100,127,159,.09);">
+          <button class="btn btn-secondary" id="btnRestorePreviousDriverDay" type="button">↩️ Palauta edellinen päivä</button>
+          <div class="modal-file-meta" id="driverPreviousDayInfo" style="margin-top:.45rem;"></div>
         </div>
         <div class="status-bar" id="driverUploadStatus" style="margin-top: 1rem; display: none;"></div>
         <label for="driverServiceDate" style="display:block;margin-top:1rem;font-weight:700;">
@@ -1574,7 +1578,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.08 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.09 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1656,6 +1660,9 @@
     const driverDropzone = document.getElementById("driverDropzone");
     const driverFileInput = document.getElementById("driverFileInput");
     const btnFetchDriverDayRoute = document.getElementById("btnFetchDriverDayRoute");
+    const driverPreviousDayActions = document.getElementById("driverPreviousDayActions");
+    const btnRestorePreviousDriverDay = document.getElementById("btnRestorePreviousDriverDay");
+    const driverPreviousDayInfo = document.getElementById("driverPreviousDayInfo");
     const btnLoadReadyDriverRoute = document.getElementById("btnLoadReadyDriverRoute");
     const driverReadyRouteInput = document.getElementById("driverReadyRouteInput");
     const driverServiceDateInput = document.getElementById("driverServiceDate");
@@ -2258,11 +2265,11 @@
       }));
     }
 
-    async function readDriverSessionRecord() {
+    async function readDriverSessionRecord(key = "active") {
       try {
         return await withDriverPdfDatabase(database => new Promise((resolve, reject) => {
           try {
-            const request = database.transaction("sessions", "readonly").objectStore("sessions").get("active");
+            const request = database.transaction("sessions", "readonly").objectStore("sessions").get(key);
             request.onsuccess = () => resolve(request.result || null);
             request.onerror = () => reject(request.error);
           } catch (error) { reject(error); }
@@ -2284,12 +2291,12 @@
       }));
     }
 
-    async function deleteDriverSessionRecord() {
+    async function deleteDriverSessionRecord(key = "active") {
       try {
         await withDriverPdfDatabase(database => new Promise((resolve, reject) => {
           try {
             const transaction = database.transaction("sessions", "readwrite");
-            transaction.objectStore("sessions").delete("active");
+            transaction.objectStore("sessions").delete(key);
             transaction.oncomplete = () => resolve();
             transaction.onerror = () => reject(transaction.error);
             transaction.onabort = () => reject(transaction.error || new Error("Työtilan tyhjennys keskeytyi"));
@@ -2298,10 +2305,9 @@
       } catch (_) { /* Tyhjennys jatkuu, vaikka pysyvä tallennus ei olisi käytettävissä. */ }
     }
 
-    function saveDriverSessionNow() {
-      if (driverSessionRestoring || (!driverPdfFiles.length && !driverRouteState)) return Promise.resolve();
-      const record = {
-        key: "active",
+    function buildDriverSessionRecord(key = "active") {
+      return {
+        key,
         version: 1,
         updatedAt: new Date().toISOString(),
         phase: driverCurrentPhase,
@@ -2319,8 +2325,14 @@
         downloadedOutputName: driverDownloadedOutputName,
         customPdfName: driverCustomPdfName,
         serviceDate: driverServiceDate,
-        archiveDate: driverArchiveDate
+        archiveDate: driverArchiveDate,
+        loadingNotes: driverLoadingNotes
       };
+    }
+
+    function saveDriverSessionNow() {
+      if (driverSessionRestoring || (!driverPdfFiles.length && !driverRouteState)) return Promise.resolve();
+      const record = buildDriverSessionRecord("active");
       const write = async () => {
         let lastError;
         for (let attempt = 0; attempt < 3; attempt++) {
@@ -2427,6 +2439,18 @@
     } catch (_) { /* Google Maps pysyy oletuksena */ }
     loadAppInfoLocalState(googleDriveFolderId);
     driverServiceDate = localIsoDate();
+    // Päivän päätöksen jälkeen ajopäivä on seuraava päivä myös, jos
+    // sovellus avataan uudelleen samana iltana. Seuraavana aamuna
+    // odottava päivä on tämä päivä, joten se ei jää eiliseen eikä
+    // hyppää yli: mennyt tai tämän päivän odotus nollataan.
+    try {
+      const pendingServiceDate = localStorage.getItem("lahetejako_driver_pending_service_date") || "";
+      if (isValidIsoDate(pendingServiceDate) && pendingServiceDate > driverServiceDate) {
+        driverServiceDate = pendingServiceDate;
+      } else if (pendingServiceDate) {
+        localStorage.removeItem("lahetejako_driver_pending_service_date");
+      }
+    } catch (_) { /* Ajopäivä jää tähän päivään. */ }
     updateDriverServiceDateControl();
 
     function driverNavigationDestination(stop) {
@@ -5339,6 +5363,43 @@
       return text;
     }
 
+    function driverIsoDatePlusDays(isoDate, days) {
+      if (!isValidIsoDate(isoDate)) return "";
+      const [year, month, day] = isoDate.split("-").map(Number);
+      return localIsoDate(new Date(year, month - 1, day + (Number(days) || 0), 12));
+    }
+
+    // Uuden päivän ajopäivä päätöksen jälkeen: päätettyä päivää seuraava
+    // päivä, mutta ei koskaan ennen tätä päivää (myöhässä päätetty
+    // eilinen avaa tämän päivän).
+    function driverNewDayServiceDate(endedIsoDate, todayIsoDate) {
+      const next = driverIsoDatePlusDays(endedIsoDate, 1);
+      if (!next) return isValidIsoDate(todayIsoDate) ? todayIsoDate : "";
+      return isValidIsoDate(todayIsoDate) && todayIsoDate > next ? todayIsoDate : next;
+    }
+
+    // Haun kohdepäivä: tuleva ajopäivä (päätöksen jälkeinen uusi päivä)
+    // haetaan suoraan, muuten tämä päivä. Näin juuri päätetyn päivän
+    // tiedostoa ei ladata uudelleen.
+    function driverDayRouteFetchTargetIsoDate(serviceIsoDate, todayIsoDate) {
+      if (isValidIsoDate(serviceIsoDate) && isValidIsoDate(todayIsoDate) && serviceIsoDate > todayIsoDate) {
+        return serviceIsoDate;
+      }
+      return isValidIsoDate(todayIsoDate) ? todayIsoDate : serviceIsoDate;
+    }
+
+    function driverDayEndConfirmationText(summary) {
+      const stopCount = Math.max(0, Number(summary?.stopCount) || 0);
+      const confirmedCount = Math.min(stopCount, Math.max(0, Number(summary?.confirmedCount) || 0));
+      const unconfirmedCount = stopCount - confirmedCount;
+      const reservationsCount = Math.max(0, Number(summary?.reservationsCount) || 0);
+      let text = `Päätetäänkö päivä? Keikkoja on ${stopCount}, joista kuitattu ${confirmedCount}.`;
+      if (unconfirmedCount) text += `\n\n⚠️ ${unconfirmedCount} keikkaa on vielä kuittaamatta.`;
+      if (reservationsCount) text += ` ${reservationsCount} keikalla on varaumia.`;
+      text += "\n\nPDF ja asiakastiedot tallennetaan Driveen, minkä jälkeen avataan uusi päivä ja työtila tyhjennetään. Edellisen päivän voi palauttaa PDF-lista-vaiheesta.";
+      return text;
+    }
+
     let driverDayRouteFetchInProgress = false;
 
     async function searchDriverDayRouteFile(fileName) {
@@ -5381,11 +5442,19 @@
           await connectGoogleDrive();
         }
         const today = driverDatePlusDays(new Date(), 0);
-        let targetDate = today;
+        const targetIsoDate = driverDayRouteFetchTargetIsoDate(driverServiceDate, localIsoDate(today));
+        const futureTarget = targetIsoDate > localIsoDate(today);
+        let targetDate = futureTarget
+          ? new Date(`${targetIsoDate}T12:00:00`)
+          : today;
         let fileName = driverDayRouteFileName(driverName, targetDate);
         setStatus(`<span class="spinner"></span> Etsitään tiedostoa ${escapeHtml(fileName)} Drivesta…`);
         let matches = await searchDriverDayRouteFile(fileName);
         let tomorrow = false;
+        if (!matches.length && futureTarget) {
+          setStatus(`<strong style="color:var(--danger)">Ajopäivän keikkoja ei löytynyt Drivesta.</strong> Tiedostoa ${escapeHtml(fileName)} ei löydy vielä. Tarkista, että ajojärjestys on tallennettu Rahtikirjat-kansioon ja että kuljettajan nimi asetuksissa vastaa tiedostonimeä. Nykyinen työtila säilyi ennallaan.`);
+          return;
+        }
         if (!matches.length) {
           const tomorrowDate = driverDatePlusDays(today, 1);
           const tomorrowName = driverDayRouteFileName(driverName, tomorrowDate);
@@ -5448,6 +5517,7 @@
           updateDriverPdfSaveDestination();
           return;
         }
+        try { localStorage.removeItem("lahetejako_driver_pending_service_date"); } catch (_) { /* Ei estä latausta. */ }
         updateDriverServiceDateControl();
         updateDriverPdfSaveDestination();
         queueDriverSessionSave(0);
@@ -7715,16 +7785,22 @@
       const isDayEnd = driverTransportIsFinalLoad();
       const returnIndex = driverTransportReturnIndex();
       if (isDayEnd) {
+        if (!confirm(driverDayEndConfirmationText(driverWorkspaceSummary()))) return;
         btnFinishDriverLoad.disabled = true;
         btnFinishDriverLoad.innerHTML = `<span class="spinner"></span> Päätetään päivää…`;
         try {
           await saveDriverWorkToDrive({dayEnd:true});
         } catch (error) {
+          // Tallennuksen epäonnistuessa päivää ei päätetä eikä
+          // työtilaa tyhjennetä.
           driverCloudSyncStatus.innerHTML = `<strong style="color:var(--danger)">Päivän päätös jäi kesken:</strong> ${escapeHtml(error.message || String(error))}`;
           btnFinishDriverLoad.disabled = false;
           btnFinishDriverLoad.textContent = "✅ Päivän päätös";
           return;
         }
+        await finishDriverDayAndOpenNewDay();
+        btnFinishDriverLoad.disabled = false;
+        return;
       }
       driverLoadingIndex = returnIndex;
       driverLoadingReturnIndex = null;
@@ -7848,8 +7924,79 @@
       if (gmailImportModal.classList.contains("open")) gmailImportModal.classList.remove("open");
     });
 
+    async function refreshPreviousDriverDayButton() {
+      if (!driverPreviousDayActions) return;
+      const snapshot = await readDriverSessionRecord("previous-day");
+      const hasSnapshot = !!(snapshot?.files?.length || snapshot?.routeState);
+      driverPreviousDayActions.hidden = !hasSnapshot;
+      if (hasSnapshot && driverPreviousDayInfo) {
+        const stops = snapshot.routeState?.ordered || [];
+        const confirmed = stops.filter(stop => stop.confirmation).length;
+        const dateText = isValidIsoDate(snapshot.serviceDate)
+          ? new Intl.DateTimeFormat("fi-FI").format(new Date(`${snapshot.serviceDate}T12:00:00`))
+          : "";
+        driverPreviousDayInfo.textContent = `Edellinen päivä${dateText ? ` ${dateText}` : ""}: ${stops.length} keikkaa, kuitattu ${confirmed}. Palautus korvaa nykyisen työtilan.`;
+      }
+    }
+
+    async function restorePreviousDriverDay() {
+      const snapshot = await readDriverSessionRecord("previous-day");
+      if (!snapshot?.files?.length && !snapshot?.routeState) {
+        await refreshPreviousDriverDayButton();
+        return;
+      }
+      const warning = driverDayRouteReplaceWarning(driverWorkspaceSummary());
+      if (warning && !confirm(`${warning}\n\nPalautetaanko edellinen päivä nykyisen työtilan tilalle?`)) return;
+      btnRestorePreviousDriverDay.disabled = true;
+      try {
+        await applyDriverSessionRecord(snapshot, "Edellinen päivä palautettiin.");
+        await deleteDriverSessionRecord("previous-day");
+        try { localStorage.removeItem("lahetejako_driver_pending_service_date"); } catch (_) { /* Palautus on jo tehty. */ }
+        await saveDriverSessionNow().catch(error => console.warn("Palautetun päivän tallennus epäonnistui:", error));
+      } finally {
+        btnRestorePreviousDriverDay.disabled = false;
+        await refreshPreviousDriverDayButton();
+      }
+    }
+
+    // Päivän päätös onnistuneen Drive-tallennuksen jälkeen: edellisen
+    // päivän tilannekuva laitteelle, työtila tyhjäksi ja uusi päivä
+    // auki PDF-lista-vaiheessa seuraavalla ajopäivällä.
+    async function finishDriverDayAndOpenNewDay() {
+      const endedServiceDate = driverArchiveDate || driverServiceDate;
+      const snapshot = buildDriverSessionRecord("previous-day");
+      snapshot.endedAt = new Date().toISOString();
+      let snapshotSaved = true;
+      try {
+        await putDriverSessionRecord(snapshot);
+      } catch (error) {
+        snapshotSaved = false;
+        console.warn("Edellisen päivän tilannekuvan tallennus epäonnistui:", error);
+      }
+      const newServiceDate = driverNewDayServiceDate(endedServiceDate, localIsoDate());
+      try {
+        if (newServiceDate > localIsoDate()) {
+          localStorage.setItem("lahetejako_driver_pending_service_date", newServiceDate);
+        } else {
+          localStorage.removeItem("lahetejako_driver_pending_service_date");
+        }
+      } catch (_) { /* Ajopäivä asetetaan silti näkymään. */ }
+      await clearDriverWorkspace(newServiceDate);
+      const dateText = new Intl.DateTimeFormat("fi-FI").format(new Date(`${newServiceDate}T12:00:00`));
+      driverUploadStatus.style.display = "flex";
+      driverUploadStatus.innerHTML = `<strong>Päivä päätetty ja tallennettu Driveen.</strong> Uusi päivä ${escapeHtml(dateText)} on auki: hae keikat Drivesta tai lataa PDF:t.${snapshotSaved ? " Edellisen päivän voi palauttaa alta." : " Edellisen päivän tilannekuvaa ei voitu tallentaa laitteelle, mutta PDF on Drivessa."}`;
+      showDriverSaveNotice("Päivä päätetty. Uusi päivä on auki.", "success");
+    }
+
     async function resetDriverWorkflow() {
       if ((driverPdfFiles.length || driverRouteState) && !confirm("Aloitetaanko alusta? Kaikki ladatut PDF-tiedostot sekä nykyinen reitti-, lastaus- ja kuljetustila poistetaan ohjelmasta.")) return;
+      try { localStorage.removeItem("lahetejako_driver_pending_service_date"); } catch (_) { /* Tyhjennys jatkuu. */ }
+      await clearDriverWorkspace(localIsoDate());
+    }
+
+    // Tyhjentää työtilan ja avaa PDF-lista-vaiheen annetulla ajopäivällä.
+    // Asetukset, asiakasrekisteri ja osoitekorjaukset säilyvät.
+    async function clearDriverWorkspace(serviceDateIso) {
       clearTimeout(driverLoadingNotePdfTimer);
       clearTimeout(driverSessionSaveTimer);
       showDriverSaveNotice("Viimeistellään käynnissä oleva tallennus ennen tyhjennystä…");
@@ -7874,7 +8021,7 @@
       driverCustomPdfName = "";
       driverCustomPdfNameInput.value = "";
       driverArchiveDate = "";
-      driverServiceDate = localIsoDate();
+      driverServiceDate = isValidIsoDate(serviceDateIso) ? serviceDateIso : localIsoDate();
       // Drive-kirjautuminen ja Rahtikirjat-juurikansio säilyvät. Uuden ajon
       // päiväkansiopolku varmistetaan seuraavan tallennuksen yhteydessä alusta asti.
       driverDrivePathNeedsRefresh = true;
@@ -7910,11 +8057,13 @@
       renderDriverFiles();
       updateDriverPdfSaveDestination();
       await deleteDriverSessionRecord();
+      void refreshPreviousDriverDayButton();
     }
 
     document.querySelectorAll("[data-driver-reset]").forEach(button => {
       button.addEventListener("click", resetDriverWorkflow);
     });
+    btnRestorePreviousDriverDay.addEventListener("click", restorePreviousDriverDay);
     document.getElementById("driverPhaseSwitcher").addEventListener("click", event => {
       const button = event.target.closest("[data-driver-phase-jump]");
       if (!button) return;
@@ -7929,7 +8078,15 @@
 
     async function restoreDriverSession() {
       const saved = await readDriverSessionRecord();
-      if (!saved?.files?.length) return;
+      if (!saved?.files?.length) {
+        await refreshPreviousDriverDayButton();
+        return;
+      }
+      await applyDriverSessionRecord(saved, "Edellinen kuljettajan työtila palautettiin.");
+      await refreshPreviousDriverDayButton();
+    }
+
+    async function applyDriverSessionRecord(saved, restoredMessage) {
       driverSessionRestoring = true;
       let measurementsRefreshed = false;
       try {
@@ -7948,6 +8105,10 @@
         driverDownloadedOutputName = saved.downloadedOutputName || "";
         driverCustomPdfName = normalizeDriverPdfFileName(saved.customPdfName || saved.downloadedOutputName || saved.outputFileHandle?.name || "");
         driverCustomPdfNameInput.value = driverCustomPdfName;
+        if (saved.loadingNotes && typeof saved.loadingNotes === "object" && !Array.isArray(saved.loadingNotes)) {
+          driverLoadingNotes = saved.loadingNotes;
+          try { localStorage.setItem("lahetejako_driver_loading_notes_v1", JSON.stringify(driverLoadingNotes)); } catch (_) { /* Merkinnät ovat muistissa. */ }
+        }
         driverArchiveDate = isValidIsoDate(saved.archiveDate) ? saved.archiveDate : "";
         driverServiceDate = isValidIsoDate(saved.serviceDate)
           ? saved.serviceDate
@@ -7961,7 +8122,7 @@
         renderDriverFiles();
         driverUploadStatus.style.display = "flex";
         const savedTime = saved.updatedAt ? new Intl.DateTimeFormat("fi-FI", { hour: "2-digit", minute: "2-digit" }).format(new Date(saved.updatedAt)) : "";
-        driverUploadStatus.innerHTML = `<strong>Edellinen kuljettajan työtila palautettiin.</strong>${savedTime ? ` Tallennettu klo ${escapeHtml(savedTime)}.` : ""}`;
+        driverUploadStatus.innerHTML = `<strong>${escapeHtml(restoredMessage)}</strong>${savedTime ? ` Tallennettu klo ${escapeHtml(savedTime)}.` : ""}`;
         setDriverPhase(driverCurrentPhase, { save:false, scroll:false });
         if (driverRouteState) {
           if (driverCurrentPhase === "loading") {
