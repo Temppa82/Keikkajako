@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.09</title>
+  <title>Lähetejako v2.10</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -765,6 +765,14 @@
     .customer-info-entry { padding:.45rem 0; border-top:1px solid var(--border); white-space:pre-wrap; overflow-wrap:anywhere; }
     .customer-info-entry:first-of-type { border-top:0; }
     .customer-info-entry small { display:block; color:var(--muted); margin-top:.2rem; }
+    .photo-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:.6rem; margin:.6rem 0; }
+    .photo-card { border:1px solid var(--border); border-radius:8px; padding:.45rem; background:var(--bg); }
+    .photo-card img { width:100%; height:110px; object-fit:cover; border-radius:6px; display:block; background:rgba(100,127,159,.18); }
+    .photo-card .photo-caption { font-size:.82rem; margin-top:.4rem; overflow-wrap:anywhere; }
+    .photo-card small { display:block; color:var(--muted); margin-top:.2rem; font-size:.75rem; }
+    .photo-card .btn { width:100%; justify-content:center; margin-top:.45rem; min-height:40px; }
+    .photo-actions { display:flex; gap:.5rem; flex-wrap:wrap; margin:.55rem 0; }
+    .photo-actions .btn { flex:1 1 140px; justify-content:center; min-height:44px; }
     .loading-card { max-width:760px; margin-left:auto; margin-right:auto; }
     .loading-progress { height:9px; border-radius:999px; background:var(--border); overflow:hidden; margin:0.75rem 0 1rem; }
     .loading-progress > span { display:block; height:100%; background:var(--success); transition:width .2s; }
@@ -857,7 +865,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.09</div>
+      <div style="font-weight:600; color:var(--text);">v2.10</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1177,6 +1185,17 @@
           <textarea id="driverEntryText" rows="5" style="width:100%; resize:vertical; padding:0.65rem 0.7rem; background:var(--bg); border:1px solid var(--border); border-radius:6px; color:var(--text); font:inherit;"></textarea>
         </div>
       </div>
+      <div id="driverEntryPhotoSection" hidden>
+        <label style="font-size:.85rem;color:var(--muted);">Varaumakuvat (liitetään PDF:ään omaksi sivukseen)</label>
+        <div id="driverEntryPhotoList" class="photo-grid"></div>
+        <div class="photo-actions">
+          <button class="btn btn-secondary" id="btnDriverEntryPhotoCamera" type="button">📷 Ota kuva</button>
+          <button class="btn btn-secondary" id="btnDriverEntryPhotoGallery" type="button">🖼️ Valitse galleriasta</button>
+        </div>
+        <input type="file" id="driverEntryPhotoCameraInput" accept="image/*" capture="environment" hidden>
+        <input type="file" id="driverEntryPhotoGalleryInput" accept="image/*" hidden>
+        <div id="driverEntryPhotoStatus" class="modal-file-meta" style="min-height:1.3rem;"></div>
+      </div>
       <div id="driverEntrySaveStatus" class="modal-file-meta" style="min-height:1.3rem;margin-bottom:.6rem;"></div>
       <div class="modal-actions">
         <button class="btn btn-secondary" id="driverEntryCancel" type="button">Peruuta</button>
@@ -1468,6 +1487,21 @@
       <p id="customerInfoStop" class="driver-upload-intro"></p>
       <div class="status-bar" id="customerInfoStatus" style="display:flex;">Ladataan kohteen tietoja…</div>
       <div class="customer-info-list" id="customerInfoList"></div>
+      <div id="customerInfoPhotoSection">
+        <h4 style="margin:.8rem 0 .2rem;font-size:.95rem;">📷 Kohteen kuvat</h4>
+        <p class="modal-file-meta" style="margin:.2rem 0;">Kuvat tallennetaan jaettuun AppInfo-kansioon, joten ne näkyvät myös muille kuljettajille tällä kohteella.</p>
+        <div id="customerInfoPhotoList" class="photo-grid"></div>
+        <div class="modal-fields" style="margin-bottom:.4rem;">
+          <div><label for="customerInfoPhotoCaption">Kuvan selite</label><input type="text" id="customerInfoPhotoCaption" placeholder="Esimerkiksi lastauslaituri takapihalla" /></div>
+        </div>
+        <div class="photo-actions">
+          <button class="btn btn-secondary" id="btnCustomerInfoPhotoCamera" type="button">📷 Ota kuva</button>
+          <button class="btn btn-secondary" id="btnCustomerInfoPhotoGallery" type="button">🖼️ Valitse galleriasta</button>
+        </div>
+        <input type="file" id="customerInfoPhotoCameraInput" accept="image/*" capture="environment" hidden>
+        <input type="file" id="customerInfoPhotoGalleryInput" accept="image/*" hidden>
+        <div id="customerInfoPhotoStatus" class="modal-file-meta" style="min-height:1.3rem;"></div>
+      </div>
       <details id="customerInfoAddPanel" style="margin-top:.8rem;">
         <summary class="btn btn-primary" style="display:inline-flex;cursor:pointer;">➕ Lisää</summary>
         <div class="modal-fields" style="margin-top:.8rem;">
@@ -1578,7 +1612,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.09 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.10 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1744,6 +1778,13 @@
     const driverEntryText = document.getElementById("driverEntryText");
     const driverEntrySave = document.getElementById("driverEntrySave");
     const driverEntrySaveStatus = document.getElementById("driverEntrySaveStatus");
+    const driverEntryPhotoSection = document.getElementById("driverEntryPhotoSection");
+    const driverEntryPhotoList = document.getElementById("driverEntryPhotoList");
+    const driverEntryPhotoStatus = document.getElementById("driverEntryPhotoStatus");
+    const btnDriverEntryPhotoCamera = document.getElementById("btnDriverEntryPhotoCamera");
+    const btnDriverEntryPhotoGallery = document.getElementById("btnDriverEntryPhotoGallery");
+    const driverEntryPhotoCameraInput = document.getElementById("driverEntryPhotoCameraInput");
+    const driverEntryPhotoGalleryInput = document.getElementById("driverEntryPhotoGalleryInput");
     const driverZipModal = document.getElementById("driverZipModal");
     const driverZipFolder = document.getElementById("driverZipFolder");
     const driverSettingsModal = document.getElementById("driverSettingsModal");
@@ -1788,6 +1829,13 @@
     const customerInfoPhone = document.getElementById("customerInfoPhone");
     const customerInfoDoorCode = document.getElementById("customerInfoDoorCode");
     const customerInfoNote = document.getElementById("customerInfoNote");
+    const customerInfoPhotoList = document.getElementById("customerInfoPhotoList");
+    const customerInfoPhotoCaption = document.getElementById("customerInfoPhotoCaption");
+    const customerInfoPhotoStatus = document.getElementById("customerInfoPhotoStatus");
+    const btnCustomerInfoPhotoCamera = document.getElementById("btnCustomerInfoPhotoCamera");
+    const btnCustomerInfoPhotoGallery = document.getElementById("btnCustomerInfoPhotoGallery");
+    const customerInfoPhotoCameraInput = document.getElementById("customerInfoPhotoCameraInput");
+    const customerInfoPhotoGalleryInput = document.getElementById("customerInfoPhotoGalleryInput");
     const driverPreviewModal = document.getElementById("driverPreviewModal");
     const driverPreviewContainer = document.getElementById("driverPreviewContainer");
     const driverPreviewFileName = document.getElementById("driverPreviewFileName");
@@ -1845,6 +1893,7 @@
     const driverCoordinateOverrides = new Map();
     let driverEntryStopId = null;
     let driverEntryMode = "confirmation";
+    let driverEntryPhotosDraft = [];
     let driverUnloadableStopId = null;
     let driverUnloadableTrackingNumber = "";
     let driverCoordinateMap = null;
@@ -1990,6 +2039,9 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
+    const MAX_DRIVER_PHOTO_BYTES = 25 * 1024 * 1024;
+    const MAX_RESERVATION_PHOTOS = 4;
+    const MAX_CUSTOMER_PHOTOS = 6;
     let savedAddressCorrections = {};
     const sharedAddressCorrectionWrites = new Map();
     let appInfoDatabase = { version:1, customers:{}, appliedMutationIds:[], migrations:{} };
@@ -3065,6 +3117,22 @@
       return await response.json();
     }
 
+    async function createGoogleDriveImage(fileName, bytes, parentId) {
+      const boundary = `lahetejako_${crypto.randomUUID().replace(/-/g, "")}`;
+      const metadata = JSON.stringify({ name:fileName, mimeType:"image/jpeg", parents:[parentId] });
+      const body = new Blob([
+        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n`,
+        `--${boundary}\r\nContent-Type: image/jpeg\r\n\r\n`,
+        bytes,
+        `\r\n--${boundary}--`
+      ], { type:`multipart/related; boundary=${boundary}` });
+      const response = await googleDriveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,modifiedTime,webViewLink", {
+        method:"POST", headers:{ "Content-Type":`multipart/related; boundary=${boundary}` }, body
+      });
+      if (!response.ok) throw new Error(`Kuvan luonti Google Driveen epäonnistui (${response.status}): ${await response.text()}`);
+      return await response.json();
+    }
+
     async function updateGoogleDrivePdf(fileId, bytes) {
       const response = await googleDriveFetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media&supportsAllDrives=true&fields=id,name,modifiedTime,webViewLink`, {
         method:"PATCH", headers:{ "Content-Type":"application/pdf" }, body:new Blob([bytes], { type:"application/pdf" })
@@ -3273,6 +3341,44 @@
       };
     }
 
+    function scaledPhotoSize(width, height, maxSide = 2000) {
+      const sourceWidth = Math.max(0, Number(width) || 0);
+      const sourceHeight = Math.max(0, Number(height) || 0);
+      if (!sourceWidth || !sourceHeight) return { width:0, height:0 };
+      const scale = Math.min(1, maxSide / Math.max(sourceWidth, sourceHeight));
+      return { width:Math.max(1, Math.round(sourceWidth * scale)), height:Math.max(1, Math.round(sourceHeight * scale)) };
+    }
+
+    function normalizeReservationPhotos(value) {
+      if (!Array.isArray(value)) return [];
+      return value
+        .filter(photo => photo && typeof photo === "object" && /^data:image\/(jpeg|png);base64,/.test(String(photo.dataUrl || "")))
+        .slice(0, MAX_RESERVATION_PHOTOS)
+        .map(photo => ({ id:String(photo.id || ""), addedAt:String(photo.addedAt || ""), dataUrl:String(photo.dataUrl) }));
+    }
+
+    function customerPhotoReference(photo) {
+      const source = photo && typeof photo === "object" ? photo : {};
+      return {
+        id:String(source.id || ""),
+        fileName:String(source.fileName || ""),
+        driveFileId:String(source.driveFileId || ""),
+        caption:String(source.caption || ""),
+        addedAt:String(source.addedAt || ""),
+        addedBy:String(source.addedBy || ""),
+        pending:!!source.pending
+      };
+    }
+
+    function normalizeCustomerPhotos(value) {
+      if (!Array.isArray(value)) return [];
+      const seen = new Set();
+      return value
+        .map(customerPhotoReference)
+        .filter(photo => photo.id && (photo.fileName || photo.driveFileId) && !seen.has(photo.id) && seen.add(photo.id))
+        .slice(0, MAX_CUSTOMER_PHOTOS);
+    }
+
     function emptyAppInfoDatabase() {
       return { version:1, updatedAt:"", customers:{}, appliedMutationIds:[], migrations:{} };
     }
@@ -3289,6 +3395,7 @@
         customer.identityAliases = [...new Set(Array.isArray(customer.identityAliases) ? customer.identityAliases.filter(Boolean) : [])];
         customer.addressAliases = [...new Set(Array.isArray(customer.addressAliases) ? customer.addressAliases.map(value => typeof value === "string" ? value : value?.address).filter(Boolean) : [])];
         customer.infoEntries = Array.isArray(customer.infoEntries) ? customer.infoEntries : (Array.isArray(customer.entries) ? customer.entries : []);
+        customer.photos = normalizeCustomerPhotos(customer.photos);
       });
       return normalized;
     }
@@ -3424,7 +3531,7 @@
       const database = normalizeAppInfoDatabase(data);
       let customer = findAppInfoCustomer(database, identity);
       if (!customer) {
-        customer = { id:identity.key, company:identity.company || "", customerNumber:identity.customerNumber || "", originalAddress:identity.originalAddress || "", originalPostalCode:identity.originalPostalCode || "", originalCity:identity.originalCity || "", correctedAddress:"", correctedPostalCode:"", latitude:null, longitude:null, coordinateSelected:false, info:"", phone:"", doorCode:"", contactPerson:"", unloadingInstructions:"", identityAliases:[], addressAliases:[], infoEntries:[], updatedAt:"" };
+        customer = { id:identity.key, company:identity.company || "", customerNumber:identity.customerNumber || "", originalAddress:identity.originalAddress || "", originalPostalCode:identity.originalPostalCode || "", originalCity:identity.originalCity || "", correctedAddress:"", correctedPostalCode:"", latitude:null, longitude:null, coordinateSelected:false, info:"", phone:"", doorCode:"", contactPerson:"", unloadingInstructions:"", identityAliases:[], addressAliases:[], infoEntries:[], photos:[], updatedAt:"" };
         database.customers[identity.key] = customer;
       }
       customer.identityAliases = [...new Set([...(customer.identityAliases || []), ...(identity.aliases || [])])];
@@ -3435,6 +3542,7 @@
       customer.originalPostalCode ||= identity.originalPostalCode || "";
       customer.originalCity ||= identity.originalCity || "";
       customer.infoEntries = Array.isArray(customer.infoEntries) ? customer.infoEntries : [];
+      customer.photos = normalizeCustomerPhotos(customer.photos);
       return customer;
     }
 
@@ -3465,6 +3573,16 @@
             }
             customer.addressUpdatedAt = update.savedAt || mutation.createdAt || new Date().toISOString();
           }
+        } else if (mutation.type === "photo-add") {
+          const photo = customerPhotoReference(mutation.payload?.photo);
+          if (photo.id && !customer.photos.some(item => item.id === photo.id)) {
+            customer.photos = normalizeCustomerPhotos([...customer.photos, photo]);
+          } else if (photo.id) {
+            customer.photos = customer.photos.map(item => item.id === photo.id ? { ...item, ...photo } : item);
+          }
+        } else if (mutation.type === "photo-delete") {
+          const photoId = String(mutation.payload?.photoId || "");
+          if (photoId) customer.photos = customer.photos.filter(item => item.id !== photoId);
         } else if (mutation.type === "info") {
           const entry = mutation.payload?.entry;
           if (entry && !customer.infoEntries.some(item => item.id === entry.id)) customer.infoEntries.push(entry);
@@ -3568,12 +3686,63 @@
       return appInfoDatabase;
     }
 
+    function markCustomerPhotoSynced(photoId, driveFileId) {
+      Object.values(appInfoDatabase.customers || {}).forEach(customer => {
+        customer.photos = normalizeCustomerPhotos(customer.photos).map(photo =>
+          photo.id === photoId ? { ...photo, driveFileId:driveFileId || photo.driveFileId || "", pending:false } : photo);
+      });
+    }
+
+    async function syncCustomerPhotoFilesDrive(pending) {
+      const photoMutations = pending.filter(item => item.type === "photo-add" || item.type === "photo-delete");
+      if (!photoMutations.length) return;
+      let photosFolderId = "";
+      for (const item of photoMutations) {
+        if (item.type === "photo-add") {
+          const photo = item.payload?.photo || {};
+          if (photo.driveFileId) { photo.pending = false; continue; }
+          if (!item.payload?.imageDataUrl) throw new Error("Kohdekuvan data puuttuu laitteelta, eikä sitä voitu synkronoida.");
+          photosFolderId ||= await ensureGoogleDriveFolderPath(["AppInfo", "kuvat"]);
+          const existing = await findGoogleDriveItem(photosFolderId, photo.fileName, "image/jpeg");
+          const saved = existing?.id ? existing : await createGoogleDriveImage(photo.fileName, dataUrlToBytes(item.payload.imageDataUrl), photosFolderId);
+          photo.driveFileId = saved.id;
+          photo.pending = false;
+          markCustomerPhotoSynced(photo.id, saved.id);
+        } else if (item.payload?.driveFileId) {
+          const response = await googleDriveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(item.payload.driveFileId)}?supportsAllDrives=true`, { method:"DELETE" });
+          if (!response.ok && response.status !== 404) throw new Error(`Kuvan poisto Drivesta epäonnistui (${response.status}).`);
+        }
+      }
+      persistAppInfoLocalState();
+    }
+
+    async function syncCustomerPhotoFilesLocal(root, pending) {
+      const photoMutations = pending.filter(item => item.type === "photo-add" || item.type === "photo-delete");
+      if (!photoMutations.length) return;
+      const directory = await getLocalDirectory(root, ["AppInfo", "kuvat"], true);
+      for (const item of photoMutations) {
+        if (item.type === "photo-add") {
+          const photo = item.payload?.photo || {};
+          if (!photo.pending && photo.fileName) continue;
+          if (!item.payload?.imageDataUrl) throw new Error("Kohdekuvan data puuttuu laitteelta, eikä sitä voitu synkronoida.");
+          await writeBytesToLocalFolder(directory, photo.fileName, dataUrlToBytes(item.payload.imageDataUrl));
+          photo.pending = false;
+          markCustomerPhotoSynced(photo.id, "");
+        } else if (item.payload?.fileName) {
+          try { await directory.removeEntry(item.payload.fileName); }
+          catch (error) { if (error?.name !== "NotFoundError") throw error; }
+        }
+      }
+      persistAppInfoLocalState();
+    }
+
     async function performLocalAppInfoSync() {
       const root = await requireLocalFolderAccess();
       const directory = await getLocalDirectory(root, ["AppInfo"], true);
       for (let attempt = 0; attempt < 4; attempt++) {
         const pending = appInfoPendingMutations.filter(item => !item.rootId || item.rootId === LOCAL_FOLDER_ROOT_ID);
         if (!pending.length) return true;
+        await syncCustomerPhotoFilesLocal(root, pending);
         const first = await readLocalJsonFile(directory, APP_INFO_FILE_NAME);
         pending.forEach(item => applyAppInfoMutation(first.data, item));
         const second = await readLocalJsonFile(directory, APP_INFO_FILE_NAME);
@@ -3656,6 +3825,7 @@
           const parentId = await ensureGoogleDriveAppInfoFolder();
           const file = await findGoogleDriveItem(parentId, APP_INFO_FILE_NAME, "application/json");
           const snapshot = file?.id ? await readAppInfoSnapshot(file.id) : {data:emptyAppInfoDatabase(), fileId:"", version:"", etag:""};
+          await syncCustomerPhotoFilesDrive(pending);
           pending.forEach(item => applyAppInfoMutation(snapshot.data, item));
           const saved = await writeAppInfoFile(parentId, snapshot.data, snapshot.fileId ? snapshot : null);
           const verified = await readAppInfoSnapshot(saved.fileId);
@@ -3836,6 +4006,139 @@
       await syncPendingAppInfoMutations();
     }
 
+    function customerPhotoCacheKey(photoId) {
+      return `info-photo:${photoId}`;
+    }
+
+    async function cacheCustomerPhoto(photoId, dataUrl) {
+      try { await writeDriverPersistentValue(customerPhotoCacheKey(photoId), { dataUrl, cachedAt:new Date().toISOString() }); }
+      catch (error) { console.warn("Kohdekuvan välimuistitus epäonnistui:", error); }
+    }
+
+    async function readCachedCustomerPhoto(photoId) {
+      try {
+        const cached = await readDriverPersistentValue(customerPhotoCacheKey(photoId));
+        return String(cached?.dataUrl || "");
+      } catch (_) { return ""; }
+    }
+
+    async function fetchCustomerPhotoDataUrl(photo) {
+      const cached = await readCachedCustomerPhoto(photo.id);
+      if (cached) return cached;
+      let dataUrl = "";
+      if (photo.driveFileId && googleDriveTokenIsValid()) {
+        const response = await googleDriveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(photo.driveFileId)}?alt=media&supportsAllDrives=true`);
+        if (!response.ok) throw new Error(`Kuvan lataus Drivesta epäonnistui (${response.status}).`);
+        const blob = await response.blob();
+        dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("Kuvan lukeminen epäonnistui."));
+          reader.readAsDataURL(blob);
+        });
+      } else if (photo.fileName && driverStorageMode === "local-folder" && localFolderPermission === "granted") {
+        const root = await requireLocalFolderAccess();
+        const directory = await getLocalDirectory(root, ["AppInfo", "kuvat"], false);
+        const file = await (await directory.getFileHandle(photo.fileName)).getFile();
+        dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("Kuvan lukeminen epäonnistui."));
+          reader.readAsDataURL(file);
+        });
+      }
+      if (dataUrl) await cacheCustomerPhoto(photo.id, dataUrl);
+      return dataUrl;
+    }
+
+    function renderCustomerInfoPhotos(data) {
+      const photos = normalizeCustomerPhotos(data?.photos);
+      customerInfoPhotoList.innerHTML = photos.length ? photos.map(photo => `
+        <div class="photo-card">
+          <img data-customer-photo-img="${escapeHtml(photo.id)}" alt="${escapeHtml(photo.caption || "Kohteen kuva")}">
+          ${photo.caption ? `<div class="photo-caption">${escapeHtml(photo.caption)}</div>` : ""}
+          <small>${escapeHtml(photo.addedBy || "Käyttäjä")}${photo.addedAt ? ` · ${escapeHtml(new Date(photo.addedAt).toLocaleString("fi-FI"))}` : ""}${photo.pending ? " · ⏳ Odottaa synkronointia" : ""}</small>
+          <button type="button" class="btn btn-secondary" data-customer-photo-delete="${escapeHtml(photo.id)}">🗑 Poista kuva</button>
+        </div>`).join("") : `<div class="modal-file-meta">Tälle kohteelle ei ole vielä kuvia.</div>`;
+      const full = photos.length >= MAX_CUSTOMER_PHOTOS;
+      btnCustomerInfoPhotoCamera.disabled = full;
+      btnCustomerInfoPhotoGallery.disabled = full;
+      const identityKey = customerInfoActiveFile?.identity?.key || "";
+      photos.forEach(photo => {
+        fetchCustomerPhotoDataUrl(photo).then(dataUrl => {
+          if (!dataUrl || customerInfoActiveFile?.identity?.key !== identityKey) return;
+          const image = customerInfoPhotoList.querySelector(`[data-customer-photo-img="${CSS.escape(photo.id)}"]`);
+          if (image) image.src = dataUrl;
+        }).catch(error => console.warn("Kohdekuvan näyttäminen epäonnistui:", error));
+      });
+    }
+
+    async function handleCustomerInfoPhotoFile(file) {
+      if (!file || !customerInfoActiveFile) return;
+      const target = customerInfoActiveFile;
+      const currentPhotos = normalizeCustomerPhotos(loadCustomerInfoEntries(null, target.identity).photos);
+      if (currentPhotos.length >= MAX_CUSTOMER_PHOTOS) {
+        customerInfoPhotoStatus.textContent = `Enintään ${MAX_CUSTOMER_PHOTOS} kuvaa per kohde. Poista ensin jokin kuva.`;
+        return;
+      }
+      customerInfoPhotoStatus.textContent = "Käsitellään kuvaa…";
+      try {
+        const processed = await processDriverPhotoFile(file);
+        const photo = customerPhotoReference({
+          id:crypto.randomUUID(),
+          caption:customerInfoPhotoCaption.value.trim(),
+          addedAt:new Date().toISOString(),
+          addedBy:[driverName, driverPlate].filter(Boolean).join(" / ") || "Kuljettaja",
+          pending:true
+        });
+        photo.fileName = `kuva-${photo.id}.jpg`;
+        await cacheCustomerPhoto(photo.id, processed.dataUrl);
+        queueAppInfoMutation("photo-add", target.identity, { photo, imageDataUrl:processed.dataUrl });
+        customerInfoPhotoCaption.value = "";
+        target.data = loadCustomerInfoEntries(null, target.identity);
+        renderCustomerInfoPhotos(target.data);
+        const synced = await syncPendingAppInfoMutations({explicit:true});
+        target.data = loadCustomerInfoEntries(null, target.identity);
+        if (customerInfoActiveFile === target) renderCustomerInfoPhotos(target.data);
+        customerInfoPhotoStatus.textContent = synced
+          ? "Kuva tallennettu jaettuun AppInfo-kansioon."
+          : "Kuva tallennettu laitteelle. Se synkronoidaan jaettuun kansioon Tallenna Driveen- tai Päivän päätös -painikkeella, kun Drive-yhteys on käytössä.";
+      } catch (error) {
+        customerInfoPhotoStatus.innerHTML = `<span style="color:var(--danger)">${escapeHtml(error.message || String(error))}</span>`;
+      }
+    }
+
+    async function deleteCustomerInfoPhoto(photoId) {
+      if (!customerInfoActiveFile || !photoId) return;
+      const target = customerInfoActiveFile;
+      const photo = normalizeCustomerPhotos(loadCustomerInfoEntries(null, target.identity).photos).find(item => item.id === photoId);
+      if (!photo) return;
+      if (!confirm(`Poistetaanko kohteen kuva${photo.caption ? ` "${photo.caption}"` : ""}? Kuva poistuu myös muilta kuljettajilta.`)) return;
+      customerInfoPhotoStatus.textContent = "Poistetaan kuvaa…";
+      try {
+        const pendingAdd = appInfoPendingMutations.find(item => item.type === "photo-add" && item.payload?.photo?.id === photoId);
+        if (pendingAdd) {
+          appInfoPendingMutations = appInfoPendingMutations.filter(item => item.id !== pendingAdd.id);
+          const customer = findAppInfoCustomer(appInfoDatabase, target.identity);
+          if (customer) customer.photos = normalizeCustomerPhotos(customer.photos).filter(item => item.id !== photoId);
+          persistAppInfoLocalState();
+        } else {
+          queueAppInfoMutation("photo-delete", target.identity, { photoId, driveFileId:photo.driveFileId || "", fileName:photo.fileName || "" });
+        }
+        await deleteDriverPersistentValue(customerPhotoCacheKey(photoId)).catch(() => {});
+        target.data = loadCustomerInfoEntries(null, target.identity);
+        renderCustomerInfoPhotos(target.data);
+        const synced = pendingAdd ? true : await syncPendingAppInfoMutations({explicit:true});
+        target.data = loadCustomerInfoEntries(null, target.identity);
+        if (customerInfoActiveFile === target) renderCustomerInfoPhotos(target.data);
+        customerInfoPhotoStatus.textContent = synced
+          ? "Kuva poistettu."
+          : "Kuva poistettu laitteelta. Poisto synkronoidaan jaettuun kansioon Tallenna Driveen- tai Päivän päätös -painikkeella.";
+      } catch (error) {
+        customerInfoPhotoStatus.innerHTML = `<span style="color:var(--danger)">${escapeHtml(error.message || String(error))}</span>`;
+      }
+    }
+
     function renderCustomerInfo(data) {
       const entries = Array.isArray(data?.entries) ? data.entries : [];
       customerInfoList.innerHTML = entries.length ? entries.slice().reverse().map(entry => `<div class="customer-info-group">
@@ -3859,6 +4162,8 @@
       customerInfoPhone.value = draft.phone || "";
       customerInfoDoorCode.value = draft.doorCode || "";
       customerInfoNote.value = draft.note || "";
+      customerInfoPhotoCaption.value = "";
+      customerInfoPhotoStatus.textContent = "";
       document.getElementById("customerInfoAddPanel").open = false;
       document.getElementById("btnCustomerInfoSave").disabled = false;
       customerInfoStop.textContent = `${identity.recipient} · ${identity.address || "Osoite puuttuu"}`;
@@ -3870,6 +4175,7 @@
         if (appInfoCacheRootId !== rootId) loadAppInfoLocalState(rootId);
         let data = loadCustomerInfoEntries(null, identity);
         renderCustomerInfo(data);
+        renderCustomerInfoPhotos(data);
         customerInfoActiveFile = {rootId, identity, data};
         customerInfoStatus.textContent = "Laitteen asiakkaat.json-välimuisti · muokkaaminen onnistuu ilman Drive-yhteyttä";
         if ((driverStorageMode === "local-folder" && localFolderPermission === "granted") || (driverStorageMode === "drive-api" && googleDriveTokenIsValid())) {
@@ -3879,6 +4185,7 @@
         if (requestId !== customerInfoRequestId || rootId !== activeAppInfoRootId()) return;
         customerInfoActiveFile = {rootId, identity, data};
         renderCustomerInfo(data);
+        renderCustomerInfoPhotos(data);
         customerInfoStatus.textContent = "Laitteen asiakkaat.json-välimuisti · yhteinen Drive-versio synkronoidaan erikseen";
         document.getElementById("btnCustomerInfoSave").disabled = false;
       } catch (error) {
@@ -3898,7 +4205,7 @@
       const customer = findAppInfoCustomer(appInfoDatabase, identity);
       const entries = Array.isArray(customer?.infoEntries) ? customer.infoEntries : [];
       const unique = new Map(entries.map(entry => [entry.id || JSON.stringify(entry), entry]));
-      return {version:2, key:identity.key, address:identity.address, recipient:identity.recipient, entries:[...unique.values()].sort((a,b) => String(a.createdAt).localeCompare(String(b.createdAt)))};
+      return {version:2, key:identity.key, address:identity.address, recipient:identity.recipient, entries:[...unique.values()].sort((a,b) => String(a.createdAt).localeCompare(String(b.createdAt))), photos:normalizeCustomerPhotos(customer?.photos)};
     }
 
     async function saveCustomerInfo() {
@@ -3917,6 +4224,7 @@
         [customerInfoContactName, customerInfoPhone, customerInfoDoorCode, customerInfoNote].forEach(input => { input.value = ""; });
         customerInfoDrafts.delete(`${target.rootId}|${target.identity.key}`);
         renderCustomerInfo(target.data);
+        renderCustomerInfoPhotos(target.data);
         await syncPendingAppInfoMutations();
         customerInfoStatus.textContent = "Tallennettu turvallisesti laitteen asiakkaat.json-välimuistiin. Muutos synkronoidaan Tallenna Driveen- tai Päivän päätös -painikkeella.";
       } catch (error) {
@@ -4567,7 +4875,7 @@
             const tel = item.phone.replace(/[^+\d]/g, "").replace(/^00/, "+");
             return `<a class="btn btn-secondary" href="tel:${escapeHtml(tel)}">📞 ${escapeHtml(item.label)}: ${escapeHtml(item.phone)}</a>`;
           }).join("") : `<span class="modal-file-meta">PDF:stä ei löytynyt asiakkaan puhelinnumeroa.</span>`}</div>
-          <div class="transport-status">${stop.confirmation ? `✅ Kuitattu ${escapeHtml(stop.confirmationDate || "")}` : "Kuittaamatta"}${stop.reservations ? ` · 📝 Varaumat kirjattu` : ""}${stop.pdfSavedAt ? ` · 💾 PDF tallennettu ${escapeHtml(stop.pdfSavedAt)}` : ""}</div>
+          <div class="transport-status">${stop.confirmation ? `✅ Kuitattu ${escapeHtml(stop.confirmationDate || "")}` : "Kuittaamatta"}${stop.reservations ? ` · 📝 Varaumat kirjattu` : ""}${normalizeReservationPhotos(stop.reservationPhotos).length ? ` · 📷 Varaumakuva (${normalizeReservationPhotos(stop.reservationPhotos).length})` : ""}${stop.pdfSavedAt ? ` · 💾 PDF tallennettu ${escapeHtml(stop.pdfSavedAt)}` : ""}</div>
           <div class="transport-step-nav">
             <button class="btn btn-secondary" type="button" data-transport-step="prev" ${driverTransportIndex === 0 ? "disabled" : ""}>← Edellinen</button>
             <strong>${driverTransportIndex + 1} / ${stops.length}</strong>
@@ -4589,6 +4897,10 @@
       driverEntryLabel.textContent = isConfirmation ? "Vastaanottajan nimi / kuittaus" : "Kirjaa varaumat";
       driverEntryCustomer.textContent = `${stop.recipient} · ${stop.address || stop.postalCode}`;
       driverEntryText.value = isConfirmation ? (stop.confirmation || "") : (stop.reservations || "");
+      driverEntryPhotosDraft = isConfirmation ? [] : normalizeReservationPhotos(stop.reservationPhotos);
+      driverEntryPhotoSection.hidden = isConfirmation;
+      driverEntryPhotoStatus.textContent = "";
+      renderDriverEntryPhotos();
       driverEntrySaveStatus.textContent = "Tallennus kirjoittaa muutoksen heti PDF:ään.";
       driverEntrySave.disabled = false;
       driverEntryModal.hidden = false;
@@ -4644,6 +4956,37 @@
       else if (driverCurrentPhase === "transport") renderDriverTransportList();
     }
 
+    function renderDriverEntryPhotos() {
+      const photos = driverEntryPhotosDraft;
+      driverEntryPhotoList.innerHTML = photos.length ? photos.map(photo => `
+        <div class="photo-card">
+          <img src="${photo.dataUrl}" alt="Varaumakuva">
+          <small>${escapeHtml(photo.addedAt ? new Date(photo.addedAt).toLocaleString("fi-FI") : "")}</small>
+          <button type="button" class="btn btn-secondary" data-entry-photo-delete="${escapeHtml(photo.id)}">🗑 Poista kuva</button>
+        </div>`).join("") : `<div class="modal-file-meta">Ei varaumakuvia.</div>`;
+      const full = photos.length >= MAX_RESERVATION_PHOTOS;
+      btnDriverEntryPhotoCamera.disabled = full;
+      btnDriverEntryPhotoGallery.disabled = full;
+      if (full) driverEntryPhotoStatus.textContent = `Enintään ${MAX_RESERVATION_PHOTOS} kuvaa per keikka.`;
+    }
+
+    async function handleDriverEntryPhotoFile(file) {
+      if (!file) return;
+      if (driverEntryPhotosDraft.length >= MAX_RESERVATION_PHOTOS) {
+        driverEntryPhotoStatus.textContent = `Enintään ${MAX_RESERVATION_PHOTOS} kuvaa per keikka. Poista ensin jokin kuva.`;
+        return;
+      }
+      driverEntryPhotoStatus.textContent = "Käsitellään kuvaa…";
+      try {
+        const processed = await processDriverPhotoFile(file);
+        driverEntryPhotosDraft = [...driverEntryPhotosDraft, { id:crypto.randomUUID(), addedAt:new Date().toISOString(), dataUrl:processed.dataUrl }];
+        renderDriverEntryPhotos();
+        driverEntryPhotoStatus.textContent = "Kuva lisätty. Tallenna varaumat, niin kuva liitetään PDF:ään.";
+      } catch (error) {
+        driverEntryPhotoStatus.innerHTML = `<span style="color:var(--danger)">${escapeHtml(error.message || String(error))}</span>`;
+      }
+    }
+
     function closeDriverEntry() {
       driverEntryModal.classList.remove("open");
       driverEntryModal.hidden = true;
@@ -4653,7 +4996,7 @@
     async function persistDriverStopPdfChanges(stop) {
       const entries = stop.files || [];
       if (!entries.length) throw new Error("Keikalta ei löytynyt tallennettavaa PDF-tiedostoa");
-      for (const entry of entries) {
+      for (const [entryIndex, entry] of entries.entries()) {
         const sourceFile = entry.originalFile || entry.file;
         const originalKey = entry.originalKey || driverFileKey(sourceFile);
         const bytes = await mergeDriverPdfsInOrder([{
@@ -4662,7 +5005,10 @@
           confirmation: stop.confirmation || "",
           confirmationDate: stop.confirmationDate || "",
           reservations: stop.reservations || "",
-          loadingNote: savedDriverLoadingNote(stop)
+          loadingNote: savedDriverLoadingNote(stop),
+          reservationPhotos: entryIndex === 0 ? normalizeReservationPhotos(stop.reservationPhotos) : [],
+          reservationRecipient: stop.recipient || "",
+          reservationAddress: [stop.address, [stop.postalCode, stop.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")
         }]);
         const annotatedBytes = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
         entry.originalFile = sourceFile;
@@ -4705,6 +5051,7 @@
         stop.confirmationDate = `${confirmationDate} klo ${confirmationTime}`;
       } else {
         stop.reservations = value;
+        stop.reservationPhotos = normalizeReservationPhotos(driverEntryPhotosDraft);
       }
       stop.pdfDirty = true;
       // Merkinnän tekstisisältö tallennetaan ensin pysyvään työtilaan. Näin tieto säilyy,
@@ -5045,13 +5392,16 @@
     function driverAnnotatedEntries() {
       if (!driverRouteState) return [];
       return [...driverRouteState.ordered, ...driverRouteState.unresolved].flatMap(stop =>
-        (stop.files || []).map(entry => ({
+        (stop.files || []).map((entry, entryIndex) => ({
           ...entry,
           file: entry.originalFile || entry.file,
           confirmation: stop.confirmation || "",
           confirmationDate: stop.confirmationDate || "",
           reservations: stop.reservations || "",
-          loadingNote: savedDriverLoadingNote(stop)
+          loadingNote: savedDriverLoadingNote(stop),
+          reservationPhotos: entryIndex === 0 ? normalizeReservationPhotos(stop.reservationPhotos) : [],
+          reservationRecipient: stop.recipient || "",
+          reservationAddress: [stop.address, [stop.postalCode, stop.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")
         }))
       );
     }
@@ -5568,6 +5918,7 @@
           confirmation: group.map(stop => stop.confirmation).find(Boolean) || "",
           confirmationDate: group.map(stop => stop.confirmationDate).find(Boolean) || "",
           reservations: group.map(stop => stop.reservations).find(Boolean) || "",
+          reservationPhotos: normalizeReservationPhotos(group.flatMap(stop => normalizeReservationPhotos(stop.reservationPhotos))),
           loadingNote: group.map(stop => stop.loadingNote).find(Boolean) || "",
           pdfDirty: group.some(stop => !!stop.pdfDirty),
           pdfSavedAt: group.map(stop => stop.pdfSavedAt).find(Boolean) || "",
@@ -5843,6 +6194,7 @@
       target.customerPhones = [...new Set([...(target.customerPhones || []), target.customerPhone, incoming.customerPhone].filter(Boolean))];
       if (!target.customerNumber && incoming.customerNumber) target.customerNumber = incoming.customerNumber;
       if (!target.deliveryTime && incoming.deliveryTime) target.deliveryTime = incoming.deliveryTime;
+      target.reservationPhotos = normalizeReservationPhotos([...normalizeReservationPhotos(target.reservationPhotos), ...normalizeReservationPhotos(incoming.reservationPhotos)]);
       return target;
     }
 
@@ -5862,6 +6214,8 @@
       } else if (String(stop.reservations || "").trim()) {
         lines.push("", "⚠️ Keikalle kirjatut varaumat poistuvat myös.");
       }
+      const photoCount = normalizeReservationPhotos(stop.reservationPhotos).length;
+      if (photoCount) lines.push("", `⚠️ Keikan ${photoCount} varaumakuva${photoCount === 1 ? "" : "a"} poistuu myös.`);
       lines.push("", "Poisto koskee vain sovelluksen työtilaa, ei alkuperäisiä tiedostoja Drivessa tai sähköpostissa. Poiston voi perua heti sen jälkeen.");
       return lines.join("\n");
     }
@@ -6848,6 +7202,44 @@
       }
     }
 
+    async function processDriverPhotoFile(file) {
+      if (!file) throw new Error("Kuvaa ei valittu.");
+      if (!String(file.type || "").startsWith("image/")) {
+        throw new Error("Valittu tiedosto ei ole kuva. Valitse kameralla otettu tai gallerian kuva.");
+      }
+      if (file.size > MAX_DRIVER_PHOTO_BYTES) throw new Error("Kuva on yli 25 Mt. Ota kuva uudelleen tai valitse pienempi kuva.");
+      const source = await decodeDriverAddJobImage(file);
+      const sourceWidth = source.width || source.naturalWidth;
+      const sourceHeight = source.height || source.naturalHeight;
+      const size = scaledPhotoSize(sourceWidth, sourceHeight, 2000);
+      if (!size.width || !size.height) throw new Error("Kuvan kokoa ei voitu lukea. Ota kuva uudelleen.");
+      const canvas = document.createElement("canvas");
+      canvas.width = size.width;
+      canvas.height = size.height;
+      const context = canvas.getContext("2d");
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(source, 0, 0, size.width, size.height);
+      source.close?.();
+      const jpegBlob = await new Promise((resolve, reject) => {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Kuvan pakkaus epäonnistui. Ota kuva uudelleen.")), "image/jpeg", 0.82);
+      });
+      const bytes = new Uint8Array(await jpegBlob.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      return { dataUrl:`data:image/jpeg;base64,${btoa(binary)}`, bytes, width:size.width, height:size.height };
+    }
+
+    function dataUrlToBytes(dataUrl) {
+      const base64 = String(dataUrl || "").split(",")[1] || "";
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+      return bytes;
+    }
+
     async function createDriverImagePdfFile(file, rotation, recipient) {
       const source = await decodeDriverAddJobImage(file);
       const sourceWidth = source.width || source.naturalWidth;
@@ -7618,6 +8010,17 @@
     });
     document.getElementById("driverEntryCancel").addEventListener("click", closeDriverEntry);
     document.getElementById("driverEntrySave").addEventListener("click", saveDriverEntry);
+    btnDriverEntryPhotoCamera.addEventListener("click", () => driverEntryPhotoCameraInput.click());
+    btnDriverEntryPhotoGallery.addEventListener("click", () => driverEntryPhotoGalleryInput.click());
+    driverEntryPhotoCameraInput.addEventListener("change", event => { handleDriverEntryPhotoFile(event.target.files?.[0]); event.target.value = ""; });
+    driverEntryPhotoGalleryInput.addEventListener("change", event => { handleDriverEntryPhotoFile(event.target.files?.[0]); event.target.value = ""; });
+    driverEntryPhotoList.addEventListener("click", event => {
+      const button = event.target.closest("[data-entry-photo-delete]");
+      if (!button) return;
+      driverEntryPhotosDraft = driverEntryPhotosDraft.filter(photo => photo.id !== button.dataset.entryPhotoDelete);
+      driverEntryPhotoStatus.textContent = "Kuva poistettu. Tallenna varaumat, niin muutos päivittyy PDF:ään.";
+      renderDriverEntryPhotos();
+    });
     driverSaveRetry.addEventListener("click", () => {
       const failed = driverLastFailedSave;
       if (!failed) return;
@@ -7917,6 +8320,14 @@
     const closeCustomerInfo = () => { rememberCustomerInfoDraft(); customerInfoRequestId++; customerInfoModal.classList.remove("open"); };
     document.getElementById("btnCustomerInfoClose").addEventListener("click", closeCustomerInfo);
     document.getElementById("btnCustomerInfoSave").addEventListener("click", saveCustomerInfo);
+    btnCustomerInfoPhotoCamera.addEventListener("click", () => customerInfoPhotoCameraInput.click());
+    btnCustomerInfoPhotoGallery.addEventListener("click", () => customerInfoPhotoGalleryInput.click());
+    customerInfoPhotoCameraInput.addEventListener("change", event => { handleCustomerInfoPhotoFile(event.target.files?.[0]); event.target.value = ""; });
+    customerInfoPhotoGalleryInput.addEventListener("change", event => { handleCustomerInfoPhotoFile(event.target.files?.[0]); event.target.value = ""; });
+    customerInfoPhotoList.addEventListener("click", event => {
+      const button = event.target.closest("[data-customer-photo-delete]");
+      if (button) deleteCustomerInfoPhoto(button.dataset.customerPhotoDelete);
+    });
     customerInfoModal.addEventListener("click", event => { if (event.target === customerInfoModal) closeCustomerInfo(); });
     document.addEventListener("keydown", event => {
       if (event.key !== "Escape") return;
@@ -13070,6 +13481,41 @@
       }
     }
 
+    async function addReservationPhotoPages(document, font, entry) {
+      const photos = normalizeReservationPhotos(entry?.reservationPhotos);
+      for (const [index, photo] of photos.entries()) {
+        const page = document.addPage([595.28, 841.89]);
+        const title = `Varauma – ${entry.reservationRecipient || "vastaanottaja"}`;
+        drawWrappedPdfText(page, font, title, 42, 800, 511, 15, 2);
+        const meta = [
+          entry.reservationAddress || "",
+          photo.addedAt ? new Date(photo.addedAt).toLocaleString("fi-FI") : "",
+          photos.length > 1 ? `Kuva ${index + 1}/${photos.length}` : ""
+        ].filter(Boolean).join(" · ");
+        let cursorY = 756;
+        if (meta) { drawWrappedPdfText(page, font, meta, 42, cursorY, 511, 10, 2); cursorY -= 30; }
+        if (entry.reservations) {
+          const overflow = drawWrappedPdfText(page, font, entry.reservations, 42, cursorY, 511, 10, 6);
+          cursorY -= 6 * 13 + 10;
+          if (overflow.length) drawWrappedPdfText(page, font, "…", 42, cursorY + 16, 511, 10, 1);
+        }
+        try {
+          const bytes = dataUrlToBytes(photo.dataUrl);
+          const embedded = String(photo.dataUrl).startsWith("data:image/png")
+            ? await document.embedPng(bytes)
+            : await document.embedJpg(bytes);
+          const maxWidth = 511;
+          const maxHeight = Math.max(120, cursorY - 42);
+          const fit = Math.min(maxWidth / embedded.width, maxHeight / embedded.height);
+          const drawWidth = embedded.width * fit;
+          const drawHeight = embedded.height * fit;
+          page.drawImage(embedded, { x:(595.28 - drawWidth) / 2, y:Math.max(42, cursorY - drawHeight), width:drawWidth, height:drawHeight });
+        } catch (error) {
+          drawWrappedPdfText(page, font, "Varaumakuvaa ei voitu liittää PDF:ään.", 42, cursorY - 20, 511, 11, 2);
+        }
+      }
+    }
+
     async function mergeDriverPdfsInOrder(fileEntries) {
       if (typeof PDFLib === "undefined") throw new Error("pdf-lib ei ladattu");
       const merged = await PDFLib.PDFDocument.create();
@@ -13093,6 +13539,7 @@
         drawWrappedPdfText(targetPage, font, confirmationText, signatureX + 3, signatureY, Math.min(215, width - signatureX - 45), 9, 2);
         const noteOverflow = drawWrappedPdfText(targetPage, font, notesText, reservationX + 3, reservationY, Math.max(120, width - reservationX - 45), 9, 5);
         addDriverNoteOverflowPages(merged, font, noteOverflow);
+        await addReservationPhotoPages(merged, font, entry);
       }
       return await merged.save();
     }
