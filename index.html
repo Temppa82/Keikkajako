@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.11</title>
+  <title>Lähetejako v2.12</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -868,7 +868,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.11</div>
+      <div style="font-weight:600; color:var(--text);">v2.12</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1202,7 +1202,7 @@
       <div id="driverEntrySaveStatus" class="modal-file-meta" style="min-height:1.3rem;margin-bottom:.6rem;"></div>
       <div class="modal-actions">
         <button class="btn btn-secondary" id="driverEntryCancel" type="button">Peruuta</button>
-        <button class="btn btn-primary" id="driverEntrySave" type="button">Tallenna PDF:ään</button>
+        <button class="btn btn-primary" id="driverEntrySave" type="button">Tallenna merkintä</button>
       </div>
     </div>
   </div>
@@ -1618,7 +1618,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.11 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.12 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1982,6 +1982,7 @@
     let driverDownloadedOutputName = "";
     let driverCustomPdfName = "";
     let driverCombinedPdfBytes = null;
+    let driverCombinedPdfDirty = false;
     let driverCurrentPhase = "upload";
     let driverResumePhase = null;
     let driverSessionSaveTimer = null;
@@ -2381,6 +2382,7 @@
         activeTransportLoadNumber: driverActiveTransportLoadNumber,
         loadingReturnIndex: driverLoadingReturnIndex,
         combinedPdfBytes: driverCombinedPdfBytes,
+        combinedPdfDirty: driverCombinedPdfDirty,
         outputFileHandle: driverOutputFileHandle,
         downloadedOutputName: driverDownloadedOutputName,
         customPdfName: driverCustomPdfName,
@@ -2434,7 +2436,7 @@
       }
     }
 
-    function enqueueDriverPdfSave(operation, label = "Tallennetaan PDF:ää", retries = 2) {
+    function enqueueDriverPdfSave(operation, label = "Tallennetaan PDF:ää", retries = 2, { successMessage = "PDF ja merkinnät tallennettu." } = {}) {
       const execute = async () => {
         showDriverSaveNotice(`${label}…`);
         let lastError;
@@ -2442,7 +2444,7 @@
           try {
             const result = await operation();
             driverLastFailedSave = null;
-            showDriverSaveNotice("PDF ja merkinnät tallennettu.", "success");
+            showDriverSaveNotice(successMessage, "success");
             return result;
           } catch (error) {
             lastError = error;
@@ -4359,10 +4361,38 @@
       return writtenOver;
     }
 
+    function updateDriverCombinedPdfDirtyIndicator() {
+      [btnDownloadUpdatedLoadingPdf, btnDownloadCompletedDriverPdf].forEach(button => {
+        if (!button || button.disabled) return;
+        button.textContent = driverCombinedPdfDirty ? "💾 PDF •" : "💾 PDF";
+        button.title = driverCombinedPdfDirty
+          ? "Yhdistetty PDF päivittyy, kun painat tätä tai tallennat Driveen"
+          : "Päivitä paikallinen PDF";
+      });
+    }
+
+    // Kuittaus/varauma/lastausmerkintä tallentuu työtilaan ja keikan omaan
+    // PDF:ään heti, mutta koko yhdistetyn PDF:n uudelleenrakennus lykätään
+    // siihen, kun sitä oikeasti tarvitaan (Drive, Päivän päätös, lataus).
+    // Näin jokainen tallennus ei aiheuta koko päivän PDF:ien muistipiikkiä.
+    function markDriverCombinedPdfDirty() {
+      driverCombinedPdfDirty = true;
+      updateDriverCombinedPdfDirtyIndicator();
+    }
+
     async function syncDriverCombinedPdf({ downloadFallback = false } = {}) {
       if (!driverRouteState) return false;
       const bytes = await mergeDriverPdfsInOrder(driverAnnotatedEntries());
-      return await writeDriverOutputFile(bytes, { downloadFallback });
+      const written = await writeDriverOutputFile(bytes, { downloadFallback });
+      driverCombinedPdfDirty = false;
+      updateDriverCombinedPdfDirtyIndicator();
+      queueDriverSessionSave(0);
+      return written;
+    }
+
+    async function ensureDriverCombinedPdfCurrent({ downloadFallback = false } = {}) {
+      if (!driverCombinedPdfDirty && driverCombinedPdfBytes) return true;
+      return syncDriverCombinedPdf({ downloadFallback });
     }
 
     async function ensureExplicitDriverDriveDestination() {
@@ -4385,7 +4415,7 @@
     async function saveDriverWorkToDrive({dayEnd = false} = {}) {
       if (!driverRouteState?.ordered?.length) throw new Error("Muodosta ensin ajojärjestys.");
       if (!ensureDriverPdfFileName()) throw Object.assign(new Error("Anna PDF-tiedostolle nimi."), {code:"FILE_NAME_REQUIRED"});
-      await syncDriverCombinedPdf({downloadFallback:false});
+      await ensureDriverCombinedPdfCurrent({downloadFallback:false});
       const mode = await ensureExplicitDriverDriveDestination();
       const pendingBefore = appInfoPendingMutations.length;
       let pdfSaved = false;
@@ -4415,8 +4445,9 @@
       if (item?.kind === "stop" && item.stop.pdfDirty) {
         await enqueueDriverPdfSave(async () => {
           await persistDriverStopPdfChanges(item.stop);
-          await syncDriverCombinedPdf({ downloadFallback: false });
-        }, "Tallennetaan lastausmerkintää");
+          markDriverCombinedPdfDirty();
+          await saveDriverSessionNow();
+        }, "Tallennetaan lastausmerkintää", 2, { successMessage: "Merkintä tallennettu laitteelle." });
       } else {
         await saveDriverSessionNow();
       }
@@ -5070,14 +5101,16 @@
         console.warn("Merkinnän välitön työtilatallennus epäonnistui, jatketaan PDF-tallennukseen:", error);
       }
       driverEntrySave.disabled = true;
-      driverEntrySave.innerHTML = `<span class="spinner"></span> Kirjoitetaan PDF:ään…`;
-      driverEntrySaveStatus.textContent = "Älä sulje sovellusta. Päivitetään ja varmistetaan PDF…";
+      driverEntrySave.innerHTML = `<span class="spinner"></span> Tallennetaan…`;
+      driverEntrySaveStatus.textContent = "Tallennetaan merkintä laitteelle…";
       try {
         await enqueueDriverPdfSave(async () => {
           await persistDriverStopPdfChanges(stop);
-          await syncDriverCombinedPdf({ downloadFallback: false });
-        }, driverEntryMode === "confirmation" ? "Tallennetaan kuittausta" : "Tallennetaan varaumaa");
-        driverEntrySaveStatus.textContent = "PDF tallennettu pysyvästi laitteelle.";
+          markDriverCombinedPdfDirty();
+          await saveDriverSessionNow();
+        }, driverEntryMode === "confirmation" ? "Tallennetaan kuittausta" : "Tallennetaan varaumaa", 2,
+        { successMessage: driverEntryMode === "confirmation" ? "Kuittaus tallennettu laitteelle." : "Varauma tallennettu laitteelle." });
+        driverEntrySaveStatus.textContent = "Merkintä tallennettu laitteelle. Yhdistetty PDF päivittyy Drive-tallennuksessa.";
         closeDriverEntry();
         renderDriverTransportList();
       } catch (error) {
@@ -5085,7 +5118,7 @@
         driverEntrySaveStatus.innerHTML = `<span style="color:var(--danger)">Tallennus epäonnistui: ${escapeHtml(error.message || String(error))}. Yritä uudelleen.</span>`;
       } finally {
         driverEntrySave.disabled = false;
-        driverEntrySave.textContent = "Tallenna PDF:ään";
+        driverEntrySave.textContent = "Tallenna merkintä";
       }
     }
 
@@ -5157,8 +5190,9 @@
         enqueueDriverPdfSave(async () => {
           if (!stop?.pdfDirty) return;
           await persistDriverStopPdfChanges(stop);
-          await syncDriverCombinedPdf({ downloadFallback:false });
-        }, "Tallennetaan kuljettajan merkintää").catch(error => console.error(error));
+          markDriverCombinedPdfDirty();
+          await saveDriverSessionNow();
+        }, "Tallennetaan kuljettajan merkintää", 2, { successMessage: "Merkintä tallennettu laitteelle." }).catch(error => console.error(error));
       }, 700);
     }
 
@@ -5661,6 +5695,7 @@
         driverOutputFileHandle = null;
         driverDownloadedOutputName = "";
         driverCombinedPdfBytes = null;
+        driverCombinedPdfDirty = true;
         updateDriverPdfSaveDestination();
         renderDriverFiles();
         driverRouteCard.style.display = "none";
@@ -6985,12 +7020,7 @@
       else if (driverCurrentPhase === "transport") renderDriverTransportList();
       else renderDriverRouteResult(true);
       queueDriverSessionSave();
-      if (driverCombinedPdfBytes) {
-        enqueueDriverPdfSave(() => syncDriverCombinedPdf({ downloadFallback:false }), "Päivitetään ajojärjestys-PDF").catch(error => {
-          console.warn("Yhdistetyn PDF:n päivitys järjestysmuutoksen jälkeen epäonnistui", error);
-          showDriverSaveNotice("Järjestys tallennettiin, mutta yhdistetyn PDF:n päivitys epäonnistui. Yritä tallennusta uudelleen.", "error", true);
-        });
-      }
+      if (driverCombinedPdfBytes) markDriverCombinedPdfDirty();
       if (message) showDriverSaveNotice(message, "success");
     }
 
@@ -8375,12 +8405,12 @@
       try {
         const pickerSupported = driverStorageMode !== "local-folder" && typeof window.showSaveFilePicker === "function";
         if (!driverOutputFileHandle && pickerSupported && !(await chooseDriverOutputFile())) return;
-        await enqueueDriverPdfSave(() => syncDriverCombinedPdf({ downloadFallback: driverStorageMode !== "local-folder" && !driverOutputFileHandle }), "Tallennetaan kuitattuja PDF:iä laitteelle");
+        await enqueueDriverPdfSave(() => ensureDriverCombinedPdfCurrent({ downloadFallback: driverStorageMode !== "local-folder" && !driverOutputFileHandle }), "Tallennetaan kuitattuja PDF:iä laitteelle");
       } catch (error) {
         alert("PDF:n luonti epäonnistui: " + (error.message || error));
       } finally {
         btnDownloadCompletedDriverPdf.disabled = false;
-        btnDownloadCompletedDriverPdf.innerHTML = "💾 PDF";
+        updateDriverCombinedPdfDirtyIndicator();
       }
     });
     btnDownloadDriverPdf.addEventListener("click", async () => {
@@ -8392,7 +8422,7 @@
         const unresolvedEntries = driverRouteState.unresolved.flatMap(stop => stop.files || []);
         const pickerSupported = driverStorageMode !== "local-folder" && typeof window.showSaveFilePicker === "function";
         if (!driverOutputFileHandle && pickerSupported && !(await chooseDriverOutputFile())) return;
-        await enqueueDriverPdfSave(() => syncDriverCombinedPdf({ downloadFallback: driverStorageMode !== "local-folder" && !driverOutputFileHandle }), "Luodaan paikallinen ajojärjestys-PDF");
+        await enqueueDriverPdfSave(() => ensureDriverCombinedPdfCurrent({ downloadFallback: driverStorageMode !== "local-folder" && !driverOutputFileHandle }), "Luodaan paikallinen ajojärjestys-PDF");
         driverUploadStatus.style.display = "flex";
         driverUploadStatus.innerHTML = `<strong>${escapeHtml(driverExternalSaveSuccessText())}</strong> Sivut ovat reittijärjestyksessä${unresolvedEntries.length ? "; reitittämättömät PDF:t ovat lopussa" : ""}. Tallenna Driveen erillisestä painikkeesta.`;
         openDriverLoadingPhase();
@@ -8512,13 +8542,13 @@
         await persistCurrentLoadingStop();
         const pickerSupported = driverStorageMode !== "local-folder" && typeof window.showSaveFilePicker === "function";
         if (!driverOutputFileHandle && pickerSupported && !(await chooseDriverOutputFile())) return;
-        await enqueueDriverPdfSave(() => syncDriverCombinedPdf({ downloadFallback: driverStorageMode !== "local-folder" && !driverOutputFileHandle }), "Tallennetaan päivitettyä PDF:ää laitteelle");
+        await enqueueDriverPdfSave(() => ensureDriverCombinedPdfCurrent({ downloadFallback: driverStorageMode !== "local-folder" && !driverOutputFileHandle }), "Tallennetaan päivitettyä PDF:ää laitteelle");
         driverLoadingNoteStatus.textContent = `${driverExternalSaveSuccessText()} Kaikki merkinnät ovat mukana.`;
       } catch (error) {
         alert("PDF:n luonti epäonnistui: " + (error.message || error));
       } finally {
         btnDownloadUpdatedLoadingPdf.disabled = false;
-        btnDownloadUpdatedLoadingPdf.innerHTML = "💾 PDF";
+        updateDriverCombinedPdfDirtyIndicator();
       }
     });
     btnFinishDriverLoad.addEventListener("click", async () => {
@@ -8778,6 +8808,8 @@
       driverActiveDriveDailyFolderKey = "";
       updateDriverServiceDateControl();
       driverCombinedPdfBytes = null;
+      driverCombinedPdfDirty = false;
+      updateDriverCombinedPdfDirtyIndicator();
       driverLoadingNotes = {};
       driverResumePhase = null;
       setDriverPhase("upload", { save:false });
@@ -8813,12 +8845,19 @@
       button.addEventListener("click", resetDriverWorkflow);
     });
     btnRestorePreviousDriverDay.addEventListener("click", restorePreviousDriverDay);
-    document.getElementById("driverPhaseSwitcher").addEventListener("click", event => {
+    document.getElementById("driverPhaseSwitcher").addEventListener("click", async event => {
       const button = event.target.closest("[data-driver-phase-jump]");
       if (!button) return;
       const phase = button.dataset.driverPhaseJump;
       if (phase !== "upload" && !driverRouteState) return alert("Muodosta ensin reitti PDF-listasta.");
-      if ((phase === "loading" || phase === "transport") && !driverCombinedPdfBytes) return alert("Tallenna ensin ajojärjestys-PDF, jotta voit siirtyä tähän vaiheeseen.");
+      if ((phase === "loading" || phase === "transport") && !driverCombinedPdfBytes) {
+        try {
+          await enqueueDriverPdfSave(() => ensureDriverCombinedPdfCurrent({ downloadFallback: false }), "Luodaan ajojärjestys-PDF");
+        } catch (error) {
+          return alert("Ajojärjestys-PDF:n luonti epäonnistui: " + (error.message || error));
+        }
+        if (!driverCombinedPdfBytes) return alert("Tallenna ensin ajojärjestys-PDF, jotta voit siirtyä tähän vaiheeseen.");
+      }
       setDriverPhase(phase);
       if (phase === "route") renderDriverRouteResult(true);
       if (phase === "loading") renderDriverLoading();
@@ -8850,6 +8889,7 @@
         driverActiveTransportLoadNumber = saved.activeTransportLoadNumber || null;
         driverLoadingReturnIndex = saved.loadingReturnIndex ?? null;
         driverCombinedPdfBytes = saved.combinedPdfBytes || null;
+        driverCombinedPdfDirty = !!saved.combinedPdfDirty || !driverCombinedPdfBytes;
         driverOutputFileHandle = saved.outputFileHandle || null;
         driverDownloadedOutputName = saved.downloadedOutputName || "";
         driverCustomPdfName = normalizeDriverPdfFileName(saved.customPdfName || saved.downloadedOutputName || saved.outputFileHandle?.name || "");
@@ -8866,13 +8906,25 @@
         if (driverRouteState?.readyRoute) void geocodeReadyDriverRouteInBackground(driverRouteState);
         updateDriverServiceDateControl();
         updateDriverPdfSaveDestination();
-        driverCurrentPhase = saved.phase || (driverRouteState ? "route" : "upload");
-        driverResumePhase = saved.resumePhase || null;
+        const validPhases = ["upload", "route", "loading", "transport"];
+        driverCurrentPhase = validPhases.includes(saved.phase) ? saved.phase : (driverRouteState ? "route" : "upload");
+        if (!driverRouteState && driverCurrentPhase !== "upload") driverCurrentPhase = "upload";
+        driverResumePhase = validPhases.includes(saved.resumePhase) && saved.resumePhase !== "upload" ? saved.resumePhase : null;
+        const orderedCount = driverRouteState?.ordered?.length || 0;
+        if (orderedCount) {
+          driverTransportIndex = Math.min(driverTransportIndex, orderedCount - 1);
+          driverLoadingIndex = Math.min(driverLoadingIndex, Math.max(0, driverLoadingItems().length - 1));
+        } else {
+          driverTransportIndex = 0;
+          driverLoadingIndex = 0;
+        }
         renderDriverFiles();
         driverUploadStatus.style.display = "flex";
         const savedTime = saved.updatedAt ? new Intl.DateTimeFormat("fi-FI", { hour: "2-digit", minute: "2-digit" }).format(new Date(saved.updatedAt)) : "";
         driverUploadStatus.innerHTML = `<strong>${escapeHtml(restoredMessage)}</strong>${savedTime ? ` Tallennettu klo ${escapeHtml(savedTime)}.` : ""}`;
+        setActiveView("driver");
         setDriverPhase(driverCurrentPhase, { save:false, scroll:false });
+        updateDriverCombinedPdfDirtyIndicator();
         if (driverRouteState) {
           if (driverCurrentPhase === "loading") {
             renderDriverLoading();
@@ -13859,8 +13911,10 @@
       const merged = await PDFLib.PDFDocument.create();
       const font = await merged.embedFont(PDFLib.StandardFonts.Helvetica);
       for (const entry of fileEntries) {
-        const [sourceBytes, fields] = await Promise.all([entry.file.arrayBuffer(), locateDriverPdfFields(entry.file)]);
+        const fields = await locateDriverPdfFields(entry.file);
+        let sourceBytes = await entry.file.arrayBuffer();
         const source = await PDFLib.PDFDocument.load(sourceBytes, { ignoreEncryption: true });
+        sourceBytes = null;
         const pages = await merged.copyPages(source, source.getPageIndices());
         pages.forEach(page => merged.addPage(page));
         const targetPage = pages[Math.max(0, Math.min(pages.length - 1, fields.pageIndex ?? pages.length - 1))];
