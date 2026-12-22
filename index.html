@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.10</title>
+  <title>Lähetejako v2.11</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -683,6 +683,9 @@
     .driver-order-tools .btn:disabled { opacity:.45; cursor:not-allowed; }
     .driver-add-status { min-height:1.35rem; margin:.55rem 0; color:var(--muted); font-size:.9rem; }
     .driver-add-status.error { color:var(--danger); font-weight:700; }
+    .driver-add-ocr-note { margin-top:.55rem; color:var(--muted); font-size:.82rem; }
+    .driver-add-check { display:inline-block; margin-left:.4rem; padding:.05rem .4rem; border-radius:999px; background:rgba(195,154,88,.25); color:#f2d49b; font-size:.72rem; font-weight:800; vertical-align:middle; }
+    #driverAddJobForm input.driver-add-uncertain { border-color:var(--warning) !important; box-shadow:0 0 0 2px rgba(195,154,88,.45); background:rgba(195,154,88,.12); }
     .driver-phase-job-actions { display:grid; grid-template-columns:1fr 1fr auto; gap:.55rem; margin-top:.65rem; }
     .driver-phase-job-actions .btn { min-height:52px; justify-content:center; font-weight:850; }
     .btn-driver-delete { border:1px solid var(--danger); background:rgba(185,102,102,.14); color:#f3c2c2; }
@@ -865,7 +868,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.10</div>
+      <div style="font-weight:600; color:var(--text);">v2.11</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1238,20 +1241,23 @@
         <div class="actions" style="justify-content:center;margin-top:.65rem;">
           <button type="button" class="btn btn-secondary" id="driverAddJobRotate">↻ Käännä kuvaa</button>
           <button type="button" class="btn btn-secondary" id="driverAddJobRetake">Ota/valitse kuva uudelleen</button>
+          <button type="button" class="btn btn-primary" id="driverAddJobOcrButton">🔎 Tunnista tiedot kuvasta</button>
+          <button type="button" class="btn btn-secondary" id="driverAddJobOcrSkip" hidden>Täytä käsin</button>
         </div>
+        <p class="driver-add-ocr-note">Tekstintunnistus (OCR) tehdään laitteella — kuva ei lähde puhelimesta. Ensimmäinen tunnistus lataa kielitiedostot (useita megatavuja), joten se kestää hetken.</p>
       </div>
       <div id="driverAddJobForm" hidden>
         <div class="modal-fields">
-          <div><label for="driverAddJobRecipient">Vastaanottaja *</label><input type="text" id="driverAddJobRecipient" autocomplete="organization" placeholder="Yrityksen tai vastaanottajan nimi"></div>
-          <div><label for="driverAddJobAddress">Toimitusosoite *</label><input type="text" id="driverAddJobAddress" autocomplete="street-address" placeholder="Katuosoite ja talonumero"></div>
-          <div><label for="driverAddJobPostalCity">Postinumero ja paikkakunta</label><input type="text" id="driverAddJobPostalCity" placeholder="Esimerkiksi 01380 Vantaa"></div>
-          <div><label for="driverAddJobTracking">Seurantanumero</label><input type="text" id="driverAddJobTracking" autocomplete="off"></div>
+          <div><label for="driverAddJobRecipient">Vastaanottaja *<span class="driver-add-check" data-ocr-check="driverAddJobRecipient" hidden>⚠️ tarkista</span></label><input type="text" id="driverAddJobRecipient" autocomplete="organization" placeholder="Yrityksen tai vastaanottajan nimi"></div>
+          <div><label for="driverAddJobAddress">Toimitusosoite *<span class="driver-add-check" data-ocr-check="driverAddJobAddress" hidden>⚠️ tarkista</span></label><input type="text" id="driverAddJobAddress" autocomplete="street-address" placeholder="Katuosoite ja talonumero"></div>
+          <div><label for="driverAddJobPostalCity">Postinumero ja paikkakunta<span class="driver-add-check" data-ocr-check="driverAddJobPostalCity" hidden>⚠️ tarkista</span></label><input type="text" id="driverAddJobPostalCity" placeholder="Esimerkiksi 01380 Vantaa"></div>
+          <div><label for="driverAddJobTracking">Seurantanumero<span class="driver-add-check" data-ocr-check="driverAddJobTracking" hidden>⚠️ tarkista</span></label><input type="text" id="driverAddJobTracking" autocomplete="off"></div>
         </div>
         <div class="driver-add-cargo-grid">
-          <div><label for="driverAddJobEur">EUR-lavat</label><input type="number" id="driverAddJobEur" min="0" step="0.5" inputmode="decimal"></div>
-          <div><label for="driverAddJobTeho">Teho-lavat</label><input type="number" id="driverAddJobTeho" min="0" step="0.5" inputmode="decimal"></div>
-          <div><label for="driverAddJobRollCages">Rullakot</label><input type="number" id="driverAddJobRollCages" min="0" step="1" inputmode="numeric"></div>
-          <div><label for="driverAddJobPackages">Kollit</label><input type="number" id="driverAddJobPackages" min="0" step="1" inputmode="numeric"></div>
+          <div><label for="driverAddJobEur">EUR-lavat<span class="driver-add-check" data-ocr-check="driverAddJobEur" hidden>⚠️ tarkista</span></label><input type="number" id="driverAddJobEur" min="0" step="0.5" inputmode="decimal"></div>
+          <div><label for="driverAddJobTeho">Teho-lavat<span class="driver-add-check" data-ocr-check="driverAddJobTeho" hidden>⚠️ tarkista</span></label><input type="number" id="driverAddJobTeho" min="0" step="0.5" inputmode="decimal"></div>
+          <div><label for="driverAddJobRollCages">Rullakot<span class="driver-add-check" data-ocr-check="driverAddJobRollCages" hidden>⚠️ tarkista</span></label><input type="number" id="driverAddJobRollCages" min="0" step="1" inputmode="numeric"></div>
+          <div><label for="driverAddJobPackages">Kollit<span class="driver-add-check" data-ocr-check="driverAddJobPackages" hidden>⚠️ tarkista</span></label><input type="number" id="driverAddJobPackages" min="0" step="1" inputmode="numeric"></div>
         </div>
       </div>
       <div id="driverAddJobPlacement" hidden>
@@ -1612,7 +1618,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.10 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.11 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1876,6 +1882,8 @@
     const driverAddJobPlacementHelp = document.getElementById("driverAddJobPlacementHelp");
     const driverAddJobPlacementList = document.getElementById("driverAddJobPlacementList");
     const driverAddJobConfirm = document.getElementById("driverAddJobConfirm");
+    const driverAddJobOcrButton = document.getElementById("driverAddJobOcrButton");
+    const driverAddJobOcrSkip = document.getElementById("driverAddJobOcrSkip");
     const driverOrderModal = document.getElementById("driverOrderModal");
     const driverOrderList = document.getElementById("driverOrderList");
     const driverOrderStatus = document.getElementById("driverOrderStatus");
@@ -6994,7 +7002,9 @@
     function resetDriverAddJobForm() {
       [driverAddJobRecipient, driverAddJobAddress, driverAddJobPostalCity, driverAddJobTracking,
         driverAddJobEur, driverAddJobTeho, driverAddJobRollCages, driverAddJobPackages]
-        .forEach(input => { input.value = ""; });
+        .forEach(input => { input.value = ""; input.classList.remove("driver-add-uncertain"); });
+      document.querySelectorAll("[data-ocr-check]").forEach(badge => { badge.hidden = true; });
+      driverAddJobOcrSkip.hidden = true;
       driverAddJobForm.hidden = true;
       driverAddJobPlacement.hidden = true;
       driverAddJobPlacementList.innerHTML = "";
@@ -7005,6 +7015,7 @@
     }
 
     function closeDriverAddJobModal() {
+      if (driverAddJobState) driverAddJobState.ocrToken = (driverAddJobState.ocrToken || 0) + 1;
       if (driverAddJobState?.imageUrl) URL.revokeObjectURL(driverAddJobState.imageUrl);
       driverAddJobState = null;
       driverAddJobBusy = false;
@@ -7024,7 +7035,7 @@
       }
       closeDriverAddJobModal();
       driverAddJobState = { kind:null, stops:[], files:[], selectedSlot:null, imageFile:null, imageUrl:"", rotation:0, imageInput:null };
-      setDriverAddJobStatus("Valitse PDF tai skannaa paperilähete kameralla. Skannauksesta vastaanottaja ja osoite kirjoitetaan käsin.");
+      setDriverAddJobStatus("Valitse PDF tai skannaa paperilähete kameralla. Kuvasta tiedot tunnistetaan automaattisesti (OCR) tarkistettavaksi lomakkeeseen.");
       driverAddJobModal.classList.add("open");
     }
 
@@ -7166,6 +7177,306 @@
       renderDriverAddJobPlacement();
     }
 
+    function ocrCargoQuantity(lines, codes) {
+      const escaped = codes.map(code => code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      const rowStart = new RegExp(`^(?:${escaped.join("|")})(?=\\s|$)`, "i");
+      let total = 0;
+      for (const rawLine of lines) {
+        const line = String(rawLine || "").replace(/\s+/g, " ").trim();
+        if (!rowStart.test(line)) continue;
+        const beforeUnit = line.match(/(-?\d+(?:[,.]\d+)?)\s+(?:KPL|KOL|LAVA|PL|PKT|PLO|RLL|SK|SÄK|SÄK\.|RUL)\s*$/i);
+        const allNumbers = [...line.matchAll(/(?:^|\s)(-?\d+(?:[,.]\d+)?)(?=\s|$)/g)];
+        const value = Number(String(beforeUnit?.[1] || allNumbers.at(-1)?.[1] || "0").replace(",", "."));
+        if (Number.isFinite(value) && value > 0) total += value;
+      }
+      return total;
+    }
+
+    function parseOcrWaybillText(text, confidence = null) {
+      const lines = String(text || "")
+        .split(/\r?\n/)
+        .map(line => line.replace(/[|]/g, " ").replace(/\s+/g, " ").trim())
+        .filter(Boolean);
+      const fullText = lines.join("\n");
+      const postalLineRe = /\b(\d{5})\s+([A-Za-zÅÄÖåäö][A-Za-zÅÄÖåäö\- ]{1,40})/;
+      const junkLine = /^(Varaumat|Pamark\b|Lähettäjä|Finland|Suomi|Yhteyshenkilö|Toim\.?as|VASTAANOTTAJA|As\.?\s*puh|Pyydetty|Arvioitu|Toimitusohje|Hyvä\s+vastaanottaja|Erä|Lähete\b|Tilausnumero|Asiakasnumero|Lähetyspvm|Toimitusehto|Kuljetusliike|Viitteenne|Myyjä|Käsittelijä|Keräilijä|Seur\.?\s*nro|Seurantanumero|Kolleja|Paino|Tilavuus|Itäinen\s+Valkoisen)/i;
+      const boundaryRe = /^(Yhteyshenkilö|Toim\.?as|VASTAANOTTAJA|As\.?\s*puh|Pyydetty|Arvioitu|Toimitusohje|Hyvä\s+vastaanottaja|Finland|Suomi)$/i;
+
+      // Postinumero + paikkakunta. Lähettäjän 01380 ohitetaan kuten PDF-jäsennyksessä.
+      let postalCode = "";
+      let city = "";
+      let postalIndex = -1;
+      for (let i = 0; i < lines.length; i++) {
+        const match = lines[i].match(postalLineRe);
+        if (!match || match[1] === "01380") continue;
+        postalCode = match[1];
+        city = match[2].replace(/\s+(Finland|Suomi)$/i, "").trim();
+        postalIndex = i;
+        break;
+      }
+
+      // Katuosoite postinumeroriviä edeltävistä riveistä (vahva tunnistus ensin),
+      // samalla parseStreetAddressLine-logiikalla kuin PDF:stä.
+      let address = "";
+      let streetIndex = -1;
+      const streetWindowEnd = postalIndex >= 0 ? postalIndex : Math.min(lines.length, 24);
+      const streetWindowStart = postalIndex >= 0 ? Math.max(0, postalIndex - 7) : 0;
+      for (const allowGeneric of [false, true]) {
+        for (let i = streetWindowEnd - 1; i >= streetWindowStart; i--) {
+          const parsed = parseStreetAddressLine(lines[i], { allowGeneric });
+          if (parsed && parsed.num) {
+            address = parsed.display;
+            streetIndex = i;
+            break;
+          }
+        }
+        if (streetIndex >= 0) break;
+      }
+      // Katu ja postinumero voivat olla samalla rivillä.
+      if (streetIndex < 0 && postalIndex >= 0) {
+        const beforePostal = lines[postalIndex].replace(postalLineRe, "").trim().replace(/,$/, "");
+        const parsed = beforePostal && parseStreetAddressLine(beforePostal, { allowGeneric: true });
+        if (parsed && parsed.num) {
+          address = parsed.display;
+          streetIndex = postalIndex;
+        }
+      }
+
+      // Vastaanottaja: Vastaanottaja-otsikon jälkeinen blokki tai katuosoitetta
+      // edeltävät rivit. Lähettäjän ja kenttänimien rivit ohitetaan.
+      let recipient = "";
+      const labelIndex = lines.findIndex(line => /^Vastaanottaja\b/i.test(line));
+      if (labelIndex >= 0) {
+        const parts = [];
+        for (let i = labelIndex; i < lines.length && i < labelIndex + 8; i++) {
+          let line = lines[i];
+          if (i === labelIndex) {
+            line = line.replace(/^Vastaanottaja\s*:?\s*/i, "").trim();
+            if (!line) continue;
+          }
+          if (boundaryRe.test(line) || junkLine.test(line)) break;
+          if (i === streetIndex || i === postalIndex) break;
+          if (parseStreetAddressLine(line, { allowGeneric: false })) break;
+          if (postalLineRe.test(line)) break;
+          parts.push(line);
+          if (parts.length >= 2) break;
+        }
+        recipient = parts.join(" ").trim();
+      }
+      if (!recipient && streetIndex > 0) {
+        const candidates = [];
+        for (let i = streetIndex - 1; i >= 0 && candidates.length < 2; i--) {
+          const line = lines[i];
+          if (junkLine.test(line) || boundaryRe.test(line)) {
+            if (candidates.length) break;
+            continue;
+          }
+          if (/^[\d\s.,:+\-/()]+$/.test(line)) continue;
+          if (postalLineRe.test(line)) break;
+          candidates.unshift(line);
+          // Yksi selkeä nimirivi riittää; toinen rivi vain lyhyen nimen jatkeeksi.
+          if (candidates[0].length >= 25) break;
+        }
+        recipient = candidates.join(" ").trim();
+      }
+      if (/pamark/i.test(recipient) || recipient.length < 3) recipient = "";
+
+      const trackingMatch = fullText.match(/(?:Seur\.?\s*nro|Seurantanumero)\s*:?\s*([A-ZÅÄÖ0-9][A-ZÅÄÖ0-9./_ -]*?)(?=\s+(?:Paino|Tilavuus|LVM|Kolleja)\s*:?|\s*$)/im)
+        || fullText.match(/(?:Seur\.?\s*nro|Seurantanumero)\s*:?\s*([A-ZÅÄÖ0-9][A-ZÅÄÖ0-9./_-]*)/i);
+      const trackingNumber = trackingMatch ? trackingMatch[1].replace(/\s+/g, " ").trim() : "";
+
+      let eur = ocrCargoQuantity(lines, ["EUR", "KEUR", "LAVA"]);
+      let teho = ocrCargoQuantity(lines, ["TEHO", "KTEHO"]);
+      let rollCages = ocrCargoQuantity(lines, ["RUL"]);
+      let packageCount = 0;
+      const cargoPatterns = [
+        ["eur", /(\d+(?:[,.]\d+)?)\s*(?:x\s*)?(?:EUR|KEUR)[-\s]?lav/i],
+        ["teho", /(\d+(?:[,.]\d+)?)\s*(?:x\s*)?TEHO[-\s]?lav/i],
+        ["rollCages", /(\d+(?:[,.]\d+)?)\s*rullak/i],
+        ["packageCount", /(\d+(?:[,.]\d+)?)\s*kolli/i],
+      ];
+      const cargo = { eur, teho, rollCages, packageCount };
+      for (const [key, pattern] of cargoPatterns) {
+        if (cargo[key] > 0) continue;
+        const match = fullText.match(pattern);
+        if (match) cargo[key] = Number(match[1].replace(",", ".")) || 0;
+      }
+      eur = cargo.eur; teho = cargo.teho; rollCages = cargo.rollCages; packageCount = cargo.packageCount;
+      if (eur <= 0 && teho <= 0 && rollCages <= 0 && packageCount <= 0) {
+        packageCount = ocrCargoQuantity(lines, ["KOL"]);
+        if (packageCount <= 0) {
+          const headerMatch = fullText.match(/Kolleja\s*:?\s*(\d+(?:[,.]\d+)?)/i);
+          packageCount = Number(String(headerMatch?.[1] || "0").replace(",", ".")) || 0;
+        }
+      }
+      const weightKg = extractPdfMeasurement("weight", lines, fullText);
+
+      const fields = { recipient, address, postalCode, city, trackingNumber, eur, teho, rollCages, packageCount, weightKg };
+      const uncertain = [];
+      if (!recipient) uncertain.push("recipient");
+      if (!address) uncertain.push("address");
+      if (!postalCode || !city) uncertain.push("postalCity");
+      const conf = Number(confidence);
+      if (Number.isFinite(conf) && conf < 75) {
+        for (const key of ["recipient", "address", "postalCity", "trackingNumber"]) {
+          const filled = key === "postalCity" ? (postalCode || city) : fields[key];
+          if (filled && !uncertain.includes(key)) uncertain.push(key);
+        }
+      }
+      if (Number.isFinite(conf) && conf < 60) {
+        for (const key of ["eur", "teho", "rollCages", "packageCount"]) {
+          if (fields[key] > 0 && !uncertain.includes(key)) uncertain.push(key);
+        }
+      }
+      return { ...fields, uncertain };
+    }
+
+    const TESSERACT_CDN_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+    let driverOcrWorkerPromise = null;
+    let driverOcrProgressHandler = null;
+
+    function loadDriverOcrLibrary() {
+      if (window.Tesseract?.createWorker) return Promise.resolve(window.Tesseract);
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = TESSERACT_CDN_URL;
+        script.async = true;
+        script.onload = () => window.Tesseract?.createWorker
+          ? resolve(window.Tesseract)
+          : reject(new Error("Tekstintunnistuskirjasto ei latautunut."));
+        script.onerror = () => reject(new Error("Tekstintunnistuskirjastoa ei voitu ladata. Tarkista verkkoyhteys tai täytä tiedot käsin."));
+        document.head.appendChild(script);
+      });
+    }
+
+    function getDriverOcrWorker() {
+      if (!driverOcrWorkerPromise) {
+        driverOcrWorkerPromise = (async () => {
+          const tesseract = await loadDriverOcrLibrary();
+          return tesseract.createWorker("fin+eng", 1, {
+            logger: message => driverOcrProgressHandler?.(message),
+          });
+        })().catch(error => {
+          driverOcrWorkerPromise = null;
+          throw error;
+        });
+      }
+      return driverOcrWorkerPromise;
+    }
+
+    function markDriverAddJobUncertain(uncertainKeys) {
+      const inputs = {
+        recipient: driverAddJobRecipient, address: driverAddJobAddress,
+        postalCity: driverAddJobPostalCity, trackingNumber: driverAddJobTracking,
+        eur: driverAddJobEur, teho: driverAddJobTeho,
+        rollCages: driverAddJobRollCages, packageCount: driverAddJobPackages,
+      };
+      for (const [key, input] of Object.entries(inputs)) {
+        const uncertain = (uncertainKeys || []).includes(key);
+        input.classList.toggle("driver-add-uncertain", uncertain);
+        const badge = document.querySelector(`[data-ocr-check="${input.id}"]`);
+        if (badge) badge.hidden = !uncertain;
+      }
+    }
+
+    async function createDriverOcrImageBlob(file, rotation) {
+      const source = await decodeDriverAddJobImage(file);
+      const sourceWidth = source.width || source.naturalWidth;
+      const sourceHeight = source.height || source.naturalHeight;
+      if (!sourceWidth || !sourceHeight) throw new Error("Kuvan kokoa ei voitu lukea. Ota kuva uudelleen.");
+      const scale = Math.min(1, 2000 / Math.max(sourceWidth, sourceHeight));
+      const width = Math.max(1, Math.round(sourceWidth * scale));
+      const height = Math.max(1, Math.round(sourceHeight * scale));
+      const turned = rotation === 90 || rotation === 270;
+      const canvas = document.createElement("canvas");
+      canvas.width = turned ? height : width;
+      canvas.height = turned ? width : height;
+      const context = canvas.getContext("2d");
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      try { context.filter = "grayscale(1) contrast(1.15)"; } catch (error) { /* suodatin ei ole pakollinen */ }
+      context.translate(canvas.width / 2, canvas.height / 2);
+      context.rotate(rotation * Math.PI / 180);
+      context.drawImage(source, -width / 2, -height / 2, width, height);
+      source.close?.();
+      return new Promise((resolve, reject) => {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Kuvan käsittely epäonnistui.")), "image/jpeg", 0.9);
+      });
+    }
+
+    async function runDriverAddJobOcr() {
+      const state = driverAddJobState;
+      if (!state || state.kind !== "image" || !state.imageFile) return;
+      const token = (state.ocrToken || 0) + 1;
+      state.ocrToken = token;
+      state.ocrRunning = true;
+      driverAddJobOcrSkip.hidden = false;
+      driverAddJobOcrButton.disabled = true;
+      const firstLoad = !window.Tesseract;
+      setDriverAddJobStatus(firstLoad
+        ? "Ladataan tekstintunnistusta ja kielitiedostoja (useita megatavuja, vain ensimmäisellä kerralla)… Tunnistus tehdään laitteella, kuva ei lähde puhelimesta. Voit täyttää tiedot myös käsin."
+        : "Tunnistetaan lähetteen tietoja kuvasta laitteella… Voit täyttää tiedot myös käsin.");
+      driverOcrProgressHandler = message => {
+        if (driverAddJobState !== state || state.ocrToken !== token) return;
+        const percent = Math.round((Number(message?.progress) || 0) * 100);
+        if (message?.status === "recognizing text") {
+          setDriverAddJobStatus(`Tunnistetaan lähetteen tietoja kuvasta… ${percent} %. Voit täyttää tiedot myös käsin.`);
+        } else if (/loading|initializing/.test(String(message?.status || ""))) {
+          setDriverAddJobStatus(`Valmistellaan tekstintunnistusta… ${percent} %. Ensimmäinen kerta lataa kielitiedostot.`);
+        }
+      };
+      try {
+        const [worker, blob] = await Promise.all([
+          getDriverOcrWorker(),
+          createDriverOcrImageBlob(state.imageFile, state.rotation),
+        ]);
+        const result = await worker.recognize(blob);
+        if (driverAddJobState !== state || state.ocrToken !== token) return;
+        const parsed = parseOcrWaybillText(result?.data?.text || "", result?.data?.confidence);
+        const dirty = state.ocrDirtyFields || new Set();
+        const stop = state.stops[0];
+        const applyField = (key, input, value) => {
+          if (dirty.has(key) || value === "" || value == null || value === 0) return;
+          input.value = value;
+          stop[key] = key === "postalCity" ? stop[key] : value;
+        };
+        applyField("recipient", driverAddJobRecipient, parsed.recipient);
+        applyField("address", driverAddJobAddress, parsed.address);
+        if (!dirty.has("postalCity") && (parsed.postalCode || parsed.city)) {
+          driverAddJobPostalCity.value = [parsed.postalCode, parsed.city].filter(Boolean).join(" ");
+          stop.postalCode = parsed.postalCode;
+          stop.city = parsed.city;
+        }
+        applyField("trackingNumber", driverAddJobTracking, parsed.trackingNumber);
+        applyField("eur", driverAddJobEur, parsed.eur > 0 ? parsed.eur : "");
+        applyField("teho", driverAddJobTeho, parsed.teho > 0 ? parsed.teho : "");
+        applyField("rollCages", driverAddJobRollCages, parsed.rollCages > 0 ? parsed.rollCages : "");
+        applyField("packageCount", driverAddJobPackages, parsed.packageCount > 0 ? parsed.packageCount : "");
+        if (parsed.weightKg != null) stop.weightKg = parsed.weightKg;
+        markDriverAddJobUncertain(parsed.uncertain.filter(key => !dirty.has(key)));
+        const found = [parsed.recipient, parsed.address, parsed.postalCode].filter(Boolean).length;
+        setDriverAddJobStatus(found
+          ? "Tiedot tunnistettiin kuvasta. Tarkista erityisesti keltaisella merkityt kentät, korjaa tarvittaessa ja valitse sijoitusväli."
+          : "Kuvasta ei tunnistettu tietoja luotettavasti. Kirjoita vastaanottaja ja osoite käsin, tarkista kuvan suunta ja valitse sijoitusväli.");
+        renderDriverAddJobPlacement();
+      } catch (error) {
+        if (driverAddJobState !== state || state.ocrToken !== token) return;
+        console.error("OCR epäonnistui", error);
+        markDriverAddJobUncertain(["recipient", "address", "postalCity"].filter(key => {
+          const input = { recipient: driverAddJobRecipient, address: driverAddJobAddress, postalCity: driverAddJobPostalCity }[key];
+          return !input.value.trim();
+        }));
+        setDriverAddJobStatus(`${error?.message || "Tekstintunnistus epäonnistui."} Kirjoita vastaanottaja ja osoite käsin.`, true);
+      } finally {
+        if (driverAddJobState === state && state.ocrToken === token) {
+          state.ocrRunning = false;
+          driverAddJobOcrSkip.hidden = true;
+          driverAddJobOcrButton.disabled = false;
+          driverOcrProgressHandler = null;
+        }
+      }
+    }
+
     function handleDriverAddJobImage(file, input) {
       if (!file) return;
       if (!String(file.type || "").startsWith("image/")) {
@@ -7174,14 +7485,14 @@
       if (file.size > MAX_DRIVER_ADD_IMAGE_BYTES) throw new Error("Kuva on yli 25 Mt. Ota kuva uudelleen tai valitse pienempi kuva.");
       if (driverAddJobState?.imageUrl) URL.revokeObjectURL(driverAddJobState.imageUrl);
       const imageUrl = URL.createObjectURL(file);
-      driverAddJobState = { kind:"image", stops:[{ recipient:"", address:"", postalCode:"", city:"", trackingNumber:"", eur:0, teho:0, rollCages:0, packageCount:0, files:[] }], files:[], selectedSlot:null, imageFile:file, imageUrl, rotation:0, imageInput:input };
+      driverAddJobState = { kind:"image", stops:[{ recipient:"", address:"", postalCode:"", city:"", trackingNumber:"", eur:0, teho:0, rollCages:0, packageCount:0, files:[] }], files:[], selectedSlot:null, imageFile:file, imageUrl, rotation:0, imageInput:input, ocrToken:0, ocrRunning:false, ocrDirtyFields:new Set() };
       driverAddJobPreviewImage.src = imageUrl;
       driverAddJobPreviewImage.style.transform = "";
       driverAddJobPreview.classList.add("open");
       fillDriverAddJobForm(driverAddJobState.stops[0]);
-      setDriverAddJobStatus("Kuva muutetaan PDF-sivuksi. Kirjoita vastaanottaja ja osoite, tarkista kuvan suunta ja valitse sijoitusväli.");
+      markDriverAddJobUncertain([]);
       renderDriverAddJobPlacement();
-      setTimeout(() => driverAddJobRecipient.focus(), 50);
+      runDriverAddJobOcr();
     }
 
     async function decodeDriverAddJobImage(file) {
@@ -7304,9 +7615,10 @@
             teho:draft.teho,
             rollCages:draft.rollCages,
             packageCount:draft.packageCount,
+            weightKg:draft.weightKg ?? null,
             file:pdfFile,
             fileName:pdfFile.name,
-            files:[{ file:pdfFile, originalFile:pdfFile, originalKey:"", fileName:pdfFile.name, recipient:draft.recipient, address:draft.address, postalCode:draft.postalCode, city:draft.city, trackingNumber:draft.trackingNumber, eur:draft.eur, teho:draft.teho, rollCages:draft.rollCages, packageCount:draft.packageCount, weightKg:null, volumeM3:null }],
+            files:[{ file:pdfFile, originalFile:pdfFile, originalKey:"", fileName:pdfFile.name, recipient:draft.recipient, address:draft.address, postalCode:draft.postalCode, city:draft.city, trackingNumber:draft.trackingNumber, eur:draft.eur, teho:draft.teho, rollCages:draft.rollCages, packageCount:draft.packageCount, weightKg:draft.weightKg ?? null, volumeM3:null }],
             pdfCount:1,
             confirmation:"",
             reservations:"",
@@ -7589,26 +7901,52 @@
       if (!driverAddJobState) return;
       driverAddJobState.rotation = (driverAddJobState.rotation + 90) % 360;
       driverAddJobPreviewImage.style.transform = `rotate(${driverAddJobState.rotation}deg)`;
+      if (driverAddJobState.kind === "image") runDriverAddJobOcr();
+    });
+    driverAddJobOcrButton.addEventListener("click", () => runDriverAddJobOcr());
+    driverAddJobOcrSkip.addEventListener("click", () => {
+      const state = driverAddJobState;
+      if (!state) return;
+      state.ocrToken = (state.ocrToken || 0) + 1;
+      state.ocrRunning = false;
+      driverAddJobOcrSkip.hidden = true;
+      driverAddJobOcrButton.disabled = false;
+      driverOcrProgressHandler = null;
+      setDriverAddJobStatus("Täytä vastaanottaja ja osoite käsin, tarkista kuvan suunta ja valitse sijoitusväli.");
+      driverAddJobRecipient.focus();
     });
     document.getElementById("driverAddJobRetake").addEventListener("click", () => {
       (driverAddJobState?.imageInput || driverAddJobCameraInput).click();
     });
-    [driverAddJobRecipient, driverAddJobAddress, driverAddJobPostalCity, driverAddJobTracking,
-      driverAddJobEur, driverAddJobTeho, driverAddJobRollCages, driverAddJobPackages].forEach(input => {
+    const driverAddJobFieldKeys = new Map([
+      [driverAddJobRecipient, "recipient"], [driverAddJobAddress, "address"],
+      [driverAddJobPostalCity, "postalCity"], [driverAddJobTracking, "trackingNumber"],
+      [driverAddJobEur, "eur"], [driverAddJobTeho, "teho"],
+      [driverAddJobRollCages, "rollCages"], [driverAddJobPackages, "packageCount"],
+    ]);
+    for (const [input, fieldKey] of driverAddJobFieldKeys) {
       input.addEventListener("input", () => {
+        if (driverAddJobState?.kind === "image") {
+          (driverAddJobState.ocrDirtyFields ||= new Set()).add(fieldKey);
+        }
+        input.classList.remove("driver-add-uncertain");
+        const badge = document.querySelector(`[data-ocr-check="${input.id}"]`);
+        if (badge) badge.hidden = true;
         if (!driverAddJobState?.stops?.length || driverAddJobState.stops.length !== 1) return;
         try {
           applyDriverAddJobForm(driverAddJobState.stops[0]);
-          setDriverAddJobStatus(driverAddJobState.kind === "image"
-            ? "Kuva muutetaan PDF-sivuksi. Tarkista tiedot ja valitse sijoitusväli."
-            : "Tarkista PDF:stä luetut tiedot ja valitse sijoitusväli.");
+          if (!driverAddJobState.ocrRunning) {
+            setDriverAddJobStatus(driverAddJobState.kind === "image"
+              ? "Kuva muutetaan PDF-sivuksi. Tarkista tiedot ja valitse sijoitusväli."
+              : "Tarkista PDF:stä luetut tiedot ja valitse sijoitusväli.");
+          }
           renderDriverAddJobPlacement();
         } catch (error) {
-          setDriverAddJobStatus(error.message, true);
+          if (!driverAddJobState.ocrRunning) setDriverAddJobStatus(error.message, true);
           driverAddJobConfirm.disabled = true;
         }
       });
-    });
+    }
     driverAddJobPlacementList.addEventListener("click", event => {
       const slotButton = event.target.closest("[data-driver-add-slot]");
       if (!slotButton || !driverAddJobState) return;
