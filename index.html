@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.12</title>
+  <title>Lähetejako v2.13</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -868,7 +868,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.12</div>
+      <div style="font-weight:600; color:var(--text);">v2.13</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1618,7 +1618,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.12 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.13 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -5150,6 +5150,30 @@
       return driverLoadingItems().filter(item => item.kind === "stop").map(item => item.stop);
     }
 
+    // Lastauskortin tavaramäärät: kaikki määrät näytetään aina, myös kollit
+    // lavojen rinnalla, etteivät ne jää lastaamatta.
+    function driverLoadingCargoValues(stop) {
+      const values = [];
+      if (Number(stop?.eur) > 0) values.push(`EUR ${Number(stop.eur)}`);
+      if (Number(stop?.teho) > 0) values.push(`Teho ${Number(stop.teho)}`);
+      if (Number(stop?.rollCages) > 0) values.push(`Rullakko ${Number(stop.rollCages)}`);
+      if (Number(stop?.packageCount) > 0) values.push(`Kollit ${Number(stop.packageCount)}`);
+      return values;
+    }
+
+    // Lastausnäkymän sijainti lasketaan aina pysähdyksistä, myös kuorma- ja
+    // valmistumismerkkien kohdalla, jotta ylä- ja alareunan luvut täsmäävät.
+    function driverLoadingPositionOf(items, index) {
+      const total = items.filter(item => item.kind === "stop").length;
+      const item = items[index];
+      if (!item || total === 0) return { current: 0, total };
+      if (item.kind === "stop") {
+        return { current: items.slice(0, index + 1).filter(entry => entry.kind === "stop").length, total };
+      }
+      if (item.kind === "complete") return { current: total, total };
+      return { current: items.slice(0, index).filter(entry => entry.kind === "stop").length, total };
+    }
+
     function driverLoadingNoteKey(stop) {
       const fileKeys = (stop?.files || []).map(entry => {
         if (entry.originalKey) return entry.originalKey;
@@ -5230,7 +5254,8 @@
       const item = items[driverLoadingIndex];
       setDriverPhase("loading", { save:false, scroll:false });
       driverLoadingProgress.style.width = `${((driverLoadingIndex + 1) / items.length) * 100}%`;
-      driverLoadingPosition.textContent = `${driverLoadingIndex + 1} / ${items.length}`;
+      const loadingPosition = driverLoadingPositionOf(items, driverLoadingIndex);
+      driverLoadingPosition.textContent = `${loadingPosition.current} / ${loadingPosition.total}`;
       btnDriverLoadingPrev.disabled = driverLoadingIndex === 0;
       btnDriverLoadingNext.disabled = driverLoadingIndex === items.length - 1;
       btnDriverLoadingPrev.textContent = "← Edellinen";
@@ -5279,12 +5304,10 @@
       const stop = item.stop;
       const routeIndex = (driverRouteState.ordered || []).indexOf(stop);
       const loadNumber = driverLoadNumberAt(stop);
-      const pallets = (Number(stop.eur) || 0) + (Number(stop.teho) || 0) + (Number(stop.rollCages) || 0);
       const tracking = String(stop.trackingNumber || "").trim();
-      const packageCount = Math.max(0, Number(stop.packageCount) || 0);
       const measuresHtml = driverLoadingMeasuresHtml(stop);
       const badges = [
-        `<span class="loading-badge">Lastausjärjestys ${driverLoadingStops().indexOf(stop) + 1} / ${driverLoadingStops().length}</span>`,
+        `<span class="loading-badge">Lastausjärjestys ${loadingPosition.current} / ${loadingPosition.total}</span>`,
         loadNumber ? `<span class="loading-badge">Kuorma ${loadNumber}</span>` : `<span class="loading-badge">Ei kartalla</span>`,
         routeIndex >= 0 ? `<span class="loading-badge">Ajojärjestys ${routeIndex + 1}</span>` : "",
         stop.recipient ? `<span class="loading-badge">${escapeHtml(stop.recipient)}</span>` : ""
@@ -5303,19 +5326,10 @@
       const previewCount = (stop.files || []).length;
       btnDriverLoadingPreview.disabled = previewCount === 0;
       btnDriverLoadingPreview.textContent = previewCount > 1 ? `🔍 Esikatselu – ${previewCount} PDF:tä` : "🔍 Esikatselu – koko PDF";
-      if (pallets > 0) {
-        driverLoadingCargoLabel.textContent = "Lavat";
-        driverLoadingCargo.className = "loading-cargo-values";
-        const cargo = [];
-        if (Number(stop.eur) > 0) cargo.push(`EUR ${Number(stop.eur)}`);
-        if (Number(stop.teho) > 0) cargo.push(`Teho ${Number(stop.teho)}`);
-        if (Number(stop.rollCages) > 0) cargo.push(`Rullakko ${Number(stop.rollCages)}`);
-        driverLoadingCargo.innerHTML = `${escapeHtml(cargo.join(" · "))}${measuresHtml}`;
-      } else {
-        driverLoadingCargoLabel.textContent = "Kollit";
-        driverLoadingCargo.className = packageCount > 0 || measuresHtml ? "loading-cargo-values" : "";
-        driverLoadingCargo.innerHTML = `${escapeHtml(packageCount > 0 ? `${packageCount} kpl` : "Ei löytynyt lähetteestä")}${measuresHtml}`;
-      }
+      const cargoValues = driverLoadingCargoValues(stop);
+      driverLoadingCargoLabel.textContent = "Tavaramäärät";
+      driverLoadingCargo.className = cargoValues.length || measuresHtml ? "loading-cargo-values" : "";
+      driverLoadingCargo.innerHTML = `${escapeHtml(cargoValues.length ? cargoValues.join(" · ") : "Ei löytynyt lähetteestä")}${measuresHtml}`;
       driverLoadingNote.value = savedDriverLoadingNote(stop);
       driverLoadingNoteStatus.textContent = driverLoadingNote.value.trim()
         ? "Tallennettu. Merkintä lisätään ladattavaan PDF:ään."
