@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.16</title>
+  <title>Lähetejako v2.17</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -868,7 +868,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.16</div>
+      <div style="font-weight:600; color:var(--text);">v2.17</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1424,7 +1424,7 @@
         <div>
           <label for="pamarkFolder">Ajolistat-kansion linkki (valinnainen)</label>
           <input type="text" id="pamarkFolder" enterkeyhint="done" placeholder="Liitä jaetun kansion linkki Driveista" autocomplete="off" />
-          <div class="modal-file-meta" style="margin-top:0.35rem;">Tyhjänä ajolista etsitään tiedostonimellä koko Drivesta. Jos samannimisiä on useita tai uusi jakso pitää luoda, anna kansion linkki. Linkki muistetaan tällä laitteella.</div>
+          <div class="modal-file-meta" style="margin-top:0.35rem;">Tyhjänä ajolista etsitään tiedostonimellä koko Drivesta. Jos samannimisiä on useita tai uusi jakso pitää luoda, anna kansion linkki. Uusi jakso luodaan edellisestä jaksosta tai, jos sitä ei ole, tyhjästä pohjasta nimellä "Pamark ajolista.xlsx" samasta kansiosta. Linkki muistetaan tällä laitteella.</div>
         </div>
         <div>
           <label for="pamarkEntrySummary">Syötetyt arvot (kopioitavissa)</label>
@@ -1467,7 +1467,7 @@
         <div>
           <label for="pamarkFolderSetting">Pamark-ajolistojen Drive-kansio (valinnainen)</label>
           <input type="text" id="pamarkFolderSetting" placeholder="Liitä jaetun Ajolistat-kansion linkki" autocomplete="off" />
-          <div class="modal-file-meta" style="margin-top:0.35rem;">Päivän päätöksen Pamark-rivi kirjoitetaan tämän kansion ajolistaan. Tyhjänä tiedosto etsitään nimellä koko Drivesta.</div>
+          <div class="modal-file-meta" style="margin-top:0.35rem;">Päivän päätöksen Pamark-rivi kirjoitetaan tämän kansion ajolistaan. Tyhjänä tiedosto etsitään nimellä koko Drivesta. Uusi jakso luodaan edellisestä jaksosta tai, jos sitä ei ole, tyhjästä pohjasta nimellä "Pamark ajolista.xlsx" samasta kansiosta; pohjaa itseään ei muokata.</div>
         </div>
         <label style="display:flex;align-items:flex-start;gap:.65rem;padding:.7rem;border:1px solid var(--border);border-radius:8px;cursor:pointer;">
           <input type="checkbox" id="driverNavigateOtherDevice" style="width:auto;margin-top:.2rem;">
@@ -1693,7 +1693,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.16 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.17 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -9060,7 +9060,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.16");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.17");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
@@ -9094,6 +9094,32 @@
     // Uutta CDN-kirjastoa ei tarvita.
     const PAMARK_MONTHS = ["tammikuu","helmikuu","maaliskuu","huhtikuu","toukokuu","kesäkuu","heinäkuu","elokuu","syyskuu","lokakuu","marraskuu","joulukuu"];
     const PAMARK_XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    // Tyhjän pohjan nimi on sama kuin Tunnit-sovelluksen listapohjalla
+    // (lib/templates.ts: bundledNames.pamark). Tunnitissa pohja on
+    // upotettu sovellukseen; Keikkajaossa sama niminen .xlsx-tiedosto
+    // Ajolistat-kansiossa (tai koko Drivessa) on varavaihtoehto, jos
+    // edellisen jakson tiedostoa ei löydy. Pohjaa ei koskaan muokata.
+    const PAMARK_TEMPLATE_NAME = "Pamark ajolista.xlsx";
+
+    // Jakson lähteen valinta järjestyksessä: olemassa oleva jakso,
+    // edellinen jakso tyhjennettynä, tyhjä pohja, tai puuttuu kokonaan.
+    function pamarkPeriodSourcePlan(hasCurrent, hasPrevious, hasTemplate) {
+      if (hasCurrent) return "current";
+      if (hasPrevious) return "previous";
+      if (hasTemplate) return "template";
+      return "missing";
+    }
+
+    function pamarkMissingPeriodErrorText(filename, previousName, folderId) {
+      const where = folderId ? "annetusta Ajolistat-kansiosta" : "koko Drivesta";
+      return `Ajolistaa ${filename} ei löytynyt ${where}, eikä uutta jaksoa voitu luoda: edellistä jaksoa (${previousName}) ei löytynyt pohjaksi eikä tyhjää pohjaa (${PAMARK_TEMPLATE_NAME}) löytynyt. Mitään ei kirjoitettu. Tarkista, että tyhjä pohja ${PAMARK_TEMPLATE_NAME} on Ajolistat-kansiossa .xlsx-muodossa, tai anna kansion linkki lomakkeessa tai asetuksissa.`;
+    }
+
+    function pamarkCreatedFromText(createdFrom) {
+      if (createdFrom === "previous") return "uusi jakso luotu edellisen jakson pohjalta";
+      if (createdFrom === "template") return "uusi jakso luotu tyhjästä pohjasta";
+      return "";
+    }
     const pamarkTemplate = {
       sheet: "Taulukko1",
       vehicleCell: "E",
@@ -9694,16 +9720,16 @@
       return Array.isArray(data.files) ? data.files : [];
     }
 
-    async function pamarkFindWorkbook(filename, folderId) {
+    async function pamarkFindWorkbook(filename, folderId, label = "ajolista") {
       const files = await pamarkDriveSearch(filename, folderId);
       const xlsx = files.filter(file => file.mimeType === PAMARK_XLSX_MIME);
-      if (files.length && !xlsx.length) throw new Error("Ajolista on Googlen omassa taulukkomuodossa. Kirjaus tarvitsee alkuperäisen .xlsx-ajolistan; mitään ei korvattu.");
-      if (xlsx.length > 1) throw new Error(`Drivesta löytyi ${xlsx.length} samannimistä ajolistaa (${filename}). Anna jaetun Ajolistat-kansion linkki lomakkeessa tai asetuksissa, niin oikea tiedosto löytyy.`);
+      if (files.length && !xlsx.length) throw new Error(`${label === "pohja" ? "Tyhjä pohja" : "Ajolista"} (${filename}) on Googlen omassa taulukkomuodossa. Kirjaus tarvitsee alkuperäisen .xlsx-tiedoston; mitään ei korvattu eikä kirjoitettu.`);
+      if (xlsx.length > 1) throw new Error(`Drivesta löytyi ${xlsx.length} samannimistä ${label === "pohja" ? "tyhjää pohjaa" : "ajolistaa"} (${filename}). Anna jaetun Ajolistat-kansion linkki lomakkeessa tai asetuksissa, niin oikea tiedosto löytyy. Mitään ei kirjoitettu.`);
       return xlsx[0] || null;
     }
 
-    async function pamarkDownloadWorkbook(file) {
-      if (file.capabilities?.canEdit === false) throw new Error("Sinulla ei ole ajolistan muokkausoikeutta.");
+    async function pamarkDownloadWorkbook(file, requireEdit = true) {
+      if (requireEdit && file.capabilities?.canEdit === false) throw new Error("Sinulla ei ole ajolistan muokkausoikeutta.");
       const response = await googleDriveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(file.id)}?alt=media&supportsAllDrives=true`);
       if (!response.ok) throw new Error(`Ajolistan lataus Drivesta epäonnistui (${response.status}).`);
       return new Uint8Array(await response.arrayBuffer());
@@ -9750,8 +9776,10 @@
 
     // Koko kirjaus: oikea jakson tiedosto, vain oman rivin yhdistäminen,
     // ristiriitasuojaus, ehdollinen kirjoitus, takaisinluku ja varmistus.
-    // Uusi jakso luodaan edellisen jakson työkirjasta tyhjennettynä eikä
-    // olemassa olevaa tiedostoa koskaan korvata luonnilla.
+    // Uusi jakso luodaan edellisen jakson työkirjasta tyhjennettynä tai,
+    // jos edellistä ei löydy, tyhjästä pohjasta (PAMARK_TEMPLATE_NAME)
+    // tyhjennettynä. Olemassa olevaa jaksotiedostoa ei koskaan korvata
+    // luonnilla eikä pohjatiedostoa itseään muokata.
     async function pamarkWriteEntry(entry, options = {}) {
       if (!googleDriveTokenIsValid()) await connectGoogleDrive();
       const filename = pamarkWorkbookName(entry.date);
@@ -9762,15 +9790,28 @@
           let file = await pamarkFindWorkbook(filename, folderId);
           let sourceBytes;
           let createInFolder = "";
+          let createdFrom = "";
           if (file) {
             sourceBytes = await pamarkDownloadWorkbook(file);
           } else {
             const previousName = pamarkWorkbookName(pamarkPreviousPeriodDate(entry.date));
             const previous = await pamarkFindWorkbook(previousName, folderId);
-            if (!previous) throw new Error(`Ajolistaa ${filename} ei löytynyt Drivesta eikä edellistä jaksoa (${previousName}) pohjaksi. Luo tiedosto ensin Driveen tai Tunnit-sovelluksella.`);
-            createInFolder = folderId || previous.parents?.[0] || "";
-            if (!createInFolder) throw new Error("Uuden ajolistan kansiota ei tunnistettu. Anna jaetun Ajolistat-kansion linkki lomakkeessa.");
-            sourceBytes = await pamarkClearWorkbookBytes(await pamarkDownloadWorkbook(previous));
+            const template = previous ? null : await pamarkFindWorkbook(PAMARK_TEMPLATE_NAME, folderId, "pohja");
+            const plan = pamarkPeriodSourcePlan(false, !!previous, !!template);
+            if (plan === "missing") throw new Error(pamarkMissingPeriodErrorText(filename, previousName, folderId));
+            const base = plan === "previous" ? previous : template;
+            createdFrom = plan;
+            createInFolder = folderId || base.parents?.[0] || "";
+            if (!createInFolder) throw new Error("Uuden ajolistan kansiota ei tunnistettu. Anna jaetun Ajolistat-kansion linkki lomakkeessa tai asetuksissa. Mitään ei kirjoitettu.");
+            try {
+              sourceBytes = await pamarkClearWorkbookBytes(await pamarkDownloadWorkbook(base, false));
+              // Rakenne tarkistetaan samalla tavalla kuin edellisestä
+              // luotaessa; viallinen pohja pysäyttää ennen luontia.
+              pamarkValidateWorkbookSnapshot((await PamarkXlsxDocument.open(sourceBytes)).snapshot(), entry.date);
+            } catch (error) {
+              if (plan === "template") throw new Error(`Tyhjä pohja (${PAMARK_TEMPLATE_NAME}) on viallinen tai sen rakenne ei vastaa Pamarkin ajolistaa: ${error.message || error} Mitään ei kirjoitettu eikä pohjaa muutettu.`);
+              throw error;
+            }
           }
           const beforeSnapshot = (await PamarkXlsxDocument.open(sourceBytes)).snapshot();
           const merged = await pamarkMergeWorkbookBytes(sourceBytes, entry, { overwrite: !!options.overwrite });
@@ -9792,7 +9833,7 @@
           if (pamarkFingerprint(verifiedSnapshot, entry.vehicle, entry.date) !== merged.fingerprint) {
             throw new Error("Driveen tallennettu rivi ei vastaa syötettyjä tietoja. Tarkista ajolista Drivessa.");
           }
-          return { filename, created: !file };
+          return { filename, created: !file, createdFrom };
         } catch (error) {
           if (error?.name !== "PamarkDriveConflict" || attempt >= 2) throw error;
           if (error.etag && error.etag === refusedEtag) throw new Error("Google hylkäsi saman version ehdon kahdesti peräkkäin. Ajolistaa ei muutettu.");
@@ -9940,7 +9981,8 @@
         pamarkConflictPending = false;
         pamarkRememberEntry(entry);
         try { localStorage.setItem("lahetejako_pamark_folder", entry.folder || ""); } catch (_) { /* Kansion muistaminen on valinnaista. */ }
-        status.textContent = `✅ Pamark-rivi tallennettu ja varmistettu Drivessa (${result.filename}${result.created ? ", uusi jakso luotu" : ""}).`;
+        const createdText = pamarkCreatedFromText(result.createdFrom);
+        status.textContent = `✅ Pamark-rivi tallennettu ja varmistettu Drivessa (${result.filename}${createdText ? `, ${createdText}` : ""}).`;
         status.style.color = "";
         saveButton.textContent = "Tallennettu ✓";
         showDriverSaveNotice("Pamark-rivi tallennettu Driveen.", "success");
