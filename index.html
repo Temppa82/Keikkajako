@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.14</title>
+  <title>Lähetejako v2.15</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -868,7 +868,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.14</div>
+      <div style="font-weight:600; color:var(--text);">v2.15</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1368,6 +1368,76 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="pamarkEntryModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pamarkEntryTitle" style="max-width:min(560px,96vw);">
+      <h3 id="pamarkEntryTitle">📋 Pamark-ajolistan rivi</h3>
+      <div id="pamarkEntryStatus" class="modal-file-meta" role="status" aria-live="polite" style="white-space:pre-line;margin-bottom:.8rem;"></div>
+      <div class="modal-fields">
+        <div>
+          <label for="pamarkDate">Päivämäärä</label>
+          <input type="date" id="pamarkDate" />
+        </div>
+        <div>
+          <label for="pamarkVehicle">Ajoneuvo (rekisterinumero)</label>
+          <input type="text" id="pamarkVehicle" placeholder="esim. ABC-123" autocomplete="off" />
+          <div class="modal-file-meta" style="margin-top:0.35rem;">Rivi kirjoitetaan ajolistan tähän autoon kuuluvaan osioon. Oletus tulee asetusten rekisterinumerosta.</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;">
+          <div>
+            <label for="pamarkStart">Aloitusaika</label>
+            <input type="time" id="pamarkStart" step="1800" />
+          </div>
+          <div>
+            <label for="pamarkEnd">Lopetusaika</label>
+            <input type="time" id="pamarkEnd" step="1800" />
+          </div>
+        </div>
+        <label style="display:flex;align-items:flex-start;gap:.65rem;cursor:pointer;">
+          <input type="checkbox" id="pamarkOvernight" style="width:auto;margin-top:.2rem;">
+          <span>Lopetus seuraavana päivänä</span>
+        </label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;">
+          <div>
+            <label for="pamarkStartKm">Aloituskilometrit</label>
+            <input type="number" id="pamarkStartKm" min="0" step="1" inputmode="numeric" />
+          </div>
+          <div>
+            <label for="pamarkEndKm">Lopetuskilometrit</label>
+            <input type="number" id="pamarkEndKm" min="0" step="1" inputmode="numeric" />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;">
+          <div>
+            <label for="pamarkLoadingHours">Lastausaika (tuntia)</label>
+            <input type="number" id="pamarkLoadingHours" min="0" step="0.5" inputmode="decimal" placeholder="esim. 1,5" />
+          </div>
+          <div>
+            <label for="pamarkStops">Paikkoja</label>
+            <input type="number" id="pamarkStops" min="0" step="1" inputmode="numeric" />
+          </div>
+        </div>
+        <div>
+          <label for="pamarkRoute">Reitti</label>
+          <input type="text" id="pamarkRoute" placeholder="Vantaa - Espoo - Vantaa" autocomplete="off" />
+          <div class="modal-file-meta" style="margin-top:0.35rem;">Kaupungit ajojärjestyksessä. Paikat ja reitti on laskettu päivän keikoista, tarkista ja korjaa tarvittaessa.</div>
+        </div>
+        <div>
+          <label for="pamarkFolder">Ajolistat-kansion linkki (valinnainen)</label>
+          <input type="text" id="pamarkFolder" placeholder="Liitä jaetun kansion linkki Driveista" autocomplete="off" />
+          <div class="modal-file-meta" style="margin-top:0.35rem;">Tyhjänä ajolista etsitään tiedostonimellä koko Drivesta. Jos samannimisiä on useita tai uusi jakso pitää luoda, anna kansion linkki. Linkki muistetaan tällä laitteella.</div>
+        </div>
+        <div>
+          <label for="pamarkEntrySummary">Syötetyt arvot (kopioitavissa)</label>
+          <textarea id="pamarkEntrySummary" readonly rows="6" style="width:100%;box-sizing:border-box;"></textarea>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="pamarkEntrySkip" type="button">Ohita</button>
+        <button class="btn btn-primary" id="pamarkEntrySave" type="button">Tallenna Pamark-rivi</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="driverSettingsModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="driverSettingsTitle" style="max-width:min(560px,96vw);">
       <h3 id="driverSettingsTitle">⚙️ Kuljettajan asetukset</h3>
@@ -1393,6 +1463,11 @@
         <div>
           <label for="driverVehiclePlate">Auton rekisterinumero</label>
           <input type="text" id="driverVehiclePlate" placeholder="esim. ABC-123" autocomplete="off" />
+        </div>
+        <div>
+          <label for="pamarkFolderSetting">Pamark-ajolistojen Drive-kansio (valinnainen)</label>
+          <input type="text" id="pamarkFolderSetting" placeholder="Liitä jaetun Ajolistat-kansion linkki" autocomplete="off" />
+          <div class="modal-file-meta" style="margin-top:0.35rem;">Päivän päätöksen Pamark-rivi kirjoitetaan tämän kansion ajolistaan. Tyhjänä tiedosto etsitään nimellä koko Drivesta.</div>
         </div>
         <label style="display:flex;align-items:flex-start;gap:.65rem;padding:.7rem;border:1px solid var(--border);border-radius:8px;cursor:pointer;">
           <input type="checkbox" id="driverNavigateOtherDevice" style="width:auto;margin-top:.2rem;">
@@ -1618,7 +1693,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.14 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.15 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -8108,6 +8183,7 @@
       driverNavigationApp.value = driverNavigationChoice;
       driverFirstName.value = driverName;
       driverVehiclePlate.value = driverPlate;
+      document.getElementById("pamarkFolderSetting").value = localStorage.getItem("lahetejako_pamark_folder") || "";
       driverMaxCapacity.value = driverCapacity > 0 ? String(driverCapacity) : "";
       driverEurUnloadMaxWeightInput.value = driverEurUnloadMaxWeight > 0 ? String(driverEurUnloadMaxWeight) : "";
       driverEurUnloadMaxVolumeInput.value = driverEurUnloadMaxVolume > 0 ? String(driverEurUnloadMaxVolume) : "";
@@ -8201,6 +8277,7 @@
         localStorage.setItem("lahetejako_driver_navigation_app", driverNavigationChoice);
         localStorage.setItem("lahetejako_driver_first_name", driverName);
         localStorage.setItem("lahetejako_driver_vehicle_plate", driverPlate);
+        localStorage.setItem("lahetejako_pamark_folder", document.getElementById("pamarkFolderSetting").value.trim());
         localStorage.setItem("lahetejako_driver_max_capacity", driverCapacity > 0 ? String(driverCapacity) : "");
         localStorage.setItem("lahetejako_driver_eur_unload_max_weight", driverEurUnloadMaxWeight > 0 ? String(driverEurUnloadMaxWeight) : "");
         localStorage.setItem("lahetejako_driver_eur_unload_max_volume", driverEurUnloadMaxVolume > 0 ? String(driverEurUnloadMaxVolume) : "");
@@ -8229,6 +8306,11 @@
     });
     driverSettingsModal.addEventListener("click", event => {
       if (event.target === driverSettingsModal) driverSettingsModal.classList.remove("open");
+    });
+    document.getElementById("pamarkEntrySave").addEventListener("click", submitPamarkEntry);
+    document.getElementById("pamarkEntrySkip").addEventListener("click", closePamarkEntryModal);
+    document.getElementById("pamarkEntryModal").addEventListener("click", event => {
+      if (event.target === event.currentTarget) closePamarkEntryModal();
     });
     driverFileList.addEventListener("click", async event => {
       const infoButton = event.target.closest("[data-driver-info-index]");
@@ -8583,8 +8665,10 @@
           btnFinishDriverLoad.textContent = "✅ Päivän päätös";
           return;
         }
+        const pamarkDraft = pamarkDraftFromWorkspace(driverArchiveDate || driverServiceDate);
         await finishDriverDayAndOpenNewDay();
         btnFinishDriverLoad.disabled = false;
+        openPamarkEntryModal(pamarkDraft);
         return;
       }
       driverLoadingIndex = returnIndex;
@@ -8918,7 +9002,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.14");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.15");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
@@ -8939,6 +9023,889 @@
         console.warn("Automaattisiivouksen geokoodausosa epäonnistui:", error);
       }
       return result;
+    }
+
+    // ========== Pamark-ajolista Päivän päätöksessä (v2.15) ==========
+    // Logiikka on portattu Tunnit-sovelluksesta (lib/pamark-sync.ts,
+    // pamark-target.ts, pamark-template.ts, workbook-export.ts,
+    // shared-verify.ts, xlsx-document.ts): jaettu työkirja, auton oma
+    // osio rekisterinumerolla, vain oman päivän rivi yhdistetään,
+    // ristiriita sormenjäljellä ja yhdistämisen varmistus solu solulta.
+    // XLSX muokataan paikallaan JSZipillä (jo käytössä) ja selaimen
+    // DOMParserilla, joten muotoilut, kaavat ja muiden rivit säilyvät.
+    // Uutta CDN-kirjastoa ei tarvita.
+    const PAMARK_MONTHS = ["tammikuu","helmikuu","maaliskuu","huhtikuu","toukokuu","kesäkuu","heinäkuu","elokuu","syyskuu","lokakuu","marraskuu","joulukuu"];
+    const PAMARK_XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    const pamarkTemplate = {
+      sheet: "Taulukko1",
+      vehicleCell: "E",
+      vehicleLabel: /^AUTO\s*:\s*(.+)$/i,
+      driverCell: "A",
+      driverLabel: "KULJETTAJA:",
+      firstDayOffset: 3,
+      rowStride: 2,
+      daysPerSection: 12,
+      totalsOffset: 27,
+      totalsLabel: /^Yhteens[aä]/i,
+      columns: { date: "A", start: "B", end: "C", startKm: "D", endKm: "E", loadingHours: "H", stops: "K" },
+      requiredFormulaColumns: ["F", "I"],
+      routeColumn: "A",
+      routeOffset: 1
+    };
+    const pamarkEntryColumns = Object.values(pamarkTemplate.columns);
+
+    function pamarkValidDate(value) {
+      return /^\d{4}-\d{2}-\d{2}$/.test(String(value || "")) && !isNaN(Date.parse(value)) && new Date(value + "T12:00:00Z").toISOString().slice(0, 10) === value;
+    }
+
+    function pamarkParseNumber(value) {
+      const text = String(value ?? "").trim();
+      return text !== "" && /^\d+(?:[.,]\d+)?$/.test(text) ? Number(text.replace(",", ".")) : NaN;
+    }
+
+    function pamarkNormalizeVehicle(value) {
+      return String(value || "").trim().toUpperCase().replace(/\s+/g, "").replace(/[–—]/g, "-");
+    }
+
+    // Tiedoston nimi kertoo jakson: päivät 1–15 ovat "1-2" ja
+    // päivät 16–kuukauden loppu "2-2" (sama kuin Tunnitissa).
+    function pamarkWorkbookName(date) {
+      if (!pamarkValidDate(date)) throw new Error("Virheellinen päivämäärä.");
+      const [year, month, day] = date.split("-").map(Number);
+      return `Pamark ajolista ${PAMARK_MONTHS[month - 1]} ${day <= 15 ? 1 : 2}-2 ${year}.xlsx`;
+    }
+
+    // Edellisen jakson edustava päivä uuden jakson pohjaksi.
+    function pamarkPreviousPeriodDate(date) {
+      const [year, month, day] = String(date).split("-").map(Number);
+      if (day > 15) return `${year}-${String(month).padStart(2, "0")}-01`;
+      const prevMonth = month === 1 ? 12 : month - 1;
+      const prevYear = month === 1 ? year - 1 : year;
+      return `${prevYear}-${String(prevMonth).padStart(2, "0")}-16`;
+    }
+
+    // Paikkamäärä Teemun säännöllä: paikka määräytyy asiakkaan nimen
+    // mukaan (sama asiakas useassa lähetteessä = yksi paikka, eri
+    // asiakkaat samassa osoitteessa = eri paikkoja). Noudot ja myynnin
+    // palautukset ovat keikkoja listalla, joten ne lasketaan mukaan.
+    // Aamun lastaus varastolla ei ole keikka, eikä varastoa lasketa,
+    // vaikka se esiintyisi vastaanottajana. Kaikki päivän keikat
+    // lasketaan toteutuneiksi; kuittaamattomista varoitetaan erikseen
+    // Päivän päätöksen vahvistuksessa ja kenttä on muokattava.
+    function pamarkStopCount(stops) {
+      const names = new Set();
+      for (const stop of stops || []) {
+        const name = String(stop?.recipient || "").trim().toLocaleLowerCase("fi").replace(/\s+/g, " ");
+        if (!name || name === "pamark" || name === "varasto" || name === "ei tunnistettu") continue;
+        names.add(name);
+      }
+      return names.size;
+    }
+
+    // Reitti kaupungeista ajojärjestyksessä: peräkkäiset duplikaatit
+    // tiivistetään ja reitti alkaa ja päättyy varaston kaupunkiin
+    // Vantaalle, kuten Teemun aiemmissa riveissä ("Vantaa - Espoo -
+    // Vantaa").
+    function pamarkRouteText(cities) {
+      const route = [];
+      for (const city of ["Vantaa", ...(cities || []), "Vantaa"]) {
+        const name = String(city || "").trim();
+        if (name && route[route.length - 1] !== name) route.push(name);
+      }
+      return route.join(" - ");
+    }
+
+    function pamarkCityForStop(stop) {
+      const city = String(stop?.city || "").trim();
+      if (city) return city;
+      const area = String(stop?.area || "").trim();
+      if (area && typeof AREA_TREE !== "undefined") {
+        const group = AREA_TREE.find(item => item.districts.includes(area));
+        if (group) return area === "Kauniainen" ? "Kauniainen" : group.city.replace(/\s*\/.*$/, "");
+      }
+      const postal = String(stop?.postalCode || "").match(/\b(\d{5})\b/)?.[1] || "";
+      if (/^00/.test(postal)) return "Helsinki";
+      if (/^02[0-9]/.test(postal)) return "Espoo";
+      if (/^01[0-7]/.test(postal)) return "Vantaa";
+      if (/^042/.test(postal)) return "Kerava";
+      if (/^044/.test(postal)) return "Järvenpää";
+      if (/^04[35]/.test(postal)) return "Tuusula";
+      if (/^04[6-9]/.test(postal)) return "Mäntsälä";
+      if (/^041/.test(postal)) return "Sipoo";
+      if (/^06[1-5]/.test(postal)) return "Porvoo";
+      return "";
+    }
+
+    // Samat validoinnit kuin Tunnit-sovelluksen Pamark-lomakkeessa:
+    // ajat puolen tunnin tarkkuudella, lastausaika puolen tunnin
+    // tarkkuudella eikä työpäivää pidempi, kilometrit kokonaislukuja
+    // ja loppulukema vähintään alkulukema.
+    function pamarkValidateEntry(entry) {
+      const errors = {};
+      const value = field => String(entry?.[field] ?? "").trim();
+      if (!/^[A-ZÅÄÖ0-9]{1,6}-[A-ZÅÄÖ0-9]{1,6}$/.test(pamarkNormalizeVehicle(value("vehicle")))) errors.vehicle = "Anna rekisterinumero, esimerkiksi ABC-123.";
+      if (!pamarkValidDate(value("date"))) errors.date = "Valitse kelvollinen päivämäärä.";
+      for (const field of ["start", "end"]) {
+        if (/^([01]\d|2[0-3]):(00|30)$/.test(value(field))) continue;
+        errors[field] = /^([01]\d|2[0-3]):[0-5]\d$/.test(value(field))
+          ? "Anna aika puolen tunnin tarkkuudella, esim. 06:00 tai 06:30."
+          : "Anna kellonaika puolen tunnin tarkkuudella.";
+      }
+      for (const field of ["startKm", "endKm", "stops"]) {
+        const number = pamarkParseNumber(value(field));
+        if (!Number.isSafeInteger(number) || number < 0) errors[field] = "Anna nolla tai positiivinen kokonaisluku.";
+      }
+      const loading = pamarkParseNumber(value("loadingHours"));
+      if (!Number.isFinite(loading) || loading < 0 || !Number.isInteger(loading / 0.5)) errors.loadingHours = "Anna lastausaika tunteina puolen tunnin tarkkuudella, esim. 1 tai 1,5.";
+      if (!value("route")) errors.route = "Täytä reitti.";
+      if (value("route").length > 1000) errors.route = "Reitti saa olla enintään 1000 merkkiä.";
+      if (!errors.startKm && !errors.endKm && pamarkParseNumber(value("endKm")) < pamarkParseNumber(value("startKm"))) errors.endKm = "Loppulukema ei voi alittaa alkulukemaa.";
+      if (!errors.start && !errors.end) {
+        const minutes = text => Number(text.slice(0, 2)) * 60 + Number(text.slice(3));
+        const total = minutes(value("end")) - minutes(value("start")) + (entry?.overnight ? 1440 : 0);
+        if (total <= 0 || total > 1440) errors.end = "Tarkista ajat ja seuraavan päivän valinta.";
+        else if (!errors.loadingHours && loading * 60 > total) errors.loadingHours = "Lastausaika ei voi ylittää työpäivän kestoa.";
+      }
+      return errors;
+    }
+
+    function pamarkDayRows(headerRow) {
+      return Array.from({ length: pamarkTemplate.daysPerSection }, (_, index) => headerRow + pamarkTemplate.firstDayOffset + index * pamarkTemplate.rowStride);
+    }
+
+    function pamarkSheetDate(value) {
+      if (typeof value === "number" && Number.isFinite(value) && value >= 61 && value < 2958466) {
+        return new Date(Date.UTC(1899, 11, 30) + Math.floor(value) * 86400000).toISOString().slice(0, 10);
+      }
+      if (typeof value !== "string") return null;
+      const text = value.trim();
+      let date = text;
+      const fi = /^(\d{1,2})\.(\d{1,2})[.\-](\d{2}|\d{4})\.?$/.exec(text);
+      if (fi) date = `${fi[3].length === 2 ? "20" : ""}${fi[3]}-${fi[2].padStart(2, "0")}-${fi[1].padStart(2, "0")}`;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+      const parsed = new Date(date + "T12:00:00Z");
+      return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date ? date : null;
+    }
+
+    function pamarkVehicleSections(sheet) {
+      return Object.entries(sheet || {}).flatMap(([address, cell]) => {
+        const pos = new RegExp(`^${pamarkTemplate.vehicleCell}(\\d+)$`).exec(address);
+        const label = typeof cell?.value === "string" ? pamarkTemplate.vehicleLabel.exec(cell.value.trim()) : null;
+        return pos && label ? [{ row: Number(pos[1]), vehicle: pamarkNormalizeVehicle(label[1]), label: label[1].trim() }] : [];
+      }).sort((a, b) => a.row - b.row);
+    }
+
+    function pamarkDays(sheet) {
+      const headers = pamarkVehicleSections(sheet);
+      const days = [];
+      headers.forEach((header, index) => {
+        const next = headers[index + 1]?.row ?? Infinity;
+        for (const row of pamarkDayRows(header.row)) {
+          if (row >= next) break;
+          const date = pamarkSheetDate(sheet[`A${row}`]?.value);
+          if (date) days.push({ vehicle: header.vehicle, label: header.label, date, headerRow: header.row, row, routeRow: row + pamarkTemplate.routeOffset });
+        }
+      });
+      return days;
+    }
+
+    function pamarkFindTarget(sheet, vehicle, date, requireFree = true) {
+      if (!pamarkValidDate(date)) throw new Error("Virheellinen päivämäärä.");
+      const headers = pamarkVehicleSections(sheet);
+      const matches = headers.filter(header => header.vehicle === pamarkNormalizeVehicle(vehicle));
+      if (matches.length !== 1) throw new Error(matches.length ? "Autolle löytyi useita osioita. Tarkista pohja." : "Autoa ei löytynyt listapohjasta.");
+      const header = matches[0].row;
+      const next = headers.find(item => item.row > header)?.row ?? Infinity;
+      const totals = Object.entries(sheet).filter(([address, cell]) => {
+        const pos = new RegExp(`^${pamarkTemplate.vehicleCell}(\\d+)$`).exec(address);
+        return pos && Number(pos[1]) > header && Number(pos[1]) < next && typeof cell?.value === "string" && pamarkTemplate.totalsLabel.test(cell.value.trim());
+      }).map(([address]) => Number(address.slice(1))).sort((a, b) => a - b)[0];
+      if (!totals || totals !== header + pamarkTemplate.totalsOffset) throw new Error("Auton osion rakenne poikkeaa hyväksytystä pohjasta.");
+      const rows = pamarkDayRows(header);
+      const existing = rows.filter(row => pamarkSheetDate(sheet[`A${row}`]?.value) === date);
+      if (existing.length > 1) throw new Error("Samalle autolle ja päivälle löytyi useita rivejä.");
+      if (existing.length) return { headerRow: header, row: existing[0], routeRow: existing[0] + pamarkTemplate.routeOffset, existing: true };
+      if (!requireFree) return { headerRow: header, row: 0, routeRow: 0, existing: false };
+      const empty = cell => !!cell?.formula || cell?.value == null || String(cell.value).trim() === "";
+      if (rows.some(row => !sheet[`A${row}`] || !pamarkTemplate.requiredFormulaColumns.every(column => sheet[`${column}${row}`]?.formula) || !sheet[`${pamarkTemplate.routeColumn}${row + pamarkTemplate.routeOffset}`])) throw new Error("Auton osion päivärivit ovat puutteelliset. Tarkista listapohja.");
+      const routeFree = row => {
+        const cell = sheet[`${pamarkTemplate.routeColumn}${row + pamarkTemplate.routeOffset}`];
+        return empty(cell) || /^\s*Reitti\s*:\s*$/i.test(String(cell?.value));
+      };
+      const row = rows.find(item => pamarkEntryColumns.every(column => empty(sheet[`${column}${item}`])) && routeFree(item));
+      if (!row) throw new Error("Auton osiossa ei ole vapaata ajopäiväriviä.");
+      return { headerRow: header, row, routeRow: row + pamarkTemplate.routeOffset, existing: false };
+    }
+
+    function pamarkFingerprint(sheet, vehicle, date) {
+      if (!pamarkVehicleSections(sheet).some(header => header.vehicle === pamarkNormalizeVehicle(vehicle))) return "absent";
+      const target = pamarkFindTarget(sheet, vehicle, date, false);
+      if (!target.existing) return "absent";
+      return JSON.stringify([...pamarkEntryColumns.map(column => sheet[`${column}${target.row}`]), sheet[`A${target.routeRow}`]].map(cell => ({ value: cell?.value ?? null, formula: cell?.formula ?? null })));
+    }
+
+    function pamarkClockToSheetTime(clock, overnight = false) {
+      const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(clock || ""));
+      if (!match) throw new Error("Tarkista kellonaika.");
+      return (Number(match[1]) * 60 + Number(match[2]) + (overnight ? 1440 : 0)) / 1440;
+    }
+
+    function pamarkEntryCells(headerRow, row, entry) {
+      if (!pamarkDayRows(headerRow).includes(row)) throw new Error("Virheellinen ajolistan rivi.");
+      const startKm = pamarkParseNumber(entry.startKm);
+      const endKm = pamarkParseNumber(entry.endKm);
+      const stops = pamarkParseNumber(entry.stops);
+      const loadingHours = pamarkParseNumber(entry.loadingHours);
+      if (![startKm, endKm, stops].every(number => Number.isSafeInteger(number) && number >= 0) || endKm < startKm) throw new Error("Virheellinen kilometrilukema.");
+      if (!Number.isFinite(loadingHours) || loadingHours < 0 || loadingHours > 24) throw new Error("Tarkista lastausaika.");
+      const columns = pamarkTemplate.columns;
+      const from = pamarkClockToSheetTime(entry.start);
+      const to = pamarkClockToSheetTime(entry.end, entry.overnight);
+      if (to <= from || to - from > 1) throw new Error("Tarkista työpäivän kellonajat.");
+      const dateSerial = (Date.parse(entry.date + "T00:00:00Z") - Date.UTC(1899, 11, 30)) / 86400000;
+      return {
+        [`${columns.date}${row}`]: dateSerial,
+        [`${columns.start}${row}`]: from,
+        [`${columns.end}${row}`]: to,
+        [`${columns.startKm}${row}`]: startKm,
+        [`${columns.endKm}${row}`]: endKm,
+        [`${columns.loadingHours}${row}`]: loadingHours / 24,
+        [`${columns.stops}${row}`]: stops,
+        [`${pamarkTemplate.routeColumn}${row + pamarkTemplate.routeOffset}`]: `Reitti: ${String(entry.route || "").trim()}`
+      };
+    }
+
+    // Kellonajat voivat olla työkirjassa tekstinä ("16:30"); ne vastaavat
+    // tarkalleen samoja päivän murto-osia, joina sovellus tallentaa.
+    function pamarkSameCellValue(value, old) {
+      if (value === old) return true;
+      if (typeof value === "number" && typeof old === "number") return Math.abs(value - old) <= 1e-9;
+      const asTime = text => /^([01]\d|2[0-3]):[0-5]\d$/.test(text) ? (Number(text.slice(0, 2)) * 60 + Number(text.slice(3))) / 1440 : NaN;
+      if (typeof old === "string" && typeof value === "number") { const time = asTime(old); return Number.isFinite(time) && Math.abs(time - value) <= 1e-9; }
+      if (typeof value === "string" && typeof old === "number") { const time = asTime(value); return Number.isFinite(time) && Math.abs(time - old) <= 1e-9; }
+      return false;
+    }
+
+    class PamarkEntryConflict extends Error {
+      constructor(diffs = []) {
+        super("Tälle päivälle on jo erilainen kirjaus. Tarkista tiedosto ennen korvaamista.");
+        this.name = "PamarkEntryConflict";
+        this.diffs = diffs;
+      }
+    }
+
+    function pamarkValidateWorkbookSnapshot(sheet, date) {
+      const headers = pamarkVehicleSections(sheet);
+      if (!headers.length || headers.some(header => !pamarkTemplate.requiredFormulaColumns.every(column => sheet[`${column}${header.row + pamarkTemplate.firstDayOffset}`]?.formula))) {
+        throw new Error("Tiedosto ei vastaa Pamarkin ajolistan rakennetta. Jokaisella autolla on oma AUTO: -osio.");
+      }
+      for (const row of headers.flatMap(header => pamarkDayRows(header.row))) {
+        const raw = sheet[`A${row}`]?.value;
+        if (raw == null || raw === "") continue;
+        const found = pamarkSheetDate(raw);
+        if (!found) throw new Error(`Rivin ${row} päivämäärää ei tunnistettu.`);
+        if (found.slice(0, 7) !== date.slice(0, 7) || (Number(found.slice(8)) <= 15) !== (Number(date.slice(8)) <= 15)) {
+          throw new Error("Tiedostossa on toisen kuukauden tai jakson kirjauksia. Valitse oikea tiedosto.");
+        }
+      }
+    }
+
+    // Yhdistää oman päivän rivin snapshotiin ja palauttaa solumuutokset.
+    // Olemassa oleva erilainen rivi on ristiriita, ellei korvausta ole
+    // nimenomaisesti vahvistettu (overwrite) tai rivi ole täsmälleen
+    // sama kuin avaushetken pohja (baseFingerprint).
+    function pamarkMergeSnapshot(sheet, entry, options = {}) {
+      const errors = pamarkValidateEntry(entry);
+      if (Object.keys(errors).length) throw new Error("Täytä ja tarkista kaikki Pamark-rivin tiedot ennen tallennusta.");
+      pamarkValidateWorkbookSnapshot(sheet, entry.date);
+      const target = pamarkFindTarget(sheet, entry.vehicle, entry.date);
+      const patch = pamarkEntryCells(target.headerRow, target.row, entry);
+      if (target.existing && !options.overwrite) {
+        const differs = Object.entries(patch).some(([address, value]) => {
+          const old = sheet[address]?.value;
+          if (address === `A${target.row}`) return pamarkSheetDate(old) !== entry.date;
+          return !pamarkSameCellValue(value, old);
+        });
+        if (differs) {
+          const current = pamarkFingerprint(sheet, entry.vehicle, entry.date);
+          if (!options.baseFingerprint || current !== options.baseFingerprint) {
+            throw new PamarkEntryConflict(Object.entries(patch).map(([address, value]) => ({ col: address, old: sheet[address]?.value ?? null, new: value ?? null })));
+          }
+        }
+      }
+      return { patch, row: target.row, headerRow: target.headerRow, existing: target.existing };
+    }
+
+    // Varmistaa, että yhdistäminen muutti vain omaa päivää: kaavat ja
+    // muiden päivien käsinkirjatut arvot vertaillaan solu solulta.
+    function pamarkVerifyMerge(before, after, vehicle, date) {
+      const formulas = sheet => Object.fromEntries(Object.entries(sheet).filter(([, cell]) => cell?.formula).map(([address, cell]) => [address, cell.formula]));
+      const originalFormulas = formulas(before);
+      const mergedFormulas = formulas(after);
+      const broken = [...Object.keys(originalFormulas).filter(address => mergedFormulas[address] !== originalFormulas[address]), ...Object.keys(mergedFormulas).filter(address => !(address in originalFormulas))];
+      if (broken.length) throw new Error(`Lähetys pysäytettiin: laskentakaavoja muuttui (${broken.join(", ")}). Jaettu tiedosto jäi koskematta.`);
+      const own = `${pamarkNormalizeVehicle(vehicle)}|${date}`;
+      for (const day of pamarkDays(before)) {
+        if (`${pamarkNormalizeVehicle(day.label)}|${day.date}` === own) continue;
+        for (const [address, cell] of Object.entries(before)) {
+          const row = Number(address.slice(1));
+          if (cell?.formula || (row !== day.row && row !== day.routeRow)) continue;
+          if (after[address]?.value !== cell?.value) throw new Error(`Lähetys pysäytettiin: toisen ajon päivä ${day.label} ${day.date} muuttuisi solussa ${address}. Jaettu tiedosto jäi koskematta.`);
+        }
+      }
+      if (!pamarkDays(after).some(day => `${pamarkNormalizeVehicle(day.label)}|${day.date}` === own)) {
+        throw new Error("Lähetys pysäytettiin: oma päivä ei ole yhdistetyssä ajolistassa.");
+      }
+    }
+
+    // Uuden jakson pohja tehdään edellisen jakson työkirjasta tyhjentämällä
+    // kaikki päiväkirjaukset ja kuljettajien nimet; osiot, kaavat ja
+    // muotoilut säilyvät. Palauttaa tyhjennettävät solumuutokset.
+    function pamarkClearPatch(sheet) {
+      const patch = {};
+      for (const header of pamarkVehicleSections(sheet)) {
+        if (sheet[`${pamarkTemplate.driverCell}${header.row}`] && !sheet[`${pamarkTemplate.driverCell}${header.row}`].formula) {
+          patch[`${pamarkTemplate.driverCell}${header.row}`] = pamarkTemplate.driverLabel;
+        }
+        for (const row of pamarkDayRows(header.row)) {
+          for (const column of pamarkEntryColumns) {
+            const address = `${column}${row}`;
+            if (sheet[address] && !sheet[address].formula) patch[address] = null;
+          }
+          const routeAddress = `${pamarkTemplate.routeColumn}${row + pamarkTemplate.routeOffset}`;
+          if (sheet[routeAddress] && !sheet[routeAddress].formula) patch[routeAddress] = null;
+        }
+      }
+      return patch;
+    }
+
+    function pamarkXmlSafeText(value) {
+      let out = "";
+      for (const character of String(value)) {
+        const code = character.codePointAt(0);
+        if (code !== 0xfffd && (code === 0x9 || code === 0xa || code === 0xd || (code >= 0x20 && code <= 0xd7ff) || (code >= 0xe000 && code <= 0xfffd) || (code >= 0x10000 && code <= 0x10ffff))) out += character;
+      }
+      return out;
+    }
+
+    // XLSX-dokumentti, joka muuttaa vain olemassa olevien solujen arvoja.
+    // Portattu Tunnit-sovelluksen XlsxDocumentista; zip-käsittely on
+    // JSZipillä fflaten sijaan, joten avaus ja tallennus ovat async.
+    class PamarkXlsxDocument {
+      static async open(bytes) {
+        const document_ = new PamarkXlsxDocument();
+        await document_.load(bytes);
+        return document_;
+      }
+      async load(bytes) {
+        if (typeof JSZip === "undefined") throw new Error("ZIP-tuki ei ole latautunut. Pamark-riviä ei voitu kirjoittaa.");
+        if (bytes.byteLength > 10000000) throw new Error("Ajolistatiedosto on liian suuri.");
+        let zip;
+        try {
+          zip = await JSZip.loadAsync(bytes);
+        } catch (_) {
+          throw new Error("Tiedosto ei ole luettava xlsx-taulukko. Tiedostoa ei muutettu.");
+        }
+        this.files = {};
+        let total = 0;
+        for (const [path, entry] of Object.entries(zip.files)) {
+          if (entry.dir) continue;
+          const data = await entry.async("uint8array");
+          total += data.byteLength;
+          if (total > 50000000) throw new Error("Taulukko on liian suuri.");
+          this.files[path] = data;
+        }
+        if (!this.files["xl/workbook.xml"] || this.files["xl/vbaProject.bin"]) throw new Error("Valitse tavallinen .xlsx-taulukko.");
+        const NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        this.ns = NS;
+        this.workbook = this.parseXml(this.files["xl/workbook.xml"], "xl/workbook.xml");
+        const children = (node, tag) => Array.from(node.getElementsByTagNameNS(NS, tag));
+        this.children = children;
+        if (children(this.workbook, "workbookPr").some(element => element.getAttribute("date1904") === "1")) throw new Error("Taulukon päivämääräjärjestelmää ei tueta.");
+        const tab = children(this.workbook, "sheet").find(element => element.getAttribute("name") === pamarkTemplate.sheet);
+        if (!tab) throw new Error("Pohjasta puuttuu Taulukko1.");
+        const rels = this.parseXml(this.files["xl/_rels/workbook.xml.rels"], "xl/_rels/workbook.xml.rels");
+        const rel = Array.from(rels.getElementsByTagName("Relationship")).find(element => element.getAttribute("Id") === tab.getAttribute("r:id"));
+        this.path = this.resolvePart(rel?.getAttribute("Target") || "");
+        if (!/^xl\/worksheets?\/[^/]+\.xml$/.test(this.path) || !this.files[this.path]) throw new Error("Taulukon sijaintia ei tunnistettu.");
+        this.sheet = this.parseXml(this.files[this.path], this.path);
+        this.cells = new Map(children(this.sheet, "c").map(element => [element.getAttribute("r"), element]));
+        this.strings = this.files["xl/sharedStrings.xml"]
+          ? children(this.parseXml(this.files["xl/sharedStrings.xml"], "xl/sharedStrings.xml"), "si").map(element => children(element, "t").map(text => text.textContent || "").join(""))
+          : [];
+      }
+      parseXml(bytes, part) {
+        const text = new TextDecoder().decode(bytes || new Uint8Array());
+        if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new Error(`Tiedosto ei ole tavallinen .xlsx-taulukko (${part}).`);
+        const doc = new DOMParser().parseFromString(pamarkXmlSafeText(text), "application/xml");
+        if (doc.getElementsByTagName("parsererror").length) throw new Error(`Taulukon rakenne on vioittunut (${part}). Tiedostoa ei muutettu.`);
+        return doc;
+      }
+      resolvePart(target) {
+        const parts = [];
+        for (const segment of (target.startsWith("/") ? target.slice(1) : `xl/${target}`).split("/")) {
+          if (!segment || segment === ".") continue;
+          if (segment === "..") parts.pop(); else parts.push(segment);
+        }
+        return parts.join("/");
+      }
+      snapshot() {
+        const out = {};
+        for (const [address, element] of this.cells) {
+          const raw = this.children(element, "v")[0]?.textContent;
+          const type = element.getAttribute("t");
+          const value = type === "s" ? this.strings[Number(raw)]
+            : type === "inlineStr" ? this.children(element, "t").map(text => text.textContent || "").join("")
+            : raw == null ? null : type === "str" ? raw : Number(raw);
+          out[address] = { value, formula: this.children(element, "f")[0] ? this.children(element, "f")[0].textContent || "#shared:" + this.children(element, "f")[0].getAttribute("si") : undefined };
+        }
+        return out;
+      }
+      set(address, value) {
+        const cell = this.cells.get(address);
+        if (!cell) throw new Error(`Pohjasta puuttuu solu ${address}. Pohjaa ei muutettu.`);
+        if (this.children(cell, "f").length) throw new Error(`Solussa ${address} on laskentakaava. Sitä ei korvata.`);
+        for (const tag of ["v", "is"]) for (const element of this.children(cell, tag)) element.parentNode?.removeChild(element);
+        cell.removeAttribute("t");
+        if (value === null) return;
+        if (typeof value === "number") {
+          if (!Number.isFinite(value)) throw new Error("Virheellinen numero.");
+          const element = this.sheet.createElementNS(this.ns, "v");
+          element.textContent = String(value);
+          cell.appendChild(element);
+        } else {
+          cell.setAttribute("t", "inlineStr");
+          const is = this.sheet.createElementNS(this.ns, "is");
+          const text = this.sheet.createElementNS(this.ns, "t");
+          text.setAttribute("xml:space", "preserve");
+          text.textContent = pamarkXmlSafeText(value);
+          is.appendChild(text);
+          cell.appendChild(is);
+        }
+      }
+      patch(values) {
+        for (const [address, value] of Object.entries(values)) this.set(address, value);
+      }
+      // Poistaa uuden jakson pohjasta näkymättömät jäännökset:
+      // käyttämättömät jaetut merkkijonot, tekijätiedot ja vanhentunut
+      // xl/metadata. Kutsutaan vain pohjaa luotaessa, ei jokaisessa
+      // tallennuksessa.
+      scrubTemplateResidue() {
+        const serializer = new XMLSerializer();
+        const drop = new Set(["creator", "lastModifiedBy", "title", "subject", "keywords", "category", "description", "Company", "Manager"]);
+        for (const path of ["docProps/core.xml", "docProps/app.xml"]) {
+          if (!this.files[path]) continue;
+          const doc = this.parseXml(this.files[path], path);
+          let removed = false;
+          for (const element of Array.from(doc.getElementsByTagName("*"))) {
+            if (drop.has(element.tagName.split(":").pop())) { element.parentNode?.removeChild(element); removed = true; }
+          }
+          if (removed) this.files[path] = new TextEncoder().encode(serializer.serializeToString(doc));
+        }
+        if (this.files["xl/metadata"]) {
+          delete this.files["xl/metadata"];
+          const path = "[Content_Types].xml";
+          if (this.files[path]) {
+            const doc = this.parseXml(this.files[path], path);
+            for (const element of Array.from(doc.getElementsByTagName("Override"))) {
+              if (element.getAttribute("PartName") === "/xl/metadata") element.parentNode?.removeChild(element);
+            }
+            this.files[path] = new TextEncoder().encode(serializer.serializeToString(doc));
+          }
+        }
+        if (!this.files["xl/sharedStrings.xml"]) return;
+        const sst = this.parseXml(this.files["xl/sharedStrings.xml"], "xl/sharedStrings.xml");
+        const items = this.children(sst, "si");
+        const otherSheets = [];
+        const used = new Set();
+        let references = 0;
+        const collect = doc => {
+          let found = 0;
+          for (const cell of this.children(doc, "c")) {
+            if (cell.getAttribute("t") !== "s") continue;
+            const raw = this.children(cell, "v")[0]?.textContent;
+            if (raw == null || raw === "") continue;
+            const index = Number(raw);
+            if (!Number.isInteger(index) || index < 0 || index >= items.length) throw new Error("Taulukon merkkijonoviittaus on vioittunut. Tiedostoa ei muutettu.");
+            used.add(index); references++; found++;
+          }
+          return found;
+        };
+        collect(this.sheet);
+        for (const path of Object.keys(this.files)) {
+          if (!/^xl\/worksheets?\/[^/]+\.xml$/.test(path) || path === this.path) continue;
+          const doc = this.parseXml(this.files[path], path);
+          if (collect(doc)) otherSheets.push([path, doc]);
+        }
+        if (used.size === items.length) return;
+        const order = [...used].sort((a, b) => a - b);
+        const remap = new Map(order.map((old, index) => [old, index]));
+        const rewrite = doc => {
+          for (const cell of this.children(doc, "c")) {
+            if (cell.getAttribute("t") !== "s") continue;
+            const element = this.children(cell, "v")[0];
+            if (!element || element.textContent == null || element.textContent === "") continue;
+            element.textContent = String(remap.get(Number(element.textContent)));
+          }
+        };
+        rewrite(this.sheet);
+        for (const [path, doc] of otherSheets) {
+          rewrite(doc);
+          this.files[path] = new TextEncoder().encode(serializer.serializeToString(doc));
+        }
+        const fresh = this.parseXml(new TextEncoder().encode(`<sst xmlns="${this.ns}" count="${references}" uniqueCount="${order.length}"/>`), "xl/sharedStrings.xml");
+        for (const old of order) fresh.documentElement.appendChild(fresh.importNode(items[old], true));
+        const text = serializer.serializeToString(fresh);
+        if (new DOMParser().parseFromString(text, "application/xml").getElementsByTagName("parsererror").length) throw new Error("Tallennus keskeytyi, koska xl/sharedStrings.xml ei kelpaa taulukoksi. Tiedostoa ei muutettu.");
+        this.files["xl/sharedStrings.xml"] = new TextEncoder().encode(text);
+        this.strings = order.map(old => this.strings[old]);
+      }
+      async bytes() {
+        for (const cell of this.cells.values()) if (this.children(cell, "f").length) for (const element of this.children(cell, "v")) element.parentNode?.removeChild(element);
+        let calc = this.children(this.workbook, "calcPr")[0];
+        if (!calc) { calc = this.workbook.createElementNS(this.ns, "calcPr"); this.workbook.documentElement.appendChild(calc); }
+        calc.setAttribute("calcMode", "auto");
+        calc.setAttribute("fullCalcOnLoad", "1");
+        calc.setAttribute("forceFullCalc", "1");
+        calc.setAttribute("calcCompleted", "0");
+        delete this.files["xl/calcChain.xml"];
+        const serializer = new XMLSerializer();
+        const written = [];
+        for (const [path, part, match] of [
+          ["xl/_rels/workbook.xml.rels", "Relationship", element => element.getAttribute("Target") === "calcChain.xml"],
+          ["[Content_Types].xml", "Override", element => element.getAttribute("PartName") === "/xl/calcChain.xml"]
+        ]) {
+          if (!this.files[path]) continue;
+          const doc = this.parseXml(this.files[path], path);
+          for (const element of Array.from(doc.getElementsByTagName(part))) if (match(element)) element.parentNode?.removeChild(element);
+          written.push([path, serializer.serializeToString(doc)]);
+        }
+        written.push([this.path, serializer.serializeToString(this.sheet)], ["xl/workbook.xml", serializer.serializeToString(this.workbook)]);
+        for (const [path, text] of written) {
+          if (new DOMParser().parseFromString(text, "application/xml").getElementsByTagName("parsererror").length) {
+            throw new Error(`Tallennus keskeytyi, koska ${path} ei kelpaa taulukoksi. Tiedostoa ei muutettu.`);
+          }
+        }
+        for (const [path, text] of written) this.files[path] = new TextEncoder().encode(text);
+        const zip = new JSZip();
+        for (const [path, data] of Object.entries(this.files)) zip.file(path, data);
+        return zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 6 } });
+      }
+    }
+
+    // Yhdistää rivin työkirjan tavuihin ja varmistaa tuloksen ennen
+    // lähetystä. Palauttaa uudet tavut ja oman rivin sormenjäljen.
+    async function pamarkMergeWorkbookBytes(sourceBytes, entry, options = {}) {
+      const doc = await PamarkXlsxDocument.open(sourceBytes);
+      const before = doc.snapshot();
+      const merged = pamarkMergeSnapshot(before, entry, options);
+      doc.patch(merged.patch);
+      const bytes = await doc.bytes();
+      const after = (await PamarkXlsxDocument.open(bytes)).snapshot();
+      pamarkVerifyMerge(before, after, entry.vehicle, entry.date);
+      return { bytes, fingerprint: pamarkFingerprint(after, entry.vehicle, entry.date), existing: merged.existing };
+    }
+
+    async function pamarkClearWorkbookBytes(sourceBytes) {
+      const doc = await PamarkXlsxDocument.open(sourceBytes);
+      doc.patch(pamarkClearPatch(doc.snapshot()));
+      doc.scrubTemplateResidue();
+      return doc.bytes();
+    }
+
+    function pamarkParseFolderId(value) {
+      const text = String(value || "").trim();
+      if (!text) return "";
+      if (/^[-A-Za-z0-9_]{20,}$/.test(text)) return text;
+      return text.split(/[/?#&=]+/).find(part => /^[-A-Za-z0-9_]{20,}$/.test(part)) || "";
+    }
+
+    async function pamarkDriveSearch(filename, folderId) {
+      const name = googleDriveQueryEscape(filename);
+      const query = folderId
+        ? `'${googleDriveQueryEscape(folderId)}' in parents and name='${name}' and trashed=false`
+        : `name='${name}' and trashed=false`;
+      const params = new URLSearchParams({
+        q: query, spaces: "drive", pageSize: "100",
+        includeItemsFromAllDrives: "true", supportsAllDrives: "true",
+        fields: "files(id,name,mimeType,modifiedTime,parents,capabilities(canEdit))"
+      });
+      const response = await googleDriveFetch(`https://www.googleapis.com/drive/v3/files?${params}`);
+      if (!response.ok) throw new Error(`Pamark-ajolistan haku Drivesta epäonnistui (${response.status}).`);
+      const data = await response.json();
+      return Array.isArray(data.files) ? data.files : [];
+    }
+
+    async function pamarkFindWorkbook(filename, folderId) {
+      const files = await pamarkDriveSearch(filename, folderId);
+      const xlsx = files.filter(file => file.mimeType === PAMARK_XLSX_MIME);
+      if (files.length && !xlsx.length) throw new Error("Ajolista on Googlen omassa taulukkomuodossa. Kirjaus tarvitsee alkuperäisen .xlsx-ajolistan; mitään ei korvattu.");
+      if (xlsx.length > 1) throw new Error(`Drivesta löytyi ${xlsx.length} samannimistä ajolistaa (${filename}). Anna jaetun Ajolistat-kansion linkki lomakkeessa tai asetuksissa, niin oikea tiedosto löytyy.`);
+      return xlsx[0] || null;
+    }
+
+    async function pamarkDownloadWorkbook(file) {
+      if (file.capabilities?.canEdit === false) throw new Error("Sinulla ei ole ajolistan muokkausoikeutta.");
+      const response = await googleDriveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(file.id)}?alt=media&supportsAllDrives=true`);
+      if (!response.ok) throw new Error(`Ajolistan lataus Drivesta epäonnistui (${response.status}).`);
+      return new Uint8Array(await response.arrayBuffer());
+    }
+
+    // Kirjoitus ehdollisena version tarkistuksella (If-Match) kuten
+    // Tunnitissa: samanaikainen muutos hylätään 412-virheellä ja
+    // yhdistäminen tehdään uudelleen tuoreeseen tiedostoon.
+    async function pamarkUploadWorkbook(file, bytes) {
+      const meta = await googleDriveFetch(`https://www.googleapis.com/drive/v2/files/${encodeURIComponent(file.id)}?fields=id,etag,version&supportsAllDrives=true`);
+      if (!meta.ok) throw new Error(`Ajolistan version tarkistus epäonnistui (${meta.status}). Tiedostoa ei korvata.`);
+      const etag = (await meta.json())?.etag;
+      if (!etag) throw new Error("Ajolistan version tarkistus puuttuu. Tiedostoa ei korvata.");
+      const response = await googleDriveFetch(`https://www.googleapis.com/upload/drive/v2/files/${encodeURIComponent(file.id)}?uploadType=media&supportsAllDrives=true`, {
+        method: "PUT",
+        headers: { "Content-Type": PAMARK_XLSX_MIME, "If-Match": etag },
+        body: bytes
+      });
+      if (response.status === 412) {
+        const conflict = new Error("Jaettu ajolista muuttui samaan aikaan. Yritetään uudelleen tuoreeseen tiedostoon.");
+        conflict.name = "PamarkDriveConflict";
+        conflict.etag = etag;
+        throw conflict;
+      }
+      if (!response.ok) throw new Error(`Ajolistan tallennus Driveen epäonnistui (${response.status}).`);
+    }
+
+    async function pamarkCreateWorkbook(folderId, filename, bytes) {
+      const boundary = "ajolista_" + crypto.randomUUID();
+      const metadata = { name: filename, mimeType: PAMARK_XLSX_MIME, parents: [folderId] };
+      const body = new Blob([
+        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${PAMARK_XLSX_MIME}\r\n\r\n`,
+        bytes,
+        `\r\n--${boundary}--`
+      ]);
+      const response = await googleDriveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true", {
+        method: "POST",
+        headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
+        body
+      });
+      if (!response.ok) throw new Error(`Uuden ajolistan luonti Driveen epäonnistui (${response.status}).`);
+      return response.json();
+    }
+
+    // Koko kirjaus: oikea jakson tiedosto, vain oman rivin yhdistäminen,
+    // ristiriitasuojaus, ehdollinen kirjoitus, takaisinluku ja varmistus.
+    // Uusi jakso luodaan edellisen jakson työkirjasta tyhjennettynä eikä
+    // olemassa olevaa tiedostoa koskaan korvata luonnilla.
+    async function pamarkWriteEntry(entry, options = {}) {
+      if (!googleDriveTokenIsValid()) await connectGoogleDrive();
+      const filename = pamarkWorkbookName(entry.date);
+      const folderId = pamarkParseFolderId(options.folder || "");
+      let refusedEtag = "";
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          let file = await pamarkFindWorkbook(filename, folderId);
+          let sourceBytes;
+          let createInFolder = "";
+          if (file) {
+            sourceBytes = await pamarkDownloadWorkbook(file);
+          } else {
+            const previousName = pamarkWorkbookName(pamarkPreviousPeriodDate(entry.date));
+            const previous = await pamarkFindWorkbook(previousName, folderId);
+            if (!previous) throw new Error(`Ajolistaa ${filename} ei löytynyt Drivesta eikä edellistä jaksoa (${previousName}) pohjaksi. Luo tiedosto ensin Driveen tai Tunnit-sovelluksella.`);
+            createInFolder = folderId || previous.parents?.[0] || "";
+            if (!createInFolder) throw new Error("Uuden ajolistan kansiota ei tunnistettu. Anna jaetun Ajolistat-kansion linkki lomakkeessa.");
+            sourceBytes = await pamarkClearWorkbookBytes(await pamarkDownloadWorkbook(previous));
+          }
+          const beforeSnapshot = (await PamarkXlsxDocument.open(sourceBytes)).snapshot();
+          const merged = await pamarkMergeWorkbookBytes(sourceBytes, entry, { overwrite: !!options.overwrite });
+          if (file) {
+            await pamarkUploadWorkbook(file, merged.bytes);
+          } else {
+            if (await pamarkFindWorkbook(filename, folderId)) {
+              const conflict = new Error("Jaettu ajolista ilmestyi samaan aikaan. Yritetään uudelleen.");
+              conflict.name = "PamarkDriveConflict";
+              throw conflict;
+            }
+            await pamarkCreateWorkbook(createInFolder, filename, merged.bytes);
+          }
+          const confirmed = await pamarkFindWorkbook(filename, folderId);
+          if (!confirmed) throw new Error("Drive-tallennusta ei voitu vahvistaa. Yritä uudelleen.");
+          const verifiedBytes = await pamarkDownloadWorkbook(confirmed);
+          const verifiedSnapshot = (await PamarkXlsxDocument.open(verifiedBytes)).snapshot();
+          pamarkVerifyMerge(beforeSnapshot, verifiedSnapshot, entry.vehicle, entry.date);
+          if (pamarkFingerprint(verifiedSnapshot, entry.vehicle, entry.date) !== merged.fingerprint) {
+            throw new Error("Driveen tallennettu rivi ei vastaa syötettyjä tietoja. Tarkista ajolista Drivessa.");
+          }
+          return { filename, created: !file };
+        } catch (error) {
+          if (error?.name !== "PamarkDriveConflict" || attempt >= 2) throw error;
+          if (error.etag && error.etag === refusedEtag) throw new Error("Google hylkäsi saman version ehdon kahdesti peräkkäin. Ajolistaa ei muutettu.");
+          refusedEtag = error.etag || "";
+        }
+      }
+      throw new Error("Pamark-kirjaus ei onnistunut. Yritä uudelleen.");
+    }
+
+    function pamarkLastEntry() {
+      try { return JSON.parse(localStorage.getItem("lahetejako_pamark_last_entry") || "null") || {}; } catch (_) { return {}; }
+    }
+
+    function pamarkRememberEntry(entry) {
+      try {
+        localStorage.setItem("lahetejako_pamark_last_entry", JSON.stringify({
+          vehicle: entry.vehicle, start: entry.start, loadingHours: entry.loadingHours,
+          endKm: entry.endKm, date: entry.date
+        }));
+      } catch (_) { /* Muistaminen on vain esitäyttöä varten. */ }
+    }
+
+    function pamarkRoundToHalfHour(date) {
+      const rounded = new Date(date);
+      rounded.setMinutes(Math.round(rounded.getMinutes() / 30) * 30, 0, 0);
+      return `${String(rounded.getHours()).padStart(2, "0")}:${String(rounded.getMinutes()).padStart(2, "0")}`;
+    }
+
+    // Lomakkeen esitäyttö päivän keikoista ennen työtilan tyhjennystä.
+    function pamarkDraftFromWorkspace(endedServiceDate) {
+      const stops = [...(driverRouteState?.ordered || []), ...(driverRouteState?.unresolved || [])];
+      const last = pamarkLastEntry();
+      return {
+        date: endedServiceDate,
+        vehicle: driverPlate || last.vehicle || "",
+        start: last.start || "",
+        end: pamarkRoundToHalfHour(new Date()),
+        startKm: last.endKm || "",
+        endKm: "",
+        loadingHours: last.loadingHours || "",
+        stops: String(pamarkStopCount(stops)),
+        route: pamarkRouteText(stops.map(stop => pamarkCityForStop(stop))),
+        overnight: false,
+        folder: localStorage.getItem("lahetejako_pamark_folder") || ""
+      };
+    }
+
+    let pamarkEntryInProgress = false;
+    let pamarkEntryDone = false;
+    let pamarkConflictPending = false;
+
+    function pamarkEntryFromForm() {
+      const get = id => document.getElementById(id)?.value?.trim() || "";
+      return {
+        date: get("pamarkDate"),
+        vehicle: pamarkNormalizeVehicle(get("pamarkVehicle")),
+        start: get("pamarkStart"),
+        end: get("pamarkEnd"),
+        startKm: get("pamarkStartKm"),
+        endKm: get("pamarkEndKm"),
+        loadingHours: get("pamarkLoadingHours"),
+        stops: get("pamarkStops"),
+        route: get("pamarkRoute"),
+        overnight: !!document.getElementById("pamarkOvernight")?.checked,
+        folder: get("pamarkFolder")
+      };
+    }
+
+    function pamarkEntrySummaryText(entry) {
+      return [
+        `Päivämäärä: ${entry.date}`,
+        `Ajoneuvo: ${entry.vehicle}`,
+        `Aloitus: ${entry.start}  Lopetus: ${entry.end}${entry.overnight ? " (seuraavana päivänä)" : ""}`,
+        `Kilometrit: ${entry.startKm} – ${entry.endKm}`,
+        `Lastausaika: ${entry.loadingHours} h  Paikkoja: ${entry.stops}`,
+        `Reitti: ${entry.route}`
+      ].join("\n");
+    }
+
+    function pamarkFormatDiffValue(value) {
+      if (value == null || value === "") return "(tyhjä)";
+      if (typeof value === "number" && value > 0 && value < 2) {
+        const minutes = Math.round(value * 1440);
+        return `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+      }
+      if (typeof value === "number" && value > 40000 && value < 60000) return pamarkSheetDate(value) || String(value);
+      return String(value);
+    }
+
+    function openPamarkEntryModal(draft) {
+      pamarkEntryDone = false;
+      pamarkConflictPending = false;
+      const set = (id, value) => { const element = document.getElementById(id); if (element) element.value = value ?? ""; };
+      set("pamarkDate", draft.date);
+      set("pamarkVehicle", draft.vehicle);
+      set("pamarkStart", draft.start);
+      set("pamarkEnd", draft.end);
+      set("pamarkStartKm", draft.startKm);
+      set("pamarkEndKm", draft.endKm);
+      set("pamarkLoadingHours", draft.loadingHours);
+      set("pamarkStops", draft.stops);
+      set("pamarkRoute", draft.route);
+      set("pamarkFolder", draft.folder);
+      const overnight = document.getElementById("pamarkOvernight");
+      if (overnight) overnight.checked = !!draft.overnight;
+      const status = document.getElementById("pamarkEntryStatus");
+      status.textContent = `Päivä on päätetty ja tallennettu Driveen. Täytä Pamark-ajolistan rivi (${pamarkWorkbookName(draft.date)}) tai ohita. Paikat ja reitti on laskettu päivän keikoista, tarkista ne.`;
+      status.style.color = "";
+      document.getElementById("pamarkEntrySummary").value = "";
+      document.getElementById("pamarkEntrySave").disabled = false;
+      document.getElementById("pamarkEntrySave").textContent = "Tallenna Pamark-rivi";
+      document.getElementById("pamarkEntryModal").classList.add("open");
+    }
+
+    function closePamarkEntryModal() {
+      document.getElementById("pamarkEntryModal").classList.remove("open");
+    }
+
+    async function submitPamarkEntry() {
+      if (pamarkEntryInProgress || pamarkEntryDone) return;
+      const entry = pamarkEntryFromForm();
+      const status = document.getElementById("pamarkEntryStatus");
+      const summary = document.getElementById("pamarkEntrySummary");
+      summary.value = pamarkEntrySummaryText(entry);
+      const errors = pamarkValidateEntry(entry);
+      if (Object.keys(errors).length) {
+        status.textContent = "⚠️ " + Object.values(errors).join(" ");
+        status.style.color = "var(--danger)";
+        return;
+      }
+      if (entry.folder && !pamarkParseFolderId(entry.folder)) {
+        status.textContent = "⚠️ Ajolistat-kansion linkkiä ei tunnistettu. Liitä kansion linkki Driveista tai jätä kenttä tyhjäksi.";
+        status.style.color = "var(--danger)";
+        return;
+      }
+      pamarkEntryInProgress = true;
+      const saveButton = document.getElementById("pamarkEntrySave");
+      saveButton.disabled = true;
+      saveButton.innerHTML = `<span class="spinner"></span> Kirjoitetaan ajolistaan…`;
+      status.textContent = "Kirjoitetaan riviä jaettuun Pamark-ajolistaan Driveen…";
+      status.style.color = "";
+      try {
+        const result = await pamarkWriteEntry(entry, { folder: entry.folder, overwrite: pamarkConflictPending });
+        pamarkEntryDone = true;
+        pamarkConflictPending = false;
+        pamarkRememberEntry(entry);
+        try { localStorage.setItem("lahetejako_pamark_folder", entry.folder || ""); } catch (_) { /* Kansion muistaminen on valinnaista. */ }
+        status.textContent = `✅ Pamark-rivi tallennettu ja varmistettu Drivessa (${result.filename}${result.created ? ", uusi jakso luotu" : ""}).`;
+        status.style.color = "";
+        saveButton.textContent = "Tallennettu ✓";
+        showDriverSaveNotice("Pamark-rivi tallennettu Driveen.", "success");
+        setTimeout(closePamarkEntryModal, 1600);
+      } catch (error) {
+        // Pamark-virhe ei peruuta päätettyä päivää. Arvot jäävät
+        // lomakkeeseen ja yhteenvetoon kopioitaviksi, ja kirjausta voi
+        // yrittää uudelleen tai sen voi ohittaa.
+        if (error?.name === "PamarkEntryConflict") {
+          pamarkConflictPending = true;
+          const diffs = (error.diffs || []).filter(diff => !pamarkSameCellValue(diff.new, diff.old))
+            .map(diff => `${diff.col}: ${pamarkFormatDiffValue(diff.old)} → ${pamarkFormatDiffValue(diff.new)}`).join("\n");
+          status.textContent = `⚠️ Tälle päivälle on jo erilainen kirjaus ajolistassa, eikä sitä korvattu hiljaa.${diffs ? `\n${diffs}` : ""}\nJos uusi rivi on oikea, paina "Korvaa olemassa oleva rivi". Muuten ohita kirjaus.`;
+          saveButton.textContent = "Korvaa olemassa oleva rivi";
+        } else {
+          status.textContent = `⚠️ Pamark-riviä ei voitu kirjoittaa: ${error.message || error} Päivä on silti päätetty ja tallennettu Driveen. Voit yrittää uudelleen tai ohittaa; syötetyt arvot ovat alla kopioitavina.`;
+          saveButton.textContent = "Yritä uudelleen";
+        }
+        status.style.color = "var(--danger)";
+        saveButton.disabled = false;
+      } finally {
+        pamarkEntryInProgress = false;
+      }
     }
 
     // Päivän päätös onnistuneen Drive-tallennuksen jälkeen: edellisen
