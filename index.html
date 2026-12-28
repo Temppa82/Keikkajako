@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.17</title>
+  <title>Lähetejako v2.18</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -868,7 +868,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.17</div>
+      <div style="font-weight:600; color:var(--text);">v2.18</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1693,7 +1693,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.17 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.18 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -4830,7 +4830,7 @@
 
     function driverTrackingShipment(stop, trackingNumber) {
       return driverShipmentBreakdown(stop)
-        .filter((row, index) => (row.trackingNumber || `Ei seurantanumeroa ${index + 1}`) === trackingNumber)
+        .filter((row, index) => (row.trackingNumber || "Ei seurantanumeroa") === trackingNumber)
         .reduce((sum, row) => ({
           trackingNumber,
           eur: sum.eur + row.eur,
@@ -4864,7 +4864,7 @@
     }
 
     function driverLoadingTrackingHtml(stop) {
-      const trackingNumbers = [...new Set(driverShipmentBreakdown(stop).map((row, index) => row.trackingNumber || `Ei seurantanumeroa ${index + 1}`))];
+      const trackingNumbers = [...new Set(driverShipmentBreakdown(stop).map((row, index) => row.trackingNumber || "Ei seurantanumeroa"))];
       if (!trackingNumbers.length) return `<strong>Ei löytynyt lähetteestä</strong>`;
       const rows = trackingNumbers.map(trackingNumber => driverTrackingShipment(stop, trackingNumber));
       const hasCargo = row => row.eur > 0 || row.teho > 0 || row.rollCages > 0 || row.packageCount > 0;
@@ -4893,7 +4893,7 @@
     function driverTransportSummaryHtml(stop) {
       const grouped = new Map();
       driverShipmentBreakdown(stop).forEach((row, index) => {
-        const trackingNumber = row.trackingNumber || `Ei seurantanumeroa ${index + 1}`;
+        const trackingNumber = row.trackingNumber || "Ei seurantanumeroa";
         if (!grouped.has(trackingNumber)) grouped.set(trackingNumber, { trackingNumber, eur:0, teho:0, rollCages:0, packageCount:0, weightKg:0, volumeM3:0 });
         const target = grouped.get(trackingNumber);
         target.eur += row.eur;
@@ -7365,8 +7365,8 @@
         .filter(Boolean);
       const fullText = lines.join("\n");
       const postalLineRe = /\b(\d{5})\s+([A-Za-zÅÄÖåäö][A-Za-zÅÄÖåäö\- ]{1,40})/;
-      const junkLine = /^(Varaumat|Pamark\b|Lähettäjä|Finland|Suomi|Yhteyshenkilö|Toim\.?as|VASTAANOTTAJA|As\.?\s*puh|Pyydetty|Arvioitu|Toimitusohje|Hyvä\s+vastaanottaja|Erä|Lähete\b|Tilausnumero|Asiakasnumero|Lähetyspvm|Toimitusehto|Kuljetusliike|Viitteenne|Myyjä|Käsittelijä|Keräilijä|Seur\.?\s*nro|Seurantanumero|Kolleja|Paino|Tilavuus|Itäinen\s+Valkoisen)/i;
-      const boundaryRe = /^(Yhteyshenkilö|Toim\.?as|VASTAANOTTAJA|As\.?\s*puh|Pyydetty|Arvioitu|Toimitusohje|Hyvä\s+vastaanottaja|Finland|Suomi)$/i;
+      const junkLine = /^(Varaumat|Pamark\b|Lähettäjä|Sender|Shipper|From\b|Finland$|Suomi$|Yhteyshenkilö|Contact\s+Person|Toim\.?as|VASTAANOTTAJA|RECEIVER\b|As\.?\s*puh|Cust\.?\s*phone|Customer\s+phone|Phone\b|Tel\.?\b|Mobile\b|Pyydetty|Arvioitu|Toimitusohje|Shipping\s+Instruction|Delivery\s+Instruction|Hyvä\s+vastaanottaja|Erä|Lähete\b|Dispatch\s+Note|Delivery\s+Note|Tilausnumero|Order\s+No\.?|Order\s+Number|Asiakasnumero|Customer\s+No\.?|Customer\s+Number|Cust\.?\s*No\.?|Lähetyspvm|Shipment\s+Date|Toimitusehto|Kuljetusliike|Viitteenne|Your\s+Reference|Promised\s+Delivery|Myyjä|Käsittelijä|Keräilijä|Seur\.?\s*nro|Seurantanumero|Tracking\s+(?:No\.?|Number)|Shipment\s+(?:No\.?|Number)|Waybill\s+(?:No\.?|Number)|Kolleja|Packages?\b|Paino|Weight\b|Tilavuus|Volume\b|Itäinen\s+Valkoisen)/i;
+      const boundaryRe = /^(Yhteyshenkilö|Contact\s+Person|Toim\.?as|VASTAANOTTAJA|RECEIVER\b|As\.?\s*puh|Cust\.?\s*phone|Customer\s+phone|Phone\b|Tel\.?\b|Mobile\b|Pyydetty|Arvioitu|Toimitusohje|Shipping\s+Instruction|Delivery\s+Instruction|Hyvä\s+vastaanottaja|Finland$|Suomi$)/i;
 
       // Postinumero + paikkakunta. Lähettäjän 01380 ohitetaan kuten PDF-jäsennyksessä.
       let postalCode = "";
@@ -7411,16 +7411,17 @@
       // Vastaanottaja: Vastaanottaja-otsikon jälkeinen blokki tai katuosoitetta
       // edeltävät rivit. Lähettäjän ja kenttänimien rivit ohitetaan.
       let recipient = "";
-      const labelIndex = lines.findIndex(line => /^Vastaanottaja\b/i.test(line));
+      const labelIndex = lines.findIndex(line => /^(?:Vastaanottaja|Receiver|Recipient|Consignee|Ship\s+to|Deliver\s+to)\b/i.test(line));
       if (labelIndex >= 0) {
         const parts = [];
         for (let i = labelIndex; i < lines.length && i < labelIndex + 8; i++) {
           let line = lines[i];
           if (i === labelIndex) {
-            line = line.replace(/^Vastaanottaja\s*:?\s*/i, "").trim();
+            line = line.replace(/^(?:Vastaanottaja|Receiver|Recipient|Consignee|Ship\s+to|Deliver\s+to)\s*:?\s*/i, "").trim();
             if (!line) continue;
           }
           if (boundaryRe.test(line) || junkLine.test(line)) break;
+          if (/^\+?[\d\s().-]{6,}$/.test(line)) break;
           if (i === streetIndex || i === postalIndex) break;
           if (parseStreetAddressLine(line, { allowGeneric: false })) break;
           if (postalLineRe.test(line)) break;
@@ -7447,8 +7448,8 @@
       }
       if (/pamark/i.test(recipient) || recipient.length < 3) recipient = "";
 
-      const trackingMatch = fullText.match(/(?:Seur\.?\s*nro|Seurantanumero)\s*:?\s*([A-ZÅÄÖ0-9][A-ZÅÄÖ0-9./_ -]*?)(?=\s+(?:Paino|Tilavuus|LVM|Kolleja)\s*:?|\s*$)/im)
-        || fullText.match(/(?:Seur\.?\s*nro|Seurantanumero)\s*:?\s*([A-ZÅÄÖ0-9][A-ZÅÄÖ0-9./_-]*)/i);
+      const trackingMatch = fullText.match(/(?:Seur\.?\s*nro|Seurantanumero|Tracking\s+(?:No\.?|Number)|Shipment\s+(?:No\.?|Number)|Waybill\s+(?:No\.?|Number))\s*:?\s*([A-ZÅÄÖ0-9][A-ZÅÄÖ0-9./_ -]*?)(?=\s+(?:Paino|Weight|Tilavuus|Volume|LVM|Kolleja|Packages?)\s*:?|\s*$)/im)
+        || fullText.match(/(?:Seur\.?\s*nro|Seurantanumero|Tracking\s+(?:No\.?|Number)|Shipment\s+(?:No\.?|Number)|Waybill\s+(?:No\.?|Number))\s*:?\s*([A-ZÅÄÖ0-9][A-ZÅÄÖ0-9./_-]*)/i);
       const trackingNumber = trackingMatch ? trackingMatch[1].replace(/\s+/g, " ").trim() : "";
 
       let eur = ocrCargoQuantity(lines, ["EUR", "KEUR", "LAVA"]);
@@ -7471,7 +7472,7 @@
       if (eur <= 0 && teho <= 0 && rollCages <= 0 && packageCount <= 0) {
         packageCount = ocrCargoQuantity(lines, ["KOL"]);
         if (packageCount <= 0) {
-          const headerMatch = fullText.match(/Kolleja\s*:?\s*(\d+(?:[,.]\d+)?)/i);
+          const headerMatch = fullText.match(/(?:Kolleja|Packages?)\s*:?\s*(\d+(?:[,.]\d+)?)/i);
           packageCount = Number(String(headerMatch?.[1] || "0").replace(",", ".")) || 0;
         }
       }
@@ -9060,7 +9061,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.17");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.18");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
@@ -12245,8 +12246,8 @@
         "vägen", "stigen", "väg"
       ];
       const noNumberSuffixes = ["tori", "aukio", "esplanadi", "puisto"];
-      const boundaryWordRe = /^(?:vastaanottaja|toim\.?as|osoite|yhteyshenkilö|as\.?\s*puh|oy|oyj|ab|ltd|pamark|finland|suomi)$/i;
-      const forbiddenNameRe = /\b(?:Pamark|Finland|Suomi|Asiakasnumero|Tilausnumero|Seur|Kolleja|Paino|Tilavuus|VASTAANOTTAJA|Yhteyshenkilö|Toimitusohje)\b/i;
+      const boundaryWordRe = /^(?:vastaanottaja|receiver|recipient|consignee|sender|shipper|toim\.?as|osoite|address|yhteyshenkilö|contact|as\.?\s*puh|phone|oy|oyj|ab|ltd|pamark|finland|suomi)$/i;
+      const forbiddenNameRe = /\b(?:Pamark|Finland|Suomi|Asiakasnumero|Customer|Tilausnumero|Order|Seur|Tracking|Shipment|Waybill|Kolleja|Packages|Paino|Weight|Tilavuus|Volume|VASTAANOTTAJA|RECEIVER|Yhteyshenkilö|Contact|Toimitusohje|Shipping)\b/i;
 
       const cleanWord = (value) => String(value || "").replace(/^[,;:()]+|[,;:()]+$/g, "");
       const hasStreetSuffix = (value) => {
@@ -12261,7 +12262,7 @@
         let name = String(value || "").replace(/\s+/g, " ").trim();
         // Jos yritysnimi/kenttänimi on liimautunut osoitteen eteen, jätä viimeisen
         // selvän rajasanan jälkeinen osa katuosoitteeksi.
-        name = name.replace(/^.*\b(?:Vastaanottaja|Toim\.?as|Osoite|Oy|Oyj|Ab|Ltd)\s+/i, "").trim();
+        name = name.replace(/^.*\b(?:Vastaanottaja|Receiver|Recipient|Consignee|Ship\s+to|Deliver\s+to|Toim\.?as|Osoite|Address|Oy|Oyj|Ab|Ltd)\s*:?\s+/i, "").trim();
         return name;
       };
       const makeResult = (rawName, rawNum = "", rawExtra = "") => {
@@ -12601,7 +12602,7 @@
     /** Poista oikean sarakkeen kenttänimet ja tilausnumerot sekoittuneesta tekstistä */
     function stripRightColumnNoise(s) {
       return String(s || "")
-        .replace(/\b(Lähetyspvm|Toimitusehto|Kuljetusliike|Viitteenne|Asiakasnumero|Myyjä|Tilausnumero|Käsittelijä|Keräilijä|Seur\.?\s*nro|Seur\.nro|Kolleja|Paino|Tilavuus|Asiakkaan\s+tilausnumero|Viitenumeronne|Tilaaja)\s*:?\s*/gi, " ")
+        .replace(/\b(Lähetyspvm|Shipment\s+Date|Toimitusehto|Kuljetusliike|Viitteenne|Your\s+Reference|Asiakasnumero|Customer\s+No\.?|Customer\s+Number|Cust\.?\s*No\.?|Myyjä|Tilausnumero|Order\s+No\.?|Order\s+Number|Käsittelijä|Keräilijä|Seur\.?\s*nro|Seur\.nro|Tracking\s+(?:No\.?|Number)|Shipment\s+(?:No\.?|Number)|Waybill\s+(?:No\.?|Number)|Kolleja|Packages?|Paino|Weight|Tilavuus|Volume|Asiakkaan\s+tilausnumero|Viitenumeronne|Tilaaja|Promised\s+Delivery\s+Date|Shipping\s+Instruction|Contact\s+Person|Cust\.?\s*phone)\s*:?\s*/gi, " ")
         .replace(/\b(TOP|FIN|VV|WEB|ANU|JKO|VHY|JAH|EPI|LLI|SSA)\b/g, " ")
         .replace(/\b\d{6,}\b/g, " ") // tilaus-/viitenumerot (6+ numeroa), ei postinumero
         .replace(/\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b/g, " ") // päivämäärät
@@ -12621,8 +12622,8 @@
 
     function extractPdfMeasurement(label, positionedTextLines, fullText) {
       const aliases = label === "weight"
-        ? "(?:Kokonaispaino|Yht\\.?\\s*paino|Paino\\s+yhteensä|Paino)"
-        : "(?:Kokonaistilavuus|Yht\\.?\\s*tilavuus|Tilavuus\\s+yhteensä|Tilavuus)";
+        ? "(?:Kokonaispaino|Yht\\.?\\s*paino|Paino\\s+yhteensä|Paino|Total\\s+weight|Weight)"
+        : "(?:Kokonaistilavuus|Yht\\.?\\s*tilavuus|Tilavuus\\s+yhteensä|Tilavuus|Total\\s+volume|Volume)";
       const unit = label === "weight"
         ? "(?:\\s*\\(?\\s*kg\\s*\\)?)?"
         : "(?:\\s*\\(?\\s*m(?:³|3)\\s*\\)?)?";
@@ -12643,7 +12644,7 @@
       // Vanhoissa PDF-tulosteissa kaksoispiste voi puuttua. Hyväksy silloin vain
       // lähetyksen yhteenvetorivi, jolla näkyy myös Seur.nro tai Kolleja.
       for (const line of lines) {
-        if (!/(?:Seur\.?\s*nro|Seurantanumero|Kolleja)\b/i.test(line)) continue;
+        if (!/(?:Seur\.?\s*nro|Seurantanumero|Tracking\s+(?:No\.?|Number)|Kolleja|Packages?)\b/i.test(line)) continue;
         const match = String(line || "").match(loose);
         if (match) return parsePdfMeasurementNumber(match[1]);
       }
@@ -12686,7 +12687,7 @@
             const str = (it.str || "").trim();
             if (!str) continue;
             // Ohita suoraan oikean sarakkeen kenttänimet
-            if (/^(Lähetyspvm|Toimitusehto|Kuljetusliike|Viitteenne|Asiakasnumero|Myyjä|Tilausnumero|Käsittelijä|Keräilijä|Seur|Kolleja|Paino|Tilavuus|Asiakkaan)/i.test(str)) {
+            if (/^(Lähetyspvm|Shipment\s+Date|Toimitusehto|Kuljetusliike|Viitteenne|Your\s+Reference|Asiakasnumero|Customer\s+No|Customer\s+Number|Cust\.?\s*(?:No|phone)|Myyjä|Tilausnumero|Order\s+No|Order\s+Number|Käsittelijä|Keräilijä|Seur|Tracking\s+(?:No|Number)|Shipment\s+(?:No|Number)|Waybill\s+(?:No|Number)|Kolleja|Packages?|Paino|Weight|Tilavuus|Volume|Asiakkaan|Promised\s+Delivery|Shipping\s+Instruction|Contact\s+Person)/i.test(str)) {
               continue;
             }
             const tx = it.transform || [1, 0, 0, 1, 0, 0];
@@ -12715,8 +12716,8 @@
       let postalCode = "";
       let streetKey = "";
 
-      const junkLine = /^(Varaumat|Pamark\s+Business|Lähettäjä|Finland|Suomi|Yhteyshenkilö|Toim\.?as|VASTAANOTTAJA|As\.?\s*puh|Pyydetty|Arvioitu|Toimitusohje|Hyvä\s+vastaanottaja|Erä|Itäinen\s+Valkoisen)/i;
-      const sectionBoundaryRe = /^(Yhteyshenkilö|Toim\.?as|VASTAANOTTAJA|As\.?\s*puh|Pyydetty|Arvioitu|Toimitusohje|Hyvä\s+vastaanottaja)/i;
+      const junkLine = /^(Varaumat|Pamark\s+Business|Lähettäjä|Sender|Shipper|From\b|Finland$|Suomi$|Yhteyshenkilö|Contact\s+Person|Toim\.?as|VASTAANOTTAJA|RECEIVER\b|As\.?\s*puh|Cust\.?\s*phone|Customer\s+phone|Phone\b|Tel\.?\b|Mobile\b|Pyydetty|Arvioitu|Toimitusohje|Shipping\s+Instruction|Delivery\s+Instruction|Hyvä\s+vastaanottaja|Erä|Itäinen\s+Valkoisen)/i;
+      const sectionBoundaryRe = /^(Yhteyshenkilö|Contact\s+Person|Toim\.?as|VASTAANOTTAJA|RECEIVER\b|As\.?\s*puh|Cust\.?\s*phone|Customer\s+phone|Phone\b|Tel\.?\b|Mobile\b|Pyydetty|Arvioitu|Toimitusohje|Shipping\s+Instruction|Delivery\s+Instruction|Hyvä\s+vastaanottaja)/i;
       const postalLineRe = /\b(\d{5})\s+([A-Za-zÅÄÖåäö][A-Za-zÅÄÖåäö\- ]{1,40})/i;
 
       function parseStreetLine(line, options = {}) {
@@ -12735,18 +12736,18 @@
       // 2) etsi postinumero
       // 3) etsi sitä edeltävistä riveistä katuosoite
       // Tämä estää mm. VASTAANOTTAJA-puhelinnumeron ja tuoterivien päätymisen osoitteeksi.
-      let idxVast = leftColumnLines.findIndex(l => /^Vastaanottaja\b/i.test(l));
+      let idxVast = leftColumnLines.findIndex(l => /^(?:Vastaanottaja|Receiver|Recipient|Consignee|Ship\s+to|Deliver\s+to)\b/i.test(l));
       if (idxVast >= 0) {
         const section = [];
         for (let i = idxVast; i < leftColumnLines.length && i < idxVast + 14; i++) {
           let line = String(leftColumnLines[i] || "").trim();
           if (i === idxVast) {
-            line = line.replace(/^Vastaanottaja\s*:?\s*/i, "").trim();
+            line = line.replace(/^(?:Vastaanottaja|Receiver|Recipient|Consignee|Ship\s+to|Deliver\s+to)\s*:?\s*/i, "").trim();
             if (!line) continue;
           }
           if (/^(Finland|Suomi)$/i.test(line)) break;
           if (sectionBoundaryRe.test(line)) break;
-          if (/^(Lähettäjä|Pamark\s+Business|Itäinen\s+Valkoisen)/i.test(line)) continue;
+          if (/^(Lähettäjä|Sender|Shipper|From\b|Pamark\s+Business|Itäinen\s+Valkoisen)/i.test(line)) continue;
           section.push(line);
         }
 
@@ -12801,7 +12802,7 @@
         // Osoitteen ja postinumeron välissä olevat tarkenteet (esim. "Coor") eivät valu nimeen.
         const nameEnd = streetIndex >= 0 ? streetIndex : (postalIndex >= 0 ? postalIndex : section.length);
         const nameParts = section.slice(0, nameEnd)
-          .filter(line => line && !junkLine.test(line) && !postalLineRe.test(line))
+          .filter(line => line && !junkLine.test(line) && !postalLineRe.test(line) && !/^\+?[\d\s().-]{6,}$/.test(line))
           .filter(line => !parseStreetLine(line, { allowGeneric: false }));
         if (nameParts.length) recipient = nameParts.join(" ").replace(/\s+/g, " ").trim();
 
@@ -12895,26 +12896,30 @@
       let packageCount = 0;
 
       const tilausM = fullText.match(/Tilausnumero\s*:?\s*(\d{4,})/i)
+        || fullText.match(/Order\s+(?:No\.?|Number)\s*:?\s*(\d{4,})/i)
         || fullText.match(/Viitteenne\s*:?\s*(\d{4,})/i)
+        || fullText.match(/Your\s+Reference\s*:?\s*(\d{4,})/i)
         || fullText.match(/Asiakkaan tilausnumero\s*:?\s*(\d{4,})/i);
       if (tilausM) orderNumber = tilausM[1];
 
       const laheteM = fullText.match(/Lähete\s+(\d{5,})/i)
-        || fullText.match(/Lähete\s*:?\s*(\d{5,})/i);
+        || fullText.match(/Lähete\s*:?\s*(\d{5,})/i)
+        || fullText.match(/(?:Dispatch|Delivery)\s+Note\s*:?\s*(\d{5,})/i);
       if (laheteM) deliveryNote = laheteM[1];
 
-      const custM = fullText.match(/Asiakasnumero\s*:?\s*(\d{3,})/i);
+      const custM = fullText.match(/Asiakasnumero\s*:?\s*(\d{3,})/i)
+        || fullText.match(/(?:Customer\s+(?:No\.?|Number)|Cust\.?\s*No\.?)\s*:?\s*(\d{3,})/i);
       if (custM) customerNumber = custM[1];
 
       const positionedText = positionedTextLines.join("\n");
-      const trackingM = positionedText.match(/(?:Seur\.?\s*nro|Seurantanumero)\s*:?\s*([A-ZÅÄÖ0-9][A-ZÅÄÖ0-9./_ -]*?)(?=\s+(?:Paino|Tilavuus|LVM|Kolleja)\s*:?|\s*$)/im)
-        || fullText.match(/(?:Seur\.?\s*nro|Seurantanumero)\s*:?\s*([A-ZÅÄÖ0-9][A-ZÅÄÖ0-9./_-]*)/i);
+      const trackingM = positionedText.match(/(?:Seur\.?\s*nro|Seurantanumero|Tracking\s+(?:No\.?|Number)|Shipment\s+(?:No\.?|Number)|Waybill\s+(?:No\.?|Number))\s*:?\s*([A-ZÅÄÖ0-9][A-ZÅÄÖ0-9./_ -]*?)(?=\s+(?:Paino|Weight|Tilavuus|Volume|LVM|Kolleja|Packages?)\s*:?|\s*$)/im)
+        || fullText.match(/(?:Seur\.?\s*nro|Seurantanumero|Tracking\s+(?:No\.?|Number)|Shipment\s+(?:No\.?|Number)|Waybill\s+(?:No\.?|Number))\s*:?\s*([A-ZÅÄÖ0-9][A-ZÅÄÖ0-9./_-]*)/i);
       if (trackingM) trackingNumber = trackingM[1].replace(/\s+/g, " ").trim();
 
       // Käytä aikataulutietoa vain, kun PDF:n toimitusrivillä on yksiselitteinen
       // kellonaika. Tavallista pp.kk.vvvv-päivämäärää ei saa tulkita kellonajaksi.
       let deliveryTime = "";
-      const deliveryTimeLine = positionedTextLines.find(line => /\b(?:Pyydetty|Arvioitu|Toimitusaika|Toimitus\s+klo)\b/i.test(line) && /(?:\bklo\s*\d{1,2}[.:]\d{2}\b|\b\d{1,2}:\d{2}\b)/i.test(line));
+      const deliveryTimeLine = positionedTextLines.find(line => /\b(?:Pyydetty|Arvioitu|Toimitusaika|Toimitus\s+klo|Promised\s+Delivery|Requested\s+Delivery|Estimated\s+Delivery|Delivery\s+Time)\b/i.test(line) && /(?:\bklo\s*\d{1,2}[.:]\d{2}\b|\b\d{1,2}:\d{2}\b)/i.test(line));
       const deliveryTimeMatch = String(deliveryTimeLine || "").match(/(?:\bklo\s*)?\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/i);
       if (deliveryTimeMatch) deliveryTime = `${String(Number(deliveryTimeMatch[1])).padStart(2, "0")}:${deliveryTimeMatch[2]}`;
 
@@ -12924,15 +12929,17 @@
         packageCount = deliveredQuantityForProductCodes(["KOL"]);
         // Vanhempien lähetteiden varatieto, jos KOL-tuoterivi puuttuu kokonaan.
         if (packageCount <= 0) {
-          const packageHeaderM = fullText.match(/Kolleja\s*:?\s*(\d+(?:[,.]\d+)?)/i);
+          const packageHeaderM = fullText.match(/(?:Kolleja|Packages?)\s*:?\s*(\d+(?:[,.]\d+)?)/i);
           packageCount = Number(String(packageHeaderM?.[1] || "0").replace(",", ".")) || 0;
         }
       }
 
       // Kuljetusnäkymän suorat soittopainikkeet.
       const cleanPhone = value => String(value || "").replace(/\s+/g, " ").trim();
-      const recipientPhoneM = fullText.match(/VASTAANOTTAJA\s*:?\s*(\+?\d[\d\s().-]{5,}\d)/i);
-      const customerPhoneM = fullText.match(/As\.?\s*puh\s*:?\s*(\+?\d[\d\s().-]{5,}\d)/i);
+      const recipientPhoneM = fullText.match(/VASTAANOTTAJA\s*:?\s*(\+?\d[\d\s().-]{5,}\d)/i)
+        || fullText.match(/\bRECEIVER\s*:?\s*(\+?\d[\d\s().-]{5,}\d)/);
+      const customerPhoneM = fullText.match(/As\.?\s*puh\s*:?\s*(\+?\d[\d\s().-]{5,}\d)/i)
+        || fullText.match(/(?:Cust\.?\s*phone|Customer\s+phone)\s*:?\s*(\+?\d[\d\s().-]{5,}\d)/i);
       const recipientPhone = cleanPhone(recipientPhoneM?.[1]);
       const customerPhone = cleanPhone(customerPhoneM?.[1]);
 
