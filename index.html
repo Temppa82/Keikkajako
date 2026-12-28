@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.19</title>
+  <title>Lähetejako v2.20</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -588,6 +588,17 @@
     .driver-save-notice.success { border-color:var(--success); }
     .driver-save-notice span { flex:1; font-size:.86rem; }
     .driver-save-notice .btn { padding:.42rem .65rem; font-size:.78rem; }
+    .app-update-notice { position:fixed; left:1rem; bottom:1rem; z-index:1190; max-width:min(360px,calc(100vw - 2rem)); display:none; padding:.6rem .8rem; border:1px solid var(--border); border-radius:10px; background:var(--card); box-shadow:0 12px 34px rgba(0,0,0,.35); color:var(--muted); font-size:.84rem; }
+    .app-update-notice.open { display:block; }
+    .persistent-notices { position:fixed; right:1rem; top:1rem; z-index:1210; display:flex; flex-direction:column; gap:.6rem; max-width:min(430px,calc(100vw - 2rem)); }
+    .persistent-notice { padding:.75rem .9rem; border:1px solid var(--success); border-radius:10px; background:var(--card); box-shadow:0 12px 34px rgba(0,0,0,.35); color:var(--text); font-size:.86rem; white-space:pre-line; }
+    .persistent-notice.error { border-color:var(--danger); }
+    .persistent-notice .btn { margin-top:.55rem; padding:.42rem .65rem; font-size:.78rem; }
+    .morning-start { border:1px solid var(--accent); border-radius:12px; padding:.85rem; margin:.7rem 0; background:rgba(15,23,42,.42); }
+    .morning-start-fields { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; margin-top:.6rem; }
+    .morning-start label { display:block; font-size:.82rem; color:var(--muted); margin-bottom:.3rem; }
+    .morning-start input { width:100%; box-sizing:border-box; font-size:1.15rem; padding:.55rem; }
+    .morning-start-actions { display:flex; gap:.6rem; margin-top:.7rem; flex-wrap:wrap; }
     .coordinate-picker-wrap { position:relative; height:min(68vh,620px); min-height:360px; overflow:hidden; border:1px solid var(--border); border-radius:10px; }
     #driverCoordinateMap { width:100%; height:100%; }
     .coordinate-center-pin {
@@ -868,7 +879,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.19</div>
+      <div style="font-weight:600; color:var(--text);">v2.20</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1061,6 +1072,20 @@
         <div class="driver-phase-top">
           <div><h2 style="margin-bottom:.2rem;">📦 Lastausvaihe</h2><p class="driver-upload-intro" style="margin:0;">Yksi keikka kerrallaan lastausjärjestyksessä.</p></div>
           <div class="driver-phase-top-actions"><button class="btn btn-primary" type="button" data-driver-add-job>➕ Lisää keikka</button><button class="btn btn-secondary" type="button" data-driver-order>↕ Järjestä</button><button class="btn btn-secondary" data-driver-reset type="button">🔄 Aloita alusta</button></div>
+        </div>
+        <div class="morning-start" id="driverMorningStart">
+          <strong>🌅 Aloitus ennen lastaamista</strong>
+          <div class="modal-file-meta" id="driverMorningStartHelp">Kirjaa aloituskellonaika ja aloituskilometrit nyt, niin ne esitäyttyvät Pamark-lomakkeeseen päivän päätöksessä. Voit myös ohittaa.</div>
+          <div class="morning-start-fields" id="driverMorningStartFields">
+            <div><label for="driverMorningStartTime">Aloituskellonaika</label><input type="time" id="driverMorningStartTime" step="1800" enterkeyhint="done" /></div>
+            <div><label for="driverMorningStartKm">Aloituskilometrit</label><input type="number" id="driverMorningStartKm" min="0" step="1" inputmode="numeric" enterkeyhint="done" placeholder="esim. 421282" /></div>
+          </div>
+          <div class="modal-file-meta" id="driverMorningStartSource" style="margin-top:.45rem;"></div>
+          <div class="morning-start-actions">
+            <button class="btn btn-primary" id="driverMorningStartSave" type="button">Tallenna aloitus</button>
+            <button class="btn btn-secondary" id="driverMorningStartSkip" type="button">Ohita</button>
+            <button class="btn btn-secondary" id="driverMorningStartEdit" type="button" hidden>Muokkaa</button>
+          </div>
         </div>
         <div class="loading-progress"><span id="driverLoadingProgress"></span></div>
         <div class="loading-job">
@@ -1291,6 +1316,8 @@
   </div>
 
   <div class="driver-save-notice" id="driverSaveNotice" role="status" aria-live="polite"><span id="driverSaveNoticeText"></span><button type="button" class="btn btn-secondary" id="driverDeleteUndo" hidden>↩️ Peruuta poisto</button><button type="button" class="btn btn-secondary" id="driverSaveRetry" hidden>Yritä uudelleen</button></div>
+  <div class="app-update-notice" id="appUpdateNotice" role="status" aria-live="polite">Päivitys odottaa – otetaan käyttöön, kun avoin lomake suljetaan tai tallennus valmistuu.</div>
+  <div class="persistent-notices" id="persistentNotices" aria-live="polite"></div>
 
   <div class="modal-overlay" id="dispatcherSettingsModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dispatcherSettingsTitle" style="max-width:min(1040px,97vw);">
@@ -1409,6 +1436,7 @@
           <input type="checkbox" id="pamarkOvernight" style="width:auto;margin-top:.2rem;">
           <span>Lopetus seuraavana päivänä</span>
         </label>
+        <div class="modal-file-meta" id="pamarkStartSource"></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;">
           <div>
             <label for="pamarkStartKm">Aloituskilometrit</label>
@@ -1419,6 +1447,7 @@
             <input type="number" id="pamarkEndKm" enterkeyhint="done" min="0" step="1" inputmode="numeric" />
           </div>
         </div>
+        <div class="modal-file-meta" id="pamarkStartKmSource"></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;">
           <div>
             <label for="pamarkLoadingHours">Lastausaika (tuntia)</label>
@@ -1706,7 +1735,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.19 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.20 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1747,23 +1776,52 @@
       btnInstallApp.style.display = "none";
       deferredInstallPrompt = null;
     });
+    // Automaattipäivityksen ajoitus (v2.20): uusi service worker saa
+    // asentua taustalla, mutta sivua ei ladata uudelleen kesken
+    // lomakkeen täytön tai tallennuksen. Reload lykätään, kunnes
+    // yhtään modaalia ei ole auki eikä tallennus ole kesken; silloin
+    // se tehdään turvallisessa kohdassa (lomakkeen sulkemisen jälkeen
+    // tai sovellukseen palattaessa). Ensimmäisellä asennuskerralla
+    // uudelleenlatausta ei tehdä.
+    let appUpdatePending = false;
+    let appUpdateReloading = false;
+    function appUpdateBusyState() {
+      const openModalIds = [...document.querySelectorAll(".modal-overlay.open")].map(element => element.id).filter(Boolean);
+      const busy = !!(window.__lahetejakoBusy && window.__lahetejakoBusy());
+      return { openModalIds, busy };
+    }
+    function maybeApplyPendingAppUpdate() {
+      if (!appUpdatePending || appUpdateReloading) return;
+      const decision = appUpdateReloadDecision({ updateReady: true, ...appUpdateBusyState() });
+      const notice = document.getElementById("appUpdateNotice");
+      if (decision !== "reload") {
+        if (notice) notice.classList.add("open");
+        return;
+      }
+      appUpdateReloading = true;
+      if (notice) notice.classList.remove("open");
+      location.reload();
+    }
+    window.__lahetejakoMaybeApplyUpdate = maybeApplyPendingAppUpdate;
     if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-      // Automaattinen päivitys: tarkista uusi versio avautuessa ja sovellukseen
-      // palattaessa. Kun uusi service worker ottaa vallan, sivu ladataan kerran
-      // uudelleen, jotta käyttäjä ei jää vanhaan välimuistiversioon.
-      // Ensimmäisellä asennuskerralla uudelleenlatausta ei tehdä.
       const hadController = !!navigator.serviceWorker.controller;
-      let reloading = false;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (hadController && !reloading) { reloading = true; location.reload(); }
+        if (!hadController) return;
+        appUpdatePending = true;
+        maybeApplyPendingAppUpdate();
       });
       navigator.serviceWorker.register("./service-worker.js").then(registration => {
         const check = () => registration.update().catch(() => {});
         check();
         document.addEventListener("visibilitychange", () => {
-          if (document.visibilityState === "visible") check();
+          if (document.visibilityState === "visible") { check(); maybeApplyPendingAppUpdate(); }
         });
       }).catch(error => console.warn("Offline-tuen käyttöönotto epäonnistui:", error));
+      // Modaalin sulkeminen tai tallennuksen valmistuminen voi tehdä
+      // kohdasta turvallisen: tarkista säännöllisesti ja klikkausten
+      // jälkeen, mutta älä koskaan pakota reloadia kesken työn.
+      setInterval(maybeApplyPendingAppUpdate, 3000);
+      document.addEventListener("click", () => setTimeout(maybeApplyPendingAppUpdate, 400), true);
     }
 
     const dispatcherTab = document.getElementById("dispatcherTab");
@@ -1982,6 +2040,7 @@
     const driverSaveNoticeText = document.getElementById("driverSaveNoticeText");
     const driverSaveRetry = document.getElementById("driverSaveRetry");
     const driverDeleteUndoButton = document.getElementById("driverDeleteUndo");
+    const persistentNoticesElement = document.getElementById("persistentNotices");
     const btnDriverLoadingDelete = document.getElementById("btnDriverLoadingDelete");
     let driverPreviewIndex = 0;
     let driverPreviewPdfPage = 1;
@@ -2062,6 +2121,9 @@
     let driverLoadingPreviewRenderToken = 0;
     let driverLoadingPreviewEntries = null;
     let driverLoadingNotes = {};
+    let driverMorningStart = null;
+    let driverMorningStartKmEdited = false;
+    let driverMorningStartFetchKey = "";
     let driverTransportIndex = 0;
     let driverActiveTransportLoadNumber = null;
     let driverLoadingReturnIndex = null;
@@ -2477,7 +2539,8 @@
         customPdfName: driverCustomPdfName,
         serviceDate: driverServiceDate,
         archiveDate: driverArchiveDate,
-        loadingNotes: driverLoadingNotes
+        loadingNotes: driverLoadingNotes,
+        morningStart: driverMorningStart
       };
     }
 
@@ -2523,6 +2586,61 @@
       if (state === "success") {
         driverSaveNoticeTimer = setTimeout(() => driverSaveNotice.classList.remove("open"), driverDeleteUndo ? 12000 : 2600);
       }
+    }
+
+
+    // Onko tallennus tai muu työ kesken niin, ettei päivitysreloadia
+    // saa tehdä. Modaalit tarkistetaan erikseen DOMista.
+    window.__lahetejakoBusy = () => !!(
+      (typeof pamarkEntryInProgress !== "undefined" && pamarkEntryInProgress) ||
+      (typeof driverDayEndInProgress !== "undefined" && driverDayEndInProgress) ||
+      (typeof driverEntrySaving !== "undefined" && driverEntrySaving) ||
+      (typeof driverAddJobBusy !== "undefined" && driverAddJobBusy) ||
+      driverSessionSaveTimer ||
+      // Aamun aloituslomake auki lastausvaiheessa: älä lataa sivua
+      // kesken kirjauksen, vaikka se ei ole modaal.
+      (driverCurrentPhase === "loading" && !document.getElementById("driverMorningStartFields")?.hidden)
+    );
+
+    const PERSISTENT_NOTICES_KEY = "lahetejako_persistent_notices_v1";
+    function readPersistentNotices() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(PERSISTENT_NOTICES_KEY) || "[]");
+        return Array.isArray(parsed) ? parsed.filter(persistentNoticeVisible) : [];
+      } catch (_) { return []; }
+    }
+    function renderPersistentNotices() {
+      if (!persistentNoticesElement) return;
+      const notices = readPersistentNotices();
+      persistentNoticesElement.innerHTML = "";
+      notices.forEach(record => {
+        const box = document.createElement("div");
+        box.className = `persistent-notice${/error|conflict/.test(record.kind) ? " error" : ""}`;
+        const when = record.createdAt ? new Intl.DateTimeFormat("fi-FI", { hour: "2-digit", minute: "2-digit" }).format(new Date(record.createdAt)) : "";
+        box.textContent = `${record.text}${when ? ` (klo ${when})` : ""}${record.summary ? `\n${record.summary}` : ""}`;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-secondary";
+        button.textContent = "OK, kuittaa";
+        button.addEventListener("click", () => {
+          try {
+            const remaining = readPersistentNotices().filter(item => item.id !== record.id);
+            localStorage.setItem(PERSISTENT_NOTICES_KEY, JSON.stringify(remaining));
+          } catch (_) { /* Kuittaus toimii ainakin näkymässä. */ }
+          renderPersistentNotices();
+          window.__lahetejakoMaybeApplyUpdate?.();
+        });
+        box.appendChild(document.createElement("br"));
+        box.appendChild(button);
+        persistentNoticesElement.appendChild(box);
+      });
+    }
+    function savePersistentNotice(kind, text, summary = "") {
+      try {
+        const record = persistentNoticeRecord(kind, text, summary, new Date().toISOString());
+        localStorage.setItem(PERSISTENT_NOTICES_KEY, JSON.stringify(persistentNoticesAfterSave(readPersistentNotices(), record)));
+      } catch (_) { /* Vahvistus näkyy silti lomakkeessa. */ }
+      renderPersistentNotices();
     }
 
     function enqueueDriverPdfSave(operation, label = "Tallennetaan PDF:ää", retries = 2, { successMessage = "PDF ja merkinnät tallennettu." } = {}) {
@@ -2802,6 +2920,61 @@
         buttonText: "🔐 Kirjaudu Driveen ja jatka",
         statusText: "Selain esti Google Drive -kirjautumisen ponnahdusikkunan. Tallennus jäi kesken, mutta työtila, kuittaukset ja varaumat säilyvät laitteella. Napauta kirjautumispainiketta, niin kirjautuminen avataan suoraan napautuksesta ja tallennus jatkuu."
       };
+    }
+
+
+    // Päivityksen käyttöönoton päätös: reload vain, kun päivitys on
+    // valmis, yhtään modaalia ei ole auki eikä tallennus ole kesken.
+    function appUpdateReloadDecision(state) {
+      if (!state?.updateReady) return "none";
+      if (Array.isArray(state.openModalIds) && state.openModalIds.length) return "wait-modal";
+      if (state.busy) return "wait-busy";
+      return "reload";
+    }
+
+    // Pysyvä vahvistusviesti, joka säilyy uudelleenlatauksen yli
+    // localStoragessa, kunnes käyttäjä kuittaa sen pois.
+    function persistentNoticeRecord(kind, text, summary, nowIso) {
+      return {
+        id: `${kind}-${nowIso}`,
+        kind: String(kind || "notice"),
+        text: String(text || ""),
+        summary: String(summary || ""),
+        createdAt: String(nowIso || ""),
+        dismissed: false
+      };
+    }
+
+    function persistentNoticeVisible(record) {
+      return !!record && !record.dismissed && !!String(record.text || "").trim();
+    }
+
+    function persistentNoticesAfterSave(existing, record) {
+      const group = String(record?.kind || "").split("-")[0];
+      const kept = (Array.isArray(existing) ? existing : []).filter(item => persistentNoticeVisible(item) && String(item.kind || "").split("-")[0] !== group);
+      return [...kept, record].slice(-3);
+    }
+
+    // Aamun aloituskirjaus: kellonaika ja kilometrit ennen lastausta.
+    function driverMorningStartNormalize(record, serviceDate) {
+      if (!record || record.date !== serviceDate) return null;
+      const startKm = String(record.startKm ?? "").trim();
+      const startTime = String(record.startTime ?? "").trim();
+      return {
+        date: serviceDate,
+        startKm: /^\d+$/.test(startKm) ? startKm : "",
+        startTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) ? startTime : "",
+        skipped: !!record.skipped,
+        recordedAt: String(record.recordedAt || "")
+      };
+    }
+
+    function driverMorningStartValidate(startKm, startTime) {
+      const errors = [];
+      if (String(startKm ?? "").trim() && !/^\d+$/.test(String(startKm).trim())) errors.push("Aloituskilometrit pitää antaa kokonaislukuna.");
+      if (String(startTime ?? "").trim() && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(startTime).trim())) errors.push("Aloituskellonaika pitää antaa muodossa tt:mm.");
+      if (!String(startKm ?? "").trim() && !String(startTime ?? "").trim()) errors.push("Anna aloituskellonaika tai aloituskilometrit, tai ohita kirjaus.");
+      return errors;
     }
 
     function googleDriveTokenIsValid() {
@@ -5415,7 +5588,120 @@
       return 1 + breaks.filter(item => item.after <= routeIndex).length;
     }
 
+
+    const DRIVER_MORNING_START_KEY = "lahetejako_driver_morning_start_v1";
+    function persistDriverMorningStart() {
+      try {
+        if (driverMorningStart) localStorage.setItem(DRIVER_MORNING_START_KEY, JSON.stringify(driverMorningStart));
+        else localStorage.removeItem(DRIVER_MORNING_START_KEY);
+      } catch (_) { /* Työtilan tallennus on varsinainen säilytys. */ }
+      queueDriverSessionSave();
+    }
+    function restoreDriverMorningStart(serviceDate) {
+      let record = driverMorningStartNormalize(driverMorningStart, serviceDate);
+      if (!record) {
+        try { record = driverMorningStartNormalize(JSON.parse(localStorage.getItem(DRIVER_MORNING_START_KEY) || "null"), serviceDate); } catch (_) { record = null; }
+      }
+      driverMorningStart = record;
+      return record;
+    }
+    function renderDriverMorningStart() {
+      const box = document.getElementById("driverMorningStart");
+      if (!box) return;
+      const serviceDate = driverServiceDate || localIsoDate();
+      const record = restoreDriverMorningStart(serviceDate);
+      const fields = document.getElementById("driverMorningStartFields");
+      const help = document.getElementById("driverMorningStartHelp");
+      const source = document.getElementById("driverMorningStartSource");
+      const saveButton = document.getElementById("driverMorningStartSave");
+      const skipButton = document.getElementById("driverMorningStartSkip");
+      const editButton = document.getElementById("driverMorningStartEdit");
+      const timeInput = document.getElementById("driverMorningStartTime");
+      const kmInput = document.getElementById("driverMorningStartKm");
+      if (record && (record.startKm || record.startTime) && !record.skipped) {
+        fields.hidden = true;
+        saveButton.hidden = true;
+        skipButton.hidden = true;
+        editButton.hidden = false;
+        help.textContent = `Aloitus kirjattu: ${record.startTime ? `klo ${record.startTime}` : "kellonaikaa ei kirjattu"}${record.startKm ? `, ${record.startKm} km` : ""}. Arvot esitäyttyvät Pamark-lomakkeeseen.`;
+        source.textContent = "";
+        return;
+      }
+      if (record?.skipped) {
+        fields.hidden = true;
+        saveButton.hidden = true;
+        skipButton.hidden = true;
+        editButton.hidden = false;
+        editButton.textContent = "Kirjaa aloitus";
+        help.textContent = "Aamun aloituskirjaus ohitettu. Pamark-lomake esitäytetään ajolistasta tai edellisestä kirjauksesta.";
+        source.textContent = "";
+        return;
+      }
+      fields.hidden = false;
+      saveButton.hidden = false;
+      skipButton.hidden = false;
+      editButton.hidden = true;
+      help.textContent = "Kirjaa aloituskellonaika ja aloituskilometrit nyt, niin ne esitäyttyvät Pamark-lomakkeeseen päivän päätöksessä. Voit myös ohittaa.";
+      if (!timeInput.value) timeInput.value = pamarkRoundToHalfHour(new Date());
+      if (!kmInput.value) {
+        const last = pamarkLastEntry();
+        if (last.endKm) {
+          kmInput.value = last.endKm;
+          source.textContent = "Aloituskilometrit esitäytetty edellisen kirjauksen lopetuskilometreistä; tarkista mittarista.";
+        }
+      }
+      void fetchDriverMorningStartKmFromSheet(serviceDate);
+    }
+    async function fetchDriverMorningStartKmFromSheet(serviceDate) {
+      const vehicle = driverPlate || pamarkLastEntry().vehicle || "";
+      const key = `${serviceDate}|${vehicle}`;
+      if (!vehicle || driverMorningStartFetchKey === key || driverMorningStart?.startKm) return;
+      if (!googleDriveTokenIsValid()) return;
+      driverMorningStartFetchKey = key;
+      try {
+        const found = await pamarkFetchLatestEndKm({ date: serviceDate, vehicle, folder: localStorage.getItem("lahetejako_pamark_folder") || "" });
+        if (!found) return;
+        const kmInput = document.getElementById("driverMorningStartKm");
+        const source = document.getElementById("driverMorningStartSource");
+        if (kmInput && !driverMorningStartKmEdited && !driverMorningStart?.startKm) {
+          kmInput.value = String(found.endKm);
+          if (source) source.textContent = `Aloituskilometrit esitäytetty ajolistasta: edellisen rivin (${found.date}) lopetuskilometrit. Tarkista mittarista.`;
+        }
+      } catch (_) { /* Esitäyttö on valinnainen, lomake toimii ilman sitä. */ }
+    }
+    function saveDriverMorningStart() {
+      const serviceDate = driverServiceDate || localIsoDate();
+      const startTime = document.getElementById("driverMorningStartTime")?.value?.trim() || "";
+      const startKm = document.getElementById("driverMorningStartKm")?.value?.trim() || "";
+      const errors = driverMorningStartValidate(startKm, startTime);
+      if (errors.length) { alert(errors.join(" ")); return; }
+      driverMorningStart = { date: serviceDate, startKm, startTime, skipped: false, recordedAt: new Date().toISOString() };
+      persistDriverMorningStart();
+      renderDriverMorningStart();
+      showDriverSaveNotice("Aamun aloitus kirjattu.", "success");
+    }
+    function skipDriverMorningStart() {
+      const serviceDate = driverServiceDate || localIsoDate();
+      driverMorningStart = { date: serviceDate, startKm: "", startTime: "", skipped: true, recordedAt: new Date().toISOString() };
+      persistDriverMorningStart();
+      renderDriverMorningStart();
+    }
+    function editDriverMorningStart() {
+      const record = driverMorningStart;
+      // Tyhjä kirjaus samalle päivälle estää vanhan arvon palautumisen
+      // localStoragesta muokkauksen aikana.
+      driverMorningStart = { date: driverServiceDate || localIsoDate(), startKm: "", startTime: "", skipped: false, recordedAt: "" };
+      driverMorningStartKmEdited = false;
+      renderDriverMorningStart();
+      const timeInput = document.getElementById("driverMorningStartTime");
+      const kmInput = document.getElementById("driverMorningStartKm");
+      if (record?.startTime) timeInput.value = record.startTime;
+      if (record?.startKm) kmInput.value = record.startKm;
+      kmInput.focus();
+    }
+
     function renderDriverLoading() {
+      renderDriverMorningStart();
       const items = driverLoadingItems();
       if (!items.length) return;
       if (!items.some(item => item.kind === "stop")) {
@@ -8420,11 +8706,20 @@
     driverSettingsModal.addEventListener("click", event => {
       if (event.target === driverSettingsModal) driverSettingsModal.classList.remove("open");
     });
+    document.getElementById("driverMorningStartSave").addEventListener("click", saveDriverMorningStart);
+    document.getElementById("driverMorningStartSkip").addEventListener("click", skipDriverMorningStart);
+    document.getElementById("driverMorningStartEdit").addEventListener("click", editDriverMorningStart);
+    document.getElementById("driverMorningStartKm").addEventListener("input", () => { driverMorningStartKmEdited = true; });
+    bindEnterToSave([document.getElementById("driverMorningStartKm")], saveDriverMorningStart);
+    document.getElementById("driverMorningStartTime").addEventListener("keydown", event => {
+      if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); saveDriverMorningStart(); }
+    });
     document.getElementById("pamarkEntrySave").addEventListener("click", submitPamarkEntry);
     // Enter tallentaa Pamark-rivin teksti-/numerokentistä, mutta ei
     // ristiriitatilanteessa: olemassa olevan rivin korvaus vaatii aina
     // nimenomaisen painikkeen painalluksen.
     bindEnterToSave(["pamarkVehicle", "pamarkStartKm", "pamarkEndKm", "pamarkLoadingHours", "pamarkStops", "pamarkRoute", "pamarkFolder"].map(id => document.getElementById(id)), () => { if (!pamarkConflictPending) submitPamarkEntry(); });
+    document.getElementById("pamarkStartKm").addEventListener("input", () => { pamarkStartKmUserEdited = true; });
     document.getElementById("pamarkEntrySkip").addEventListener("click", closePamarkEntryModal);
     document.getElementById("pamarkEntryModal").addEventListener("click", event => {
       if (event.target === event.currentTarget) closePamarkEntryModal();
@@ -9193,7 +9488,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.19");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.20");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
@@ -9424,6 +9719,34 @@
         }
       });
       return days;
+    }
+
+
+    // Oman auton viimeisimmän rivin lopetuskilometrit ennen annettua
+    // päivää. Käytetään aloituskilometrien esitäyttöön aamulla ja
+    // Pamark-lomakkeessa, kun edellistä kirjausta ei ole laitteella.
+    function pamarkLatestEndKmFromSheet(sheet, vehicle, beforeDate) {
+      const target = pamarkNormalizeVehicle(vehicle);
+      if (!target) return null;
+      const candidates = pamarkDays(sheet)
+        .filter(day => day.vehicle === target && (!beforeDate || day.date < beforeDate))
+        .map(day => ({ date: day.date, endKm: pamarkParseNumber(sheet[`${pamarkTemplate.columns.endKm}${day.row}`]?.value) }))
+        .filter(item => Number.isFinite(item.endKm) && item.endKm > 0)
+        .sort((a, b) => a.date.localeCompare(b.date));
+      return candidates.length ? candidates[candidates.length - 1] : null;
+    }
+
+    // Esitäytön etusija: aamulla kirjattu voittaa ajolistahaun, joka
+    // voittaa laitteen edellisen kirjauksen.
+    function pamarkStartKmPrefill(values) {
+      if (String(values?.morningKm ?? "").trim()) return { value: String(values.morningKm).trim(), source: "morning" };
+      if (String(values?.sheetKm ?? "").trim()) return { value: String(values.sheetKm).trim(), source: "sheet" };
+      if (String(values?.lastEntryKm ?? "").trim()) return { value: String(values.lastEntryKm).trim(), source: "last-entry" };
+      return { value: "", source: "" };
+    }
+
+    function pamarkStartKmShouldApply(currentValue, initialValue, userEdited) {
+      return !userEdited && String(currentValue ?? "") === String(initialValue ?? "");
     }
 
     function pamarkFindTarget(sheet, vehicle, date, requireFree = true) {
@@ -9907,6 +10230,25 @@
       return response.json();
     }
 
+
+    // Hakee aloituskilometrien esitäytön ajolistasta ilman
+    // kirjautumisikkunaa: vain voimassa olevalla tokenilla, nykyinen
+    // jakso ensin ja edellinen jakso varalla. Virhe ei estä lomaketta.
+    async function pamarkFetchLatestEndKm({ date, vehicle, folder }) {
+      if (!googleDriveTokenIsValid() || !pamarkValidDate(date) || !vehicle) return null;
+      const folderId = pamarkParseFolderId(folder || "");
+      const names = [pamarkWorkbookName(date), pamarkWorkbookName(pamarkPreviousPeriodDate(date))];
+      for (const filename of names) {
+        const file = await pamarkFindWorkbook(filename, folderId);
+        if (!file) continue;
+        const bytes = await pamarkDownloadWorkbook(file, false);
+        const snapshot = (await PamarkXlsxDocument.open(bytes)).snapshot();
+        const found = pamarkLatestEndKmFromSheet(snapshot, vehicle, date);
+        if (found) return { ...found, filename };
+      }
+      return null;
+    }
+
     // Koko kirjaus: oikea jakson tiedosto, vain oman rivin yhdistäminen,
     // ristiriitasuojaus, ehdollinen kirjoitus, takaisinluku ja varmistus.
     // Uusi jakso luodaan edellisen jakson työkirjasta tyhjennettynä tai,
@@ -9999,12 +10341,16 @@
     function pamarkDraftFromWorkspace(endedServiceDate) {
       const stops = [...(driverRouteState?.ordered || []), ...(driverRouteState?.unresolved || [])];
       const last = pamarkLastEntry();
+      const morning = driverMorningStartNormalize(driverMorningStart, endedServiceDate);
+      const prefill = pamarkStartKmPrefill({ morningKm: morning?.startKm, lastEntryKm: last.endKm });
       return {
         date: endedServiceDate,
         vehicle: driverPlate || last.vehicle || "",
-        start: last.start || "",
+        start: morning?.startTime || last.start || "",
+        startSource: morning?.startTime ? "morning" : (last.start ? "last-entry" : ""),
         end: pamarkRoundToHalfHour(new Date()),
-        startKm: last.endKm || "",
+        startKm: prefill.value,
+        startKmSource: prefill.source,
         endKm: "",
         loadingHours: last.loadingHours || "",
         stops: String(pamarkStopCount(stops)),
@@ -10015,6 +10361,8 @@
     }
 
     let pamarkEntryInProgress = false;
+    let pamarkStartKmUserEdited = false;
+    let pamarkStartKmInitialValue = "";
     let pamarkEntryDone = false;
     let pamarkConflictPending = false;
 
@@ -10059,6 +10407,8 @@
     function openPamarkEntryModal(draft) {
       pamarkEntryDone = false;
       pamarkConflictPending = false;
+      pamarkStartKmUserEdited = false;
+      pamarkStartKmInitialValue = String(draft.startKm ?? "");
       const set = (id, value) => { const element = document.getElementById(id); if (element) element.value = value ?? ""; };
       set("pamarkDate", draft.date);
       set("pamarkVehicle", draft.vehicle);
@@ -10078,11 +10428,32 @@
       document.getElementById("pamarkEntrySummary").value = "";
       document.getElementById("pamarkEntrySave").disabled = false;
       document.getElementById("pamarkEntrySave").textContent = "Tallenna Pamark-rivi";
+      const startSource = document.getElementById("pamarkStartSource");
+      if (startSource) startSource.textContent = draft.startSource === "morning" ? "Aloituskellonaika aamulla kirjatusta aloituksesta." : draft.startSource === "last-entry" ? "Aloituskellonaika edellisestä kirjauksesta; tarkista." : "";
+      const kmSource = document.getElementById("pamarkStartKmSource");
+      if (kmSource) kmSource.textContent = draft.startKmSource === "morning" ? "Aloituskilometrit aamulla kirjatusta aloituksesta." : draft.startKmSource === "last-entry" ? "Aloituskilometrit edellisen kirjauksen lopetuskilometreistä; tarkista." : "";
       document.getElementById("pamarkEntryModal").classList.add("open");
+      if (draft.startKmSource !== "morning") void fetchPamarkStartKmFromSheet(draft);
+    }
+
+    async function fetchPamarkStartKmFromSheet(draft) {
+      try {
+        const found = await pamarkFetchLatestEndKm({ date: draft.date, vehicle: draft.vehicle, folder: draft.folder });
+        if (!found) return;
+        const input = document.getElementById("pamarkStartKm");
+        const modal = document.getElementById("pamarkEntryModal");
+        if (!input || !modal.classList.contains("open")) return;
+        if (!pamarkStartKmShouldApply(input.value, pamarkStartKmInitialValue, pamarkStartKmUserEdited)) return;
+        input.value = String(found.endKm);
+        pamarkStartKmInitialValue = input.value;
+        const kmSource = document.getElementById("pamarkStartKmSource");
+        if (kmSource) kmSource.textContent = `Aloituskilometrit esitäytetty ajolistasta: edellisen rivin (${found.date}) lopetuskilometrit (${found.filename}).`;
+      } catch (_) { /* Esitäyttö on valinnainen. */ }
     }
 
     function closePamarkEntryModal() {
       document.getElementById("pamarkEntryModal").classList.remove("open");
+      window.__lahetejakoMaybeApplyUpdate?.();
     }
 
     async function submitPamarkEntry() {
@@ -10119,6 +10490,7 @@
         status.style.color = "";
         saveButton.textContent = "Tallennettu ✓";
         showDriverSaveNotice("Pamark-rivi tallennettu Driveen.", "success");
+        savePersistentNotice("pamark-success", status.textContent, pamarkEntrySummaryText(entry));
         setTimeout(closePamarkEntryModal, 1600);
       } catch (error) {
         // Pamark-virhe ei peruuta päätettyä päivää. Arvot jäävät
@@ -10140,8 +10512,10 @@
         }
         status.style.color = "var(--danger)";
         saveButton.disabled = false;
+        savePersistentNotice(error?.name === "PamarkEntryConflict" ? "pamark-conflict" : "pamark-error", status.textContent, pamarkEntrySummaryText(entry));
       } finally {
         pamarkEntryInProgress = false;
+        window.__lahetejakoMaybeApplyUpdate?.();
       }
     }
 
@@ -10182,6 +10556,7 @@
       driverUploadStatus.style.display = "flex";
       driverUploadStatus.innerHTML = `<strong>Päivä päätetty ja tallennettu Driveen.</strong> Uusi päivä ${escapeHtml(dateText)} on auki: hae keikat Drivesta tai lataa PDF:t.${snapshotSaved ? " Edellisen päivän voi palauttaa alta." : " Edellisen päivän tilannekuvaa ei voitu tallentaa laitteelle, mutta PDF on Drivessa."} ${escapeHtml(cleanupText)}`;
       showDriverSaveNotice("Päivä päätetty. Uusi päivä on auki.", "success");
+      savePersistentNotice("day-end-success", `Päivä päätetty ja tallennettu Driveen. Uusi päivä ${dateText} on auki.`, cleanupText);
     }
 
     async function resetDriverWorkflow() {
@@ -10228,6 +10603,10 @@
       driverCombinedPdfDirty = false;
       updateDriverCombinedPdfDirtyIndicator();
       driverLoadingNotes = {};
+      driverMorningStart = null;
+      driverMorningStartKmEdited = false;
+      driverMorningStartFetchKey = "";
+      try { localStorage.removeItem(DRIVER_MORNING_START_KEY); } catch (_) { /* Uusi päivä alkaa silti tyhjästä. */ }
       driverResumePhase = null;
       setDriverPhase("upload", { save:false });
       driverAddressOverrides.clear();
@@ -10315,10 +10694,12 @@
           driverLoadingNotes = saved.loadingNotes;
           try { localStorage.setItem("lahetejako_driver_loading_notes_v1", JSON.stringify(driverLoadingNotes)); } catch (_) { /* Merkinnät ovat muistissa. */ }
         }
+        driverMorningStart = saved.morningStart || null;
         driverArchiveDate = isValidIsoDate(saved.archiveDate) ? saved.archiveDate : "";
         driverServiceDate = isValidIsoDate(saved.serviceDate)
           ? saved.serviceDate
           : (driverArchiveDate || localIsoDate());
+        driverMorningStart = driverMorningStartNormalize(driverMorningStart, driverServiceDate) || restoreDriverMorningStart(driverServiceDate);
         measurementsRefreshed = await refreshDriverRouteMeasurements(driverRouteState);
         if (driverRouteState?.readyRoute) void geocodeReadyDriverRouteInBackground(driverRouteState);
         updateDriverServiceDateControl();
@@ -10361,6 +10742,7 @@
     }
 
     window.addEventListener("pagehide", () => saveDriverSessionNow());
+    renderPersistentNotices();
     restoreLocalFolderHandle();
     restoreDriverSession();
 
