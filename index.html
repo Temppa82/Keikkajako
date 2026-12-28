@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.13</title>
+  <title>Lähetejako v2.14</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -868,7 +868,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.13</div>
+      <div style="font-weight:600; color:var(--text);">v2.14</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1618,7 +1618,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.13 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.14 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -8752,6 +8752,195 @@
       }
     }
 
+
+    // Automaattisiivous Päivän päätöksen jälkeen (v2.14). Puhtaat
+    // valintafunktiot erillään, jotta ne voidaan testata ilman selainta.
+    // Siivous poistaa vain uudelleen ladattavaa tai vanhentunutta dataa:
+    // vanhat PDF-tallenteet ja niiden varmuuskopiot (edellisen päivän
+    // avaimet säilyvät), jo synkronoitujen kohdekuvien välimuisti,
+    // vanhat sovellusvälimuistit ja vanhan geokoodausversion osumat.
+    // Asetukset, asiakasrekisteri, synkronointijono, odottavat kuvat,
+    // osoitekorjaukset ja previous-day-tilannekuva säilyvät aina.
+    function driverCleanupKeepPdfKeys(snapshot) {
+      const keys = new Set();
+      const addFile = file => {
+        if (file?.name && Number.isFinite(file.size) && Number.isFinite(file.lastModified)) {
+          keys.add(`${file.name}|${file.size}|${file.lastModified}`);
+        }
+      };
+      (snapshot?.files || []).forEach(addFile);
+      const route = snapshot?.routeState || {};
+      [...(route.ordered || []), ...(route.unresolved || []), ...(route.manualCandidates || [])].forEach(stop => {
+        if (stop?.originalKey) keys.add(stop.originalKey);
+        (stop?.files || []).forEach(entry => {
+          if (entry?.originalKey) keys.add(entry.originalKey);
+          addFile(entry?.originalFile);
+        });
+      });
+      return [...keys];
+    }
+
+    function driverCleanupPendingPhotoIds(customers, pendingMutations) {
+      const ids = new Set();
+      Object.values(customers || {}).forEach(customer => {
+        (customer?.photos || []).forEach(photo => { if (photo?.pending && photo.id) ids.add(photo.id); });
+      });
+      (pendingMutations || []).forEach(item => {
+        if (item?.type === "photo-add" && item.payload?.photo?.id) ids.add(item.payload.photo.id);
+      });
+      return [...ids];
+    }
+
+    function driverCleanupPhotoCacheKeysToDelete(keys, pendingPhotoIds) {
+      const pending = new Set(pendingPhotoIds || []);
+      return (keys || []).filter(key => typeof key === "string" && key.startsWith("info-photo:") && !pending.has(key.slice("info-photo:".length)));
+    }
+
+    function driverCleanupCacheNamesToDelete(names, currentCacheName) {
+      return (names || []).filter(name => typeof name === "string" && name.startsWith("lahetejako-") && name !== currentCacheName);
+    }
+
+    function driverCleanupPdfKeysToDelete(records, keepKeys) {
+      const keep = new Set(keepKeys || []);
+      return (records || []).map(record => record?.key).filter(key => key && !keep.has(key));
+    }
+
+    function driverCleanupBackupIdsToDelete(records, keepKeys) {
+      const keep = new Set(keepKeys || []);
+      const byKey = new Map();
+      (records || []).forEach(record => {
+        if (!record?.id) return;
+        if (!byKey.has(record.key)) byKey.set(record.key, []);
+        byKey.get(record.key).push(record);
+      });
+      const deleteIds = [];
+      byKey.forEach((items, key) => {
+        const sorted = [...items].sort((a, b) => String(b.backupAt || "").localeCompare(String(a.backupAt || "")));
+        // Säilytettävältä avaimelta jää uusin varmuuskopio, muilta ei yhtään.
+        deleteIds.push(...(keep.has(key) ? sorted.slice(1) : sorted).map(item => item.id));
+      });
+      return deleteIds;
+    }
+
+    function driverCleanupSessionKeysToDelete(keys) {
+      return (keys || []).filter(key => key && key !== "previous-day");
+    }
+
+    function driverCleanupGeoKeysToDelete(keys, geocoderVersion) {
+      return (keys || []).filter(key => /^(?:mml:|photon:|v\d+:a:|nominatim:)/.test(key) && !key.includes(geocoderVersion));
+    }
+
+    function driverCleanupSummaryText(result) {
+      const deleted = Number(result?.deletedCount) || 0;
+      const freedBytes = Number(result?.freedBytes) || 0;
+      const failedParts = Number(result?.failedParts) || 0;
+      if (!deleted && !failedParts) return "Automaattisiivous: poistettavaa vanhaa dataa ei ollut.";
+      const sizeText = freedBytes >= 1024 * 1024
+        ? `, vapautui noin ${(freedBytes / (1024 * 1024)).toFixed(1).replace(".", ",")} Mt`
+        : freedBytes > 0 ? `, vapautui noin ${Math.max(1, Math.round(freedBytes / 1024))} kt` : "";
+      const base = deleted
+        ? `Automaattisiivous poisti ${deleted} vanhaa kohdetta laitteelta${sizeText}.`
+        : "Automaattisiivous ei poistanut mitään.";
+      return failedParts
+        ? `${base} Siivous onnistui vain osittain (${failedParts} osa epäonnistui), mutta päivä on päätetty ja tallennettu.`
+        : base;
+    }
+
+    async function cleanupDriverLocalDataAfterDayEnd(snapshot) {
+      const result = { deletedCount: 0, freedBytes: 0, failedParts: 0 };
+      const keepPdfKeys = driverCleanupKeepPdfKeys(snapshot);
+      const pendingPhotoIds = driverCleanupPendingPhotoIds(appInfoDatabase?.customers, appInfoPendingMutations);
+      const recordBytes = record => Number(record?.annotatedBytes?.byteLength ?? record?.annotatedBytes?.length) || 0;
+      const scanStore = (database, storeName, onRecord) => new Promise((resolve, reject) => {
+        const request = database.transaction(storeName, "readonly").objectStore(storeName).openCursor();
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) return resolve();
+          try { onRecord(cursor.value); } catch (error) { return reject(error); }
+          cursor.continue();
+        };
+        request.onerror = () => reject(request.error);
+      });
+      const deleteFromStore = (database, storeName, keys) => new Promise((resolve, reject) => {
+        if (!keys.length) return resolve();
+        const transaction = database.transaction(storeName, "readwrite");
+        const store = transaction.objectStore(storeName);
+        keys.forEach(key => store.delete(key));
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error || new Error("Siivous keskeytyi"));
+      });
+      // IndexedDB: pdfs, backups, persistent (vain kuvavälimuisti) ja
+      // sessions (vain previous-day säilyy). Muita persistent-avaimia
+      // (asiakasrekisteri, kansiokahva, outboxit) ei kosketa.
+      try {
+        await withDriverPdfDatabase(async database => {
+          const pdfRecords = [];
+          await scanStore(database, "pdfs", record => pdfRecords.push({ key: record?.key, bytes: recordBytes(record) }));
+          const pdfKeys = driverCleanupPdfKeysToDelete(pdfRecords, keepPdfKeys);
+          const pdfKeySet = new Set(pdfKeys);
+          result.freedBytes += pdfRecords.filter(record => pdfKeySet.has(record.key)).reduce((sum, record) => sum + record.bytes, 0);
+          await deleteFromStore(database, "pdfs", pdfKeys);
+          result.deletedCount += pdfKeys.length;
+
+          const backupRecords = [];
+          await scanStore(database, "backups", record => backupRecords.push({ id: record?.id, key: record?.key, backupAt: record?.backupAt, bytes: recordBytes(record) }));
+          const backupIds = driverCleanupBackupIdsToDelete(backupRecords, keepPdfKeys);
+          const backupIdSet = new Set(backupIds);
+          result.freedBytes += backupRecords.filter(record => backupIdSet.has(record.id)).reduce((sum, record) => sum + record.bytes, 0);
+          await deleteFromStore(database, "backups", backupIds);
+          result.deletedCount += backupIds.length;
+
+          const photoCache = [];
+          await scanStore(database, "persistent", record => {
+            if (typeof record?.key === "string" && record.key.startsWith("info-photo:")) {
+              photoCache.push({ key: record.key, bytes: Math.floor(String(record.value?.dataUrl || "").length * 0.75) });
+            }
+          });
+          const photoKeys = driverCleanupPhotoCacheKeysToDelete(photoCache.map(item => item.key), pendingPhotoIds);
+          const photoKeySet = new Set(photoKeys);
+          result.freedBytes += photoCache.filter(item => photoKeySet.has(item.key)).reduce((sum, item) => sum + item.bytes, 0);
+          await deleteFromStore(database, "persistent", photoKeys);
+          result.deletedCount += photoKeys.length;
+
+          const sessionKeys = [];
+          await scanStore(database, "sessions", record => sessionKeys.push(record?.key));
+          const straySessionKeys = driverCleanupSessionKeysToDelete(sessionKeys);
+          await deleteFromStore(database, "sessions", straySessionKeys);
+          result.deletedCount += straySessionKeys.length;
+        });
+      } catch (error) {
+        result.failedParts++;
+        console.warn("Automaattisiivouksen IndexedDB-osa epäonnistui:", error);
+      }
+      // Cache Storage: vain vanhat sovellusversiot. Nykyinen
+      // sovelluskuori säilyy, jotta sovellus toimii offline.
+      try {
+        if (window.caches?.keys) {
+          const names = await caches.keys();
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.14");
+          const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
+          result.deletedCount += outcomes.filter(Boolean).length;
+          if (outcomes.some(done => !done)) result.failedParts++;
+        }
+      } catch (error) {
+        result.failedParts++;
+        console.warn("Automaattisiivouksen välimuistiosa epäonnistui:", error);
+      }
+      // Geokoodausvälimuisti: vain vanhan version osumat. Nykyiset
+      // osumat säilyvät, koska ne nopeuttavat seuraavaa päivää.
+      try {
+        const geoKeys = driverCleanupGeoKeysToDelete(Object.keys(geoCache || {}), GEOCODER_VERSION);
+        geoKeys.forEach(key => { delete geoCache[key]; });
+        if (geoKeys.length) saveGeoCache();
+        result.deletedCount += geoKeys.length;
+      } catch (error) {
+        result.failedParts++;
+        console.warn("Automaattisiivouksen geokoodausosa epäonnistui:", error);
+      }
+      return result;
+    }
+
     // Päivän päätös onnistuneen Drive-tallennuksen jälkeen: edellisen
     // päivän tilannekuva laitteelle, työtila tyhjäksi ja uusi päivä
     // auki PDF-lista-vaiheessa seuraavalla ajopäivällä.
@@ -8775,9 +8964,19 @@
         }
       } catch (_) { /* Ajopäivä asetetaan silti näkymään. */ }
       await clearDriverWorkspace(newServiceDate);
+      // Automaattisiivous vasta onnistuneen Drive-tallennuksen ja uuden
+      // päivän avaamisen jälkeen. Siivouksen epäonnistuminen ei estä
+      // päivän päätöstä eikä uuden päivän käyttöä.
+      let cleanupText;
+      try {
+        cleanupText = driverCleanupSummaryText(await cleanupDriverLocalDataAfterDayEnd(snapshot));
+      } catch (error) {
+        console.warn("Automaattisiivous epäonnistui:", error);
+        cleanupText = "Automaattisiivous ei onnistunut, mutta päivä on päätetty ja tallennettu Driveen.";
+      }
       const dateText = new Intl.DateTimeFormat("fi-FI").format(new Date(`${newServiceDate}T12:00:00`));
       driverUploadStatus.style.display = "flex";
-      driverUploadStatus.innerHTML = `<strong>Päivä päätetty ja tallennettu Driveen.</strong> Uusi päivä ${escapeHtml(dateText)} on auki: hae keikat Drivesta tai lataa PDF:t.${snapshotSaved ? " Edellisen päivän voi palauttaa alta." : " Edellisen päivän tilannekuvaa ei voitu tallentaa laitteelle, mutta PDF on Drivessa."}`;
+      driverUploadStatus.innerHTML = `<strong>Päivä päätetty ja tallennettu Driveen.</strong> Uusi päivä ${escapeHtml(dateText)} on auki: hae keikat Drivesta tai lataa PDF:t.${snapshotSaved ? " Edellisen päivän voi palauttaa alta." : " Edellisen päivän tilannekuvaa ei voitu tallentaa laitteelle, mutta PDF on Drivessa."} ${escapeHtml(cleanupText)}`;
       showDriverSaveNotice("Päivä päätetty. Uusi päivä on auki.", "success");
     }
 
