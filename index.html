@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.15</title>
+  <title>Lähetejako v2.16</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -868,7 +868,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.15</div>
+      <div style="font-weight:600; color:var(--text);">v2.16</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1122,7 +1122,7 @@
         <button class="btn btn-secondary" id="btnDriverLoadingPreviewNext" type="button">Seuraava PDF →</button>
       </div>
       <div style="margin-top:.7rem;padding:.7rem;border:1px solid var(--border);border-radius:8px;">
-        <div class="modal-fields"><div><label for="driverLoadingPreviewAddress">Toimitusosoite</label><input type="text" id="driverLoadingPreviewAddress" placeholder="Katuosoite, postinumero ja kaupunki"></div></div>
+        <div class="modal-fields"><div><label for="driverLoadingPreviewAddress">Toimitusosoite</label><input type="text" id="driverLoadingPreviewAddress" enterkeyhint="done" placeholder="Katuosoite, postinumero ja kaupunki"></div></div>
         <div class="actions" style="margin-top:.55rem;"><button type="button" class="btn btn-primary" id="btnDriverLoadingPreviewSaveAddress">Tallenna osoite</button><button type="button" class="btn btn-secondary" id="btnDriverLoadingPreviewChooseMap">📍 Korjaa purkupaikka kartalla</button></div>
         <div id="driverLoadingPreviewAddressStatus" class="modal-file-meta" style="min-height:1.2em;margin-top:.45rem;"></div>
       </div>
@@ -1150,7 +1150,7 @@
       <div class="modal-fields" style="grid-template-columns:minmax(0,1fr) auto; align-items:end;">
         <div>
           <label for="driverPreviewAddress">Toimitusosoite</label>
-          <input type="text" id="driverPreviewAddress" placeholder="Katuosoite, postinumero ja kaupunki" />
+          <input type="text" id="driverPreviewAddress" enterkeyhint="done" placeholder="Katuosoite, postinumero ja kaupunki" />
         </div>
         <button type="button" class="btn btn-primary" id="driverPreviewSaveAddress">Tallenna osoite</button>
       </div>
@@ -1185,7 +1185,7 @@
       <div class="modal-fields">
         <div>
           <label for="driverEntryText" id="driverEntryLabel">Vastaanottajan nimi / kuittaus</label>
-          <textarea id="driverEntryText" rows="5" style="width:100%; resize:vertical; padding:0.65rem 0.7rem; background:var(--bg); border:1px solid var(--border); border-radius:6px; color:var(--text); font:inherit;"></textarea>
+          <textarea id="driverEntryText" enterkeyhint="done" rows="5" style="width:100%; resize:vertical; padding:0.65rem 0.7rem; background:var(--bg); border:1px solid var(--border); border-radius:6px; color:var(--text); font:inherit;"></textarea>
         </div>
       </div>
       <div id="driverEntryPhotoSection" hidden>
@@ -1215,7 +1215,7 @@
         <input type="checkbox" id="driverUnloadableToggle" style="width:auto;">
         <span><strong>Lava purettu</strong><span class="modal-file-meta" style="display:block;margin-top:.2rem;">Purettu lava korvataan kuljetusvaiheen tavaramäärissä alla annetulla kollimäärällä. Rullakot säilyvät ennallaan.</span></span>
       </label>
-      <div class="modal-fields" style="margin-top:.8rem;"><div><label for="driverUnloadedPackageCount">Puretusta lavasta syntyneet kollit</label><input type="number" id="driverUnloadedPackageCount" min="0" step="1" inputmode="numeric" placeholder="0" /></div></div>
+      <div class="modal-fields" style="margin-top:.8rem;"><div><label for="driverUnloadedPackageCount">Puretusta lavasta syntyneet kollit</label><input type="number" id="driverUnloadedPackageCount" enterkeyhint="done" min="0" step="1" inputmode="numeric" placeholder="0" /></div></div>
       <div class="modal-actions"><button class="btn btn-secondary" id="driverUnloadableCancel" type="button">Peruuta</button><button class="btn btn-primary" id="driverUnloadableSave" type="button">Tallenna merkintä</button></div>
     </div>
   </div>
@@ -1379,7 +1379,7 @@
         </div>
         <div>
           <label for="pamarkVehicle">Ajoneuvo (rekisterinumero)</label>
-          <input type="text" id="pamarkVehicle" placeholder="esim. ABC-123" autocomplete="off" />
+          <input type="text" id="pamarkVehicle" enterkeyhint="done" placeholder="esim. ABC-123" autocomplete="off" />
           <div class="modal-file-meta" style="margin-top:0.35rem;">Rivi kirjoitetaan ajolistan tähän autoon kuuluvaan osioon. Oletus tulee asetusten rekisterinumerosta.</div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;">
@@ -1399,31 +1399,31 @@
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;">
           <div>
             <label for="pamarkStartKm">Aloituskilometrit</label>
-            <input type="number" id="pamarkStartKm" min="0" step="1" inputmode="numeric" />
+            <input type="number" id="pamarkStartKm" enterkeyhint="done" min="0" step="1" inputmode="numeric" />
           </div>
           <div>
             <label for="pamarkEndKm">Lopetuskilometrit</label>
-            <input type="number" id="pamarkEndKm" min="0" step="1" inputmode="numeric" />
+            <input type="number" id="pamarkEndKm" enterkeyhint="done" min="0" step="1" inputmode="numeric" />
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;">
           <div>
             <label for="pamarkLoadingHours">Lastausaika (tuntia)</label>
-            <input type="number" id="pamarkLoadingHours" min="0" step="0.5" inputmode="decimal" placeholder="esim. 1,5" />
+            <input type="number" id="pamarkLoadingHours" enterkeyhint="done" min="0" step="0.5" inputmode="decimal" placeholder="esim. 1,5" />
           </div>
           <div>
             <label for="pamarkStops">Paikkoja</label>
-            <input type="number" id="pamarkStops" min="0" step="1" inputmode="numeric" />
+            <input type="number" id="pamarkStops" enterkeyhint="done" min="0" step="1" inputmode="numeric" />
           </div>
         </div>
         <div>
           <label for="pamarkRoute">Reitti</label>
-          <input type="text" id="pamarkRoute" placeholder="Vantaa - Espoo - Vantaa" autocomplete="off" />
+          <input type="text" id="pamarkRoute" enterkeyhint="done" placeholder="Vantaa - Espoo - Vantaa" autocomplete="off" />
           <div class="modal-file-meta" style="margin-top:0.35rem;">Kaupungit ajojärjestyksessä. Paikat ja reitti on laskettu päivän keikoista, tarkista ja korjaa tarvittaessa.</div>
         </div>
         <div>
           <label for="pamarkFolder">Ajolistat-kansion linkki (valinnainen)</label>
-          <input type="text" id="pamarkFolder" placeholder="Liitä jaetun kansion linkki Driveista" autocomplete="off" />
+          <input type="text" id="pamarkFolder" enterkeyhint="done" placeholder="Liitä jaetun kansion linkki Driveista" autocomplete="off" />
           <div class="modal-file-meta" style="margin-top:0.35rem;">Tyhjänä ajolista etsitään tiedostonimellä koko Drivesta. Jos samannimisiä on useita tai uusi jakso pitää luoda, anna kansion linkki. Linkki muistetaan tällä laitteella.</div>
         </div>
         <div>
@@ -1586,9 +1586,9 @@
       <details id="customerInfoAddPanel" style="margin-top:.8rem;">
         <summary class="btn btn-primary" style="display:inline-flex;cursor:pointer;">➕ Lisää</summary>
         <div class="modal-fields" style="margin-top:.8rem;">
-          <div><label for="customerInfoContactName">Yhteyshenkilö / selite</label><input type="text" id="customerInfoContactName" placeholder="Esimerkiksi ravintolapäällikkö" /></div>
-          <div><label for="customerInfoPhone">Puhelinnumero</label><input type="tel" id="customerInfoPhone" placeholder="Esimerkiksi 040 123 4567" /></div>
-          <div><label for="customerInfoDoorCode">Ovikoodi tai kulkuohje</label><input type="text" id="customerInfoDoorCode" placeholder="Esimerkiksi takaovi, koodi 1234" /></div>
+          <div><label for="customerInfoContactName">Yhteyshenkilö / selite</label><input type="text" id="customerInfoContactName" enterkeyhint="done" placeholder="Esimerkiksi ravintolapäällikkö" /></div>
+          <div><label for="customerInfoPhone">Puhelinnumero</label><input type="tel" id="customerInfoPhone" enterkeyhint="done" placeholder="Esimerkiksi 040 123 4567" /></div>
+          <div><label for="customerInfoDoorCode">Ovikoodi tai kulkuohje</label><input type="text" id="customerInfoDoorCode" enterkeyhint="done" placeholder="Esimerkiksi takaovi, koodi 1234" /></div>
           <div><label for="customerInfoNote">Muu tarpeellinen tieto</label><textarea id="customerInfoNote" rows="4" style="width:100%;resize:vertical;padding:.65rem .7rem;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font:inherit;"></textarea></div>
         </div>
         <button class="btn btn-success" id="btnCustomerInfoSave" type="button" style="margin-top:.7rem;">Tallenna AppInfoon</button>
@@ -1693,7 +1693,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.15 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.16 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -5001,6 +5001,42 @@
       queueDriverSessionSave();
     }
 
+    // Enter-näppäimen tallennus (v2.16): päätös puhtaana funktiona, jotta
+    // se voidaan testata ilman selainta. textareaMode: "plain" = pelkkä
+    // Enter tallentaa (Shift+Enter rivinvaihto), "ctrl" = vain Ctrl/Cmd+Enter
+    // tallentaa ja pelkkä Enter tekee rivinvaihdon, "none" = ei tallennusta.
+    function enterSaveDecision(event, target, textareaMode) {
+      if (!event || event.key !== "Enter" || event.isComposing || event.altKey) return false;
+      if (!target || target.disabled || target.readOnly) return false;
+      const tag = String(target.tagName || "").toUpperCase();
+      if (tag === "TEXTAREA") {
+        if (textareaMode === "plain") return !event.shiftKey;
+        if (textareaMode === "ctrl") return !!(event.ctrlKey || event.metaKey);
+        return false;
+      }
+      if (tag !== "INPUT") return false;
+      const type = String(target.type || "text").toLowerCase();
+      const excluded = ["checkbox", "radio", "file", "button", "submit", "reset", "date", "time", "datetime-local", "month", "week", "range", "color", "hidden", "image"];
+      return !excluded.includes(type);
+    }
+
+    // Kytkee Enter-tallennuksen kenttiin. Sama käsittelijä kuin
+    // tallennuspainikkeella, joten validointi ja virheet ovat samat.
+    // Painikkeet, valikot ja valintaruudut eivät koskaan laukaise tätä,
+    // koska kuuntelija on vain annetuissa kentissä ja päätösfunktio
+    // hylkää muut elementtityypit.
+    function bindEnterToSave(fields, save, textareaMode) {
+      (Array.isArray(fields) ? fields : [fields]).forEach(field => {
+        if (!field) return;
+        field.addEventListener("keydown", event => {
+          const mode = typeof textareaMode === "function" ? textareaMode() : textareaMode;
+          if (!enterSaveDecision(event, field, mode)) return;
+          event.preventDefault();
+          save();
+        });
+      });
+    }
+
     function openDriverEntry(stopId, mode) {
       const stop = findDriverRouteStop(stopId);
       if (!stop) return;
@@ -5017,6 +5053,7 @@
       renderDriverEntryPhotos();
       driverEntrySaveStatus.textContent = "Tallennus kirjoittaa muutoksen heti PDF:ään.";
       driverEntrySave.disabled = false;
+      driverEntryText.setAttribute("enterkeyhint", isConfirmation ? "done" : "enter");
       driverEntryModal.hidden = false;
       driverEntryModal.classList.add("open");
       setTimeout(() => driverEntryText.focus(), 50);
@@ -5148,12 +5185,16 @@
       stop.pdfSavedAt = new Intl.DateTimeFormat("fi-FI", { hour: "2-digit", minute: "2-digit" }).format(new Date());
     }
 
+    let driverEntrySaving = false;
     async function saveDriverEntry() {
+      if (driverEntrySaving) return;
       const stop = findDriverRouteStop(driverEntryStopId);
       if (!stop) return closeDriverEntry();
       const value = driverEntryText.value.trim();
+      if (driverEntryMode === "confirmation" && !value) return driverEntryText.focus();
+      driverEntrySaving = true;
+      try {
       if (driverEntryMode === "confirmation") {
-        if (!value) return driverEntryText.focus();
         stop.confirmation = value;
         const confirmationNow = new Date();
         const confirmationDate = new Intl.DateTimeFormat("fi-FI", {
@@ -5194,6 +5235,12 @@
       } finally {
         driverEntrySave.disabled = false;
         driverEntrySave.textContent = "Tallenna merkintä";
+        driverEntrySaving = false;
+      }
+      } catch (error) {
+        // saveDriverEntry ei saa kaataa näkymää odottamattomaan virheeseen.
+        console.error(error);
+        driverEntrySaving = false;
       }
     }
 
@@ -8308,6 +8355,10 @@
       if (event.target === driverSettingsModal) driverSettingsModal.classList.remove("open");
     });
     document.getElementById("pamarkEntrySave").addEventListener("click", submitPamarkEntry);
+    // Enter tallentaa Pamark-rivin teksti-/numerokentistä, mutta ei
+    // ristiriitatilanteessa: olemassa olevan rivin korvaus vaatii aina
+    // nimenomaisen painikkeen painalluksen.
+    bindEnterToSave(["pamarkVehicle", "pamarkStartKm", "pamarkEndKm", "pamarkLoadingHours", "pamarkStops", "pamarkRoute", "pamarkFolder"].map(id => document.getElementById(id)), () => { if (!pamarkConflictPending) submitPamarkEntry(); });
     document.getElementById("pamarkEntrySkip").addEventListener("click", closePamarkEntryModal);
     document.getElementById("pamarkEntryModal").addEventListener("click", event => {
       if (event.target === event.currentTarget) closePamarkEntryModal();
@@ -8474,6 +8525,9 @@
     });
     document.getElementById("driverEntryCancel").addEventListener("click", closeDriverEntry);
     document.getElementById("driverEntrySave").addEventListener("click", saveDriverEntry);
+    // Kuittauksessa (vastaanottajan nimi) Enter tallentaa; varaumissa
+    // pelkkä Enter tekee rivinvaihdon ja Ctrl/Cmd+Enter tallentaa.
+    bindEnterToSave(driverEntryText, saveDriverEntry, () => driverEntryMode === "confirmation" ? "plain" : "ctrl");
     btnDriverEntryPhotoCamera.addEventListener("click", () => driverEntryPhotoCameraInput.click());
     btnDriverEntryPhotoGallery.addEventListener("click", () => driverEntryPhotoGalleryInput.click());
     driverEntryPhotoCameraInput.addEventListener("change", event => { handleDriverEntryPhotoFile(event.target.files?.[0]); event.target.value = ""; });
@@ -8493,6 +8547,7 @@
     driverEntryModal.addEventListener("click", event => { if (event.target === driverEntryModal) closeDriverEntry(); });
     document.getElementById("driverUnloadableCancel").addEventListener("click", closeDriverUnloadable);
     document.getElementById("driverUnloadableSave").addEventListener("click", saveDriverUnloadable);
+    bindEnterToSave(driverUnloadedPackageCount, saveDriverUnloadable);
     driverUnloadableModal.addEventListener("click", event => { if (event.target === driverUnloadableModal) closeDriverUnloadable(); });
     btnDownloadCompletedDriverPdf.addEventListener("click", async () => {
       if (!ensureDriverPdfFileName()) return;
@@ -8596,6 +8651,7 @@
       renderDriverLoadingPreview();
     });
     btnDriverLoadingPreviewSaveAddress.addEventListener("click", saveDriverLoadingPreviewAddress);
+    bindEnterToSave(driverLoadingPreviewAddress, saveDriverLoadingPreviewAddress);
     btnDriverLoadingPreviewChooseMap.addEventListener("click", openDriverLoadingPreviewCoordinatePicker);
     btnDriverLoadingPrev.addEventListener("click", async () => {
       if (driverLoadingIndex <= 0) return;
@@ -8786,6 +8842,8 @@
     const closeCustomerInfo = () => { rememberCustomerInfoDraft(); customerInfoRequestId++; customerInfoModal.classList.remove("open"); };
     document.getElementById("btnCustomerInfoClose").addEventListener("click", closeCustomerInfo);
     document.getElementById("btnCustomerInfoSave").addEventListener("click", saveCustomerInfo);
+    bindEnterToSave([customerInfoContactName, customerInfoPhone, customerInfoDoorCode], saveCustomerInfo);
+    bindEnterToSave(customerInfoNote, saveCustomerInfo, "ctrl");
     btnCustomerInfoPhotoCamera.addEventListener("click", () => customerInfoPhotoCameraInput.click());
     btnCustomerInfoPhotoGallery.addEventListener("click", () => customerInfoPhotoGalleryInput.click());
     customerInfoPhotoCameraInput.addEventListener("change", event => { handleCustomerInfoPhotoFile(event.target.files?.[0]); event.target.value = ""; });
@@ -9002,7 +9060,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.15");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.16");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
