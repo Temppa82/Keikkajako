@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.18</title>
+  <title>Lähetejako v2.19</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -868,7 +868,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.18</div>
+      <div style="font-weight:600; color:var(--text);">v2.19</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -981,6 +981,7 @@
       </nav>
       <div id="driverCloudActions" style="display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin-bottom:.75rem;padding:.65rem .75rem;background:var(--card);border:1px solid var(--border);border-radius:10px;">
         <button class="btn btn-primary" id="btnSaveDriverToDrive" type="button">☁️ Tallenna Driveen</button>
+        <button class="btn btn-primary" id="btnDriverDriveRetry" type="button" hidden>🔐 Kirjaudu Driveen ja jatka</button>
         <div id="driverCloudSyncStatus" class="modal-file-meta" role="status" aria-live="polite">PDF tallennetaan työn aikana vain laitteelle. Driveen tallennus tehdään tästä painikkeesta tai Päivän päätös -toiminnolla.</div>
       </div>
       <div class="card driver-upload-card" id="driverUploadCard">
@@ -1368,6 +1369,18 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="driverDayEndModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="driverDayEndTitle" style="max-width:min(560px,96vw);">
+      <h3 id="driverDayEndTitle">✅ Päivän päätös</h3>
+      <div id="driverDayEndText" class="modal-file-meta" style="white-space:pre-line;margin-bottom:.8rem;"></div>
+      <div class="modal-file-meta" style="margin-bottom:.8rem;">Jos Google Drive -kirjautuminen on vanhentunut, kirjautumisikkuna avataan heti vahvistuspainikkeen napautuksesta ennen PDF:n rakentamista, jotta selain ei estä ponnahdusikkunaa.</div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="driverDayEndCancel" type="button">Peruuta</button>
+        <button class="btn btn-primary" id="driverDayEndConfirm" type="button">✅ Päätä päivä ja tallenna Driveen</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="pamarkEntryModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pamarkEntryTitle" style="max-width:min(560px,96vw);">
       <h3 id="pamarkEntryTitle">📋 Pamark-ajolistan rivi</h3>
@@ -1693,7 +1706,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.18 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.19 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1798,6 +1811,7 @@
     const driverEndAddress = document.getElementById("driverEndAddress");
     const driverRouteCard = document.getElementById("driverRouteCard");
     const btnSaveDriverToDrive = document.getElementById("btnSaveDriverToDrive");
+    const btnDriverDriveRetry = document.getElementById("btnDriverDriveRetry");
     const driverCloudSyncStatus = document.getElementById("driverCloudSyncStatus");
     const driverRouteSummary = document.getElementById("driverRouteSummary");
     const driverRouteList = document.getElementById("driverRouteList");
@@ -2744,6 +2758,52 @@
       saveGoogleDriveSettings();
     }
 
+    // Google Identity Services kertoo popup-eston error_callbackissa
+    // tyypillä popup_failed_to_open. Selain estää ikkunan, jos
+    // token-pyyntö tehdään vasta pitkän await-ketjun (esim. PDF:n
+    // rakentamisen) jälkeen, kun napautuksen käyttäjäele on vanhentunut.
+    function googlePopupBlockedError(error) {
+      const type = String(error?.code || error?.type || error?.googleErrorType || "");
+      const message = String(error?.message || error || "");
+      return type === "popup_failed_to_open" || /(?:failed to open popup|popup.*blocked)|ponnahdusikkuna.*est/i.test(message);
+    }
+
+    function googleSignInErrorText(error, service = "Google Drive") {
+      const type = String(error?.type || error?.code || "");
+      if (type === "popup_failed_to_open") {
+        return `Selain esti ${service} -kirjautumisen ponnahdusikkunan. Napauta kirjautumispainiketta uudelleen, niin ikkuna avataan suoraan napautuksesta.`;
+      }
+      if (type === "popup_closed") {
+        return `${service} -kirjautumisikkuna suljettiin ennen kirjautumisen valmistumista. Yritä uudelleen.`;
+      }
+      return error?.message || type || `${service} -kirjautuminen keskeytyi.`;
+    }
+
+    // Mitä käyttäjälle kerrotaan ja mitä painike tekee, kun kirjautumisen
+    // ponnahdusikkuna estettiin kesken virran. Uusi napautus on tuore
+    // käyttäjäele, joten kirjautuminen avautuu; jo tehdyt vaiheet eivät
+    // toistu vaarallisesti (sama PDF korvautuu, Pamark-rivi on
+    // idempotentti/ristiriitasuojattu, päivä päätetään vasta tallennuksen
+    // onnistuttua).
+    function drivePopupRetryPlan(context) {
+      if (context === "day-end") {
+        return {
+          buttonText: "🔐 Kirjaudu Driveen ja päätä päivä",
+          statusText: "Selain esti Google Drive -kirjautumisen ponnahdusikkunan. Päivää ei ole vielä päätetty eikä työtilaa tyhjennetty; kuittaukset ja varaumat säilyvät laitteella. Napauta kirjautumispainiketta, niin kirjautuminen avataan suoraan napautuksesta ja päivän päätös jatkuu tallennuksella, uuden päivän avauksella ja Pamark-lomakkeella."
+        };
+      }
+      if (context === "pamark") {
+        return {
+          buttonText: "🔐 Kirjaudu Driveen ja tallenna rivi",
+          statusText: "Selain esti Google Drive -kirjautumisen ponnahdusikkunan. Päivä on päätetty ja tallennettu Driveen, mutta Pamark-riviä ei ole vielä kirjoitettu. Syötetyt arvot säilyvät lomakkeessa ja alla kopioitavina. Napauta kirjautumispainiketta, niin kirjautuminen avataan suoraan napautuksesta ja rivi tallennetaan."
+        };
+      }
+      return {
+        buttonText: "🔐 Kirjaudu Driveen ja jatka",
+        statusText: "Selain esti Google Drive -kirjautumisen ponnahdusikkunan. Tallennus jäi kesken, mutta työtila, kuittaukset ja varaumat säilyvät laitteella. Napauta kirjautumispainiketta, niin kirjautuminen avataan suoraan napautuksesta ja tallennus jatkuu."
+      };
+    }
+
     function googleDriveTokenIsValid() {
       return !!googleDriveAccessToken && Date.now() < googleDriveTokenExpiresAt - 60000;
     }
@@ -2796,7 +2856,7 @@
             googleDriveTokenExpiresAt = Date.now() + Math.max(60, Number(response.expires_in) || 3600) * 1000;
             resolve();
           },
-          error_callback: error => reject(new Error(error?.message || error?.type || "Google-kirjautuminen keskeytyi."))
+          error_callback: error => reject(Object.assign(new Error(googleSignInErrorText(error, "Google Drive")), { code: error?.type || "GOOGLE_SIGN_IN_FAILED", googleErrorType: error?.type || "" }))
         });
         googleDriveTokenClient.requestAccessToken({ prompt: googleDriveAccessToken ? "" : "consent" });
       });
@@ -3285,7 +3345,7 @@
             gmailTokenExpiresAt = Date.now() + Math.max(60, Number(response.expires_in) || 3600) * 1000;
             resolve();
           },
-          error_callback:error => reject(new Error(error?.message || error?.type || "Gmail-kirjautuminen keskeytyi."))
+          error_callback:error => reject(Object.assign(new Error(googleSignInErrorText(error, "Gmail")), { code: error?.type || "GOOGLE_SIGN_IN_FAILED", googleErrorType: error?.type || "" }))
         });
         gmailTokenClient.requestAccessToken({ prompt:gmailAccessToken ? "" : "consent" });
       });
@@ -4490,8 +4550,13 @@
     async function saveDriverWorkToDrive({dayEnd = false} = {}) {
       if (!driverRouteState?.ordered?.length) throw new Error("Muodosta ensin ajojärjestys.");
       if (!ensureDriverPdfFileName()) throw Object.assign(new Error("Anna PDF-tiedostolle nimi."), {code:"FILE_NAME_REQUIRED"});
-      await ensureDriverCombinedPdfCurrent({downloadFallback:false});
+      // Drive-kirjautuminen (ponnahdusikkuna) heti napautuksen
+      // käyttäjäeleen yhteydessä ENNEN yhdistetyn PDF:n rakentamista.
+      // PDF:n rakentaminen voi kestää sekunteja, ja sen jälkeen selain
+      // estää kirjautumisikkunan vanhentuneen käyttäjäeleen vuoksi.
+      updateDriverCloudSyncStatus(dayEnd ? "Päätetään päivää: yhdistetään Driveen…" : "Yhdistetään Driveen…");
       const mode = await ensureExplicitDriverDriveDestination();
+      await ensureDriverCombinedPdfCurrent({downloadFallback:false});
       const pendingBefore = appInfoPendingMutations.length;
       let pdfSaved = false;
       let appInfoSynced = false;
@@ -8438,14 +8503,46 @@
       }
     });
     btnOptimizeDriverRoute.addEventListener("click", () => optimizeDriverRoute(false));
+    // Kun kirjautumisen ponnahdusikkuna estetään, virta ei kaadu
+    // umpikujaan: näytetään painike, jonka napautus on tuore
+    // käyttäjäele ja jatkaa samaa tallennusta/päivän päätöstä.
+    // Uudelleenyritys on idempotentti: sama PDF-tiedosto korvautuu
+    // Driveen, asiakkaat.json-synkronointi toistuu turvallisesti ja
+    // päivä päätetään vasta onnistuneen tallennuksen jälkeen.
+    let driverDriveRetryAction = null;
+    function hideDriverDriveRetry() {
+      driverDriveRetryAction = null;
+      if (btnDriverDriveRetry) btnDriverDriveRetry.hidden = true;
+    }
+    function showDriverDriveRetry(context, action) {
+      const plan = drivePopupRetryPlan(context);
+      driverDriveRetryAction = action;
+      if (btnDriverDriveRetry) {
+        btnDriverDriveRetry.textContent = plan.buttonText;
+        btnDriverDriveRetry.hidden = false;
+        btnDriverDriveRetry.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      driverCloudSyncStatus.innerHTML = `<strong style="color:var(--danger)">Kirjautumisikkuna estettiin.</strong> ${escapeHtml(plan.statusText)}`;
+    }
+    btnDriverDriveRetry.addEventListener("click", () => {
+      const action = driverDriveRetryAction;
+      hideDriverDriveRetry();
+      // Kutsu synkronisesti napautuksesta, jotta käyttäjäele säilyy
+      // kirjautumisikkunan avaamiseen asti.
+      if (action) action();
+    });
+
     async function handleExplicitDriverDriveSave(button) {
       const compact = button === btnSaveDriverTransportToDrive || button === btnSaveDriverLoadingToDrive;
+      hideDriverDriveRetry();
       button.disabled = true;
       button.innerHTML = `<span class="spinner"></span> ${compact ? "Drive…" : "Tallennetaan Driveen…"}`;
       try {
         await saveDriverWorkToDrive();
       } catch (error) {
-        if (error?.code !== "FILE_NAME_REQUIRED") updateDriverCloudSyncStatus(`Drive-tallennus epäonnistui: ${error.message || String(error)}`);
+        if (googlePopupBlockedError(error)) {
+          showDriverDriveRetry("drive-save", () => handleExplicitDriverDriveSave(button));
+        } else if (error?.code !== "FILE_NAME_REQUIRED") updateDriverCloudSyncStatus(`Drive-tallennus epäonnistui: ${error.message || String(error)}`);
       } finally {
         button.disabled = false;
         button.textContent = compact ? "💾 ☁ PDF" : "☁️ Tallenna Driveen";
@@ -8704,28 +8801,63 @@
         updateDriverCombinedPdfDirtyIndicator();
       }
     });
+    let driverDayEndInProgress = false;
+    async function performDriverDayEnd() {
+      if (!driverRouteState || driverDayEndInProgress) return;
+      driverDayEndInProgress = true;
+      hideDriverDriveRetry();
+      btnFinishDriverLoad.disabled = true;
+      btnFinishDriverLoad.innerHTML = `<span class="spinner"></span> Päätetään päivää…`;
+      try {
+        await saveDriverWorkToDrive({dayEnd:true});
+      } catch (error) {
+        // Tallennuksen epäonnistuessa päivää ei päätetä eikä
+        // työtilaa tyhjennetä. Popup-estossa tarjotaan jatkoa
+        // painikkeella, jonka napautus avaa kirjautumisen tuoreella
+        // käyttäjäeleellä; tallennus toistuu idempotentisti.
+        driverDayEndInProgress = false;
+        btnFinishDriverLoad.disabled = false;
+        btnFinishDriverLoad.textContent = "✅ Päivän päätös";
+        if (googlePopupBlockedError(error)) {
+          showDriverDriveRetry("day-end", () => performDriverDayEnd());
+        } else {
+          driverCloudSyncStatus.innerHTML = `<strong style="color:var(--danger)">Päivän päätös jäi kesken:</strong> ${escapeHtml(error.message || String(error))} Päivää ei päätetty eikä työtilaa tyhjennetty.`;
+        }
+        return;
+      }
+      const pamarkDraft = pamarkDraftFromWorkspace(driverArchiveDate || driverServiceDate);
+      await finishDriverDayAndOpenNewDay();
+      driverDayEndInProgress = false;
+      btnFinishDriverLoad.disabled = false;
+      openPamarkEntryModal(pamarkDraft);
+    }
+    // Vahvistus sivun omalla painikkeella natiivin confirm()-ikkunan
+    // sijaan: vahvistuspainikkeen napautus on tuore käyttäjäele, josta
+    // Drive-kirjautumisen ponnahdusikkuna avautuu ennen PDF:n
+    // rakentamista. confirm()-ikkunan lukeminen ja PDF:n rakentaminen
+    // vanhensivat eleen, ja selain esti kirjautumisikkunan.
+    function openDriverDayEndModal() {
+      document.getElementById("driverDayEndText").textContent = driverDayEndConfirmationText(driverWorkspaceSummary());
+      document.getElementById("driverDayEndModal").classList.add("open");
+    }
+    function closeDriverDayEndModal() {
+      document.getElementById("driverDayEndModal").classList.remove("open");
+    }
+    document.getElementById("driverDayEndCancel").addEventListener("click", closeDriverDayEndModal);
+    document.getElementById("driverDayEndModal").addEventListener("click", event => {
+      if (event.target === event.currentTarget) closeDriverDayEndModal();
+    });
+    document.getElementById("driverDayEndConfirm").addEventListener("click", () => {
+      closeDriverDayEndModal();
+      // Synkroninen kutsu napautuksesta käyttäjäeleen säilyttämiseksi.
+      performDriverDayEnd();
+    });
     btnFinishDriverLoad.addEventListener("click", async () => {
       if (!driverRouteState) return;
       const isDayEnd = driverTransportIsFinalLoad();
       const returnIndex = driverTransportReturnIndex();
       if (isDayEnd) {
-        if (!confirm(driverDayEndConfirmationText(driverWorkspaceSummary()))) return;
-        btnFinishDriverLoad.disabled = true;
-        btnFinishDriverLoad.innerHTML = `<span class="spinner"></span> Päätetään päivää…`;
-        try {
-          await saveDriverWorkToDrive({dayEnd:true});
-        } catch (error) {
-          // Tallennuksen epäonnistuessa päivää ei päätetä eikä
-          // työtilaa tyhjennetä.
-          driverCloudSyncStatus.innerHTML = `<strong style="color:var(--danger)">Päivän päätös jäi kesken:</strong> ${escapeHtml(error.message || String(error))}`;
-          btnFinishDriverLoad.disabled = false;
-          btnFinishDriverLoad.textContent = "✅ Päivän päätös";
-          return;
-        }
-        const pamarkDraft = pamarkDraftFromWorkspace(driverArchiveDate || driverServiceDate);
-        await finishDriverDayAndOpenNewDay();
-        btnFinishDriverLoad.disabled = false;
-        openPamarkEntryModal(pamarkDraft);
+        openDriverDayEndModal();
         return;
       }
       driverLoadingIndex = returnIndex;
@@ -9061,7 +9193,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.18");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.19");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
@@ -9998,6 +10130,10 @@
             .map(diff => `${diff.col}: ${pamarkFormatDiffValue(diff.old)} → ${pamarkFormatDiffValue(diff.new)}`).join("\n");
           status.textContent = `⚠️ Tälle päivälle on jo erilainen kirjaus ajolistassa, eikä sitä korvattu hiljaa.${diffs ? `\n${diffs}` : ""}\nJos uusi rivi on oikea, paina "Korvaa olemassa oleva rivi". Muuten ohita kirjaus.`;
           saveButton.textContent = "Korvaa olemassa oleva rivi";
+        } else if (googlePopupBlockedError(error)) {
+          const plan = drivePopupRetryPlan("pamark");
+          status.textContent = `⚠️ ${plan.statusText}`;
+          saveButton.textContent = plan.buttonText;
         } else {
           status.textContent = `⚠️ Pamark-riviä ei voitu kirjoittaa: ${error.message || error} Päivä on silti päätetty ja tallennettu Driveen. Voit yrittää uudelleen tai ohittaa; syötetyt arvot ovat alla kopioitavina.`;
           saveButton.textContent = "Yritä uudelleen";
