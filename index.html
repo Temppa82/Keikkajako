@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.23</title>
+  <title>Lähetejako v2.24</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -315,6 +315,14 @@
       font-size: 0.95rem;
     }
     .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; flex-wrap: wrap; }
+    /* What's new -popup (v2.24): näytetään kerran per versio. */
+    .whats-new-overlay { z-index: 1100; }
+    .whats-new-modal { max-width: min(620px, 96vw); }
+    .whats-new-intro { color: var(--muted); margin-bottom: 0.9rem; line-height: 1.45; }
+    .whats-new-list { display: grid; gap: 0.8rem; margin: 0 0 1.1rem; padding-left: 1.25rem; line-height: 1.5; }
+    .whats-new-actions { display: grid; gap: 0.65rem; }
+    .whats-new-actions .btn { min-height: 52px; font-size: 1rem; justify-content: center; }
+    .whats-new-status { min-height: 1.3rem; margin-top: 0.6rem; }
     .btn-link {
       background: transparent;
       border: none;
@@ -893,7 +901,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.23</div>
+      <div style="font-weight:600; color:var(--text);">v2.24</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1336,6 +1344,20 @@
   <div class="app-update-notice" id="appUpdateNotice" role="status" aria-live="polite">Päivitys odottaa – otetaan käyttöön, kun avoin lomake suljetaan tai tallennus valmistuu.</div>
   <div class="persistent-notices" id="persistentNotices" aria-live="polite"></div>
 
+  <div class="modal-overlay whats-new-overlay" id="whatsNewModal">
+    <div class="modal whats-new-modal" role="dialog" aria-modal="true" aria-labelledby="whatsNewTitle">
+      <h3 id="whatsNewTitle">🆕 Mitä uutta?</h3>
+      <p class="whats-new-intro" id="whatsNewIntro"></p>
+      <ul class="whats-new-list" id="whatsNewList"></ul>
+      <div class="whats-new-actions">
+        <button class="btn btn-secondary" id="whatsNewAction" type="button" hidden></button>
+        <button class="btn btn-primary" id="whatsNewAck" type="button">Selvä, ymmärretty</button>
+      </div>
+      <div id="whatsNewStatus" class="modal-file-meta whats-new-status" role="status" aria-live="polite"></div>
+      <textarea id="whatsNewFallback" readonly hidden style="width:100%;min-height:9rem;margin-top:.55rem;" aria-label="Kopioitavat ohjeet Muselle"></textarea>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="dispatcherSettingsModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dispatcherSettingsTitle" style="max-width:min(1040px,97vw);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;">
@@ -1759,7 +1781,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.23 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.24 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -2232,7 +2254,35 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
-    const DRIVER_APP_VERSION = "2.23";
+    const DRIVER_APP_VERSION = "2.24";
+    // What's new -popup (v2.24): jokainen julkaisu lisää tähän oman
+    // merkintänsä selkokielellä. Popup näytetään kerran per versio
+    // sovelluksen avautuessa; kuittaus tallentaa nähdyn version
+    // laitteelle. Jos päivitys vaatii kuljettajan toimenpiteen, lisää
+    // action: { id, label } ja käsittele id whatsNewActionClicked-
+    // funktiossa. Ilman merkintää popupia ei näytetä.
+    const WHATS_NEW_SEEN_STORAGE_KEY = "lahetejako_whats_new_seen_version";
+    const WHATS_NEW_ENTRIES = [
+      {
+        version: "2.24",
+        intro: "Sovellus päivittyi versioon 2.24. Tässä tärkeimmät muutokset selkokielellä — tämä ikkuna näytetään vain kerran.",
+        items: [
+          "Reitti Muselle: sovellus kirjoittaa päivän reitin pienenä JSON-tiedostona Driveen oman Musesi luettavaksi. Kerro Muselle paikkanumero, esimerkiksi ”paikka 8 hoidettu”, niin se osaa arvioida aikataulun ja kotiintuloajan. Kuittauksia ei viedä automaattisesti.",
+          "Toimenpide kerran: kopioi alla olevalla painikkeella ohjeet omaan Museesi ja liitä ne Muselle. Ilman ohjeita Muse ei tiedä, mistä päivän reitti löytyy.",
+          "Palautusnumero pakettiin: oranssi palautuskortti näyttää isona ”✍️ Kirjoita pakettiin: Myynnin palautus <numero>”. Kirjoita numero pakettiin noudon yhteydessä, niin varasto tietää, mikä palautus tuli takaisin.",
+          "Tämä ikkuna: jatkossa jokaisen päivityksen jälkeen näytetään kerran selkokielellä, mitä muuttui ja pitääkö sinun tehdä jotain."
+        ],
+        action: { id: "copy-muse-instructions", label: "📋 Kopioi ohjeet Muselle" }
+      }
+    ];
+    function whatsNewEntryForVersion(version, entries = WHATS_NEW_ENTRIES) {
+      return (Array.isArray(entries) ? entries : []).find(entry => entry && entry.version === version) || null;
+    }
+    function shouldShowWhatsNew(seenVersion, currentVersion, entries = WHATS_NEW_ENTRIES) {
+      // Ensimmäisellä asennuskerralla seenVersion on tyhjä: nykyiset
+      // uutuudet näytetään kerran, kuittaus tallentaa version.
+      return seenVersion !== currentVersion && !!whatsNewEntryForVersion(currentVersion, entries);
+    }
     const MAX_DRIVER_PHOTO_BYTES = 25 * 1024 * 1024;
     const MAX_RESERVATION_PHOTOS = 4;
     const MAX_CUSTOMER_PHOTOS = 6;
@@ -5989,9 +6039,9 @@
       }
       return true;
     }
-    async function copyClaudeInstructions() {
-      const status = document.getElementById("claudeInstructionsStatus");
-      const fallback = document.getElementById("claudeInstructionsFallback");
+    async function copyClaudeInstructions(statusOverride = null, fallbackOverride = null) {
+      const status = statusOverride || document.getElementById("claudeInstructionsStatus");
+      const fallback = fallbackOverride || document.getElementById("claudeInstructionsFallback");
       const text = museInstructionsText(driverName || "Teemu");
       let copied = false;
       try {
@@ -6015,6 +6065,54 @@
           : "Kopiointi ei onnistunut automaattisesti. Valitse alla oleva teksti ja kopioi se käsin.";
       }
       return copied;
+    }
+
+    // What's new -popup: näytetään kerran per versio avautuessa.
+    // Avoin popup on .modal-overlay.open, joten automaattipäivityksen
+    // uudelleenlataus odottaa kuittausta eikä keskeytä lukemista.
+    let whatsNewCurrentEntry = null;
+    function showWhatsNewIfNeeded() {
+      let seenVersion = "";
+      try { seenVersion = localStorage.getItem(WHATS_NEW_SEEN_STORAGE_KEY) || ""; } catch (_) {}
+      if (!shouldShowWhatsNew(seenVersion, DRIVER_APP_VERSION)) return false;
+      const entry = whatsNewEntryForVersion(DRIVER_APP_VERSION);
+      const overlay = document.getElementById("whatsNewModal");
+      if (!entry || !overlay) return false;
+      whatsNewCurrentEntry = entry;
+      document.getElementById("whatsNewTitle").textContent = `🆕 Mitä uutta? (v${entry.version})`;
+      document.getElementById("whatsNewIntro").textContent = entry.intro || "";
+      const list = document.getElementById("whatsNewList");
+      list.replaceChildren(...(entry.items || []).map(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        return li;
+      }));
+      const actionButton = document.getElementById("whatsNewAction");
+      if (entry.action?.label) {
+        actionButton.textContent = entry.action.label;
+        actionButton.hidden = false;
+      } else {
+        actionButton.hidden = true;
+      }
+      overlay.classList.add("open");
+      document.getElementById("whatsNewAck")?.focus();
+      return true;
+    }
+    function acknowledgeWhatsNew() {
+      try { localStorage.setItem(WHATS_NEW_SEEN_STORAGE_KEY, DRIVER_APP_VERSION); } catch (_) {}
+      document.getElementById("whatsNewModal")?.classList.remove("open");
+      whatsNewCurrentEntry = null;
+    }
+    async function whatsNewActionClicked() {
+      const actionId = whatsNewCurrentEntry?.action?.id;
+      if (actionId === "copy-muse-instructions") {
+        // Sama kopiointi kuin asetuksissa, mutta palaute ja
+        // varatekstikenttä näkyvät tässä popupissa.
+        await copyClaudeInstructions(
+          document.getElementById("whatsNewStatus"),
+          document.getElementById("whatsNewFallback")
+        );
+      }
     }
 
     function renderDriverMorningStart() {
@@ -10359,7 +10457,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.23");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.24");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
@@ -17295,6 +17393,9 @@
     });
     renderDispatcherLearningRules();
     renderFleetUI();
+    document.getElementById("whatsNewAck")?.addEventListener("click", acknowledgeWhatsNew);
+    document.getElementById("whatsNewAction")?.addEventListener("click", () => { void whatsNewActionClicked(); });
+    showWhatsNewIfNeeded();
   </script>
 </body>
 </html>

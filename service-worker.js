@@ -1,4 +1,4 @@
-const CACHE_NAME = "lahetejako-v2.23";
+const CACHE_NAME = "lahetejako-v2.24";
 const APP_SHELL = ["./", "./index.html", "./privacy.html", "./terms.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", event => {
