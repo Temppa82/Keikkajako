@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.22</title>
+  <title>Lähetejako v2.23</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -803,6 +803,8 @@
     .transport-row.pickup-row { border:2px solid #f59e0b; background:rgba(120,53,15,.38); }
     .pickup-banner { display:flex; flex-wrap:wrap; gap:.4rem .8rem; align-items:center; margin-bottom:.8rem; padding:.55rem .75rem; border-radius:9px; background:rgba(245,158,11,.22); border:1px solid rgba(245,158,11,.75); color:#fde68a; font-weight:900; }
     .pickup-banner .pickup-banner-note { font-weight:700; color:#fef3c7; font-size:.9rem; }
+    .pickup-banner .pickup-return-number { flex-basis:100%; font-size:clamp(1.25rem,5vw,1.8rem); line-height:1.15; font-weight:900; color:#fff7ed; overflow-wrap:anywhere; }
+    .driver-route-json-status { flex-basis:100%; font-size:.84rem; color:var(--muted); }
     .driver-route-pickup-badge { display:inline-block; padding:.14rem .5rem; border-radius:999px; background:#b45309; color:#fff7ed; font-size:.72rem; font-weight:900; vertical-align:middle; }
     .driver-route-stop.pickup-stop { border:2px solid #f59e0b; background:rgba(120,53,15,.32); }
     .loading-address { font-size:clamp(1.35rem,5vw,2rem); line-height:1.18; font-weight:900; color:#fff; margin-bottom:1rem; overflow-wrap:anywhere; }
@@ -891,7 +893,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.22</div>
+      <div style="font-weight:600; color:var(--text);">v2.23</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1005,6 +1007,8 @@
       <div id="driverCloudActions" style="display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin-bottom:.75rem;padding:.65rem .75rem;background:var(--card);border:1px solid var(--border);border-radius:10px;">
         <button class="btn btn-primary" id="btnSaveDriverToDrive" type="button">☁️ Tallenna Driveen</button>
         <button class="btn btn-primary" id="btnDriverDriveRetry" type="button" hidden>🔐 Kirjaudu Driveen ja jatka</button>
+        <button class="btn btn-secondary" id="btnDriverRouteJsonUpdate" type="button" hidden>🔐 Kirjaudu Driveen ja päivitä reitti-JSON</button>
+        <div id="driverRouteJsonStatus" class="driver-route-json-status" role="status" aria-live="polite"></div>
         <div id="driverCloudSyncStatus" class="modal-file-meta" role="status" aria-live="polite">PDF tallennetaan työn aikana vain laitteelle. Driveen tallennus tehdään tästä painikkeesta tai Päivän päätös -toiminnolla.</div>
       </div>
       <div class="card driver-upload-card" id="driverUploadCard">
@@ -1590,6 +1594,13 @@
           <div class="status-bar" id="googleDriveStatus" style="display:flex;margin-top:.65rem;">Google Drivea ei ole yhdistetty.</div>
         </div>
       </div>
+      <div style="padding:.75rem;border:1px solid var(--border);border-radius:8px;margin-top:.8rem;">
+        <strong>Muse ja reitti-JSON</strong>
+        <div class="modal-file-meta" style="margin:.35rem 0 .65rem;">Sovellus kirjoittaa päivän reitin pienenä JSON-tiedostona Driveen Musen luettavaksi. Kuittauksia ja varaumia ei viedä JSONiin automaattisesti; kerro Muselle paikkanumero, niin se laskee arvion reitistä. Kopioi ohjeet omaan Museesi kerran.</div>
+        <button class="btn btn-secondary" id="btnCopyClaudeInstructions" type="button">📋 Kopioi ohjeet Muselle</button>
+        <div id="claudeInstructionsStatus" class="modal-file-meta" role="status" aria-live="polite" style="margin-top:.5rem;"></div>
+        <textarea id="claudeInstructionsFallback" readonly hidden style="width:100%;min-height:9rem;margin-top:.55rem;" aria-label="Kopioitavat ohjeet Muselle"></textarea>
+      </div>
       <p class="driver-upload-intro">Asetukset tallennetaan vain tälle laitteelle. Google Drive -käyttöoikeus pyydetään Googlelta erikseen eikä kirjautumisavainta tallenneta pysyvästi.</p>
       <div class="modal-actions">
         <button class="btn btn-secondary" id="driverSettingsCancel" type="button">Peruuta</button>
@@ -1748,7 +1759,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.22 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.23 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1884,6 +1895,8 @@
     const btnSaveDriverToDrive = document.getElementById("btnSaveDriverToDrive");
     const btnDriverDriveRetry = document.getElementById("btnDriverDriveRetry");
     const driverCloudSyncStatus = document.getElementById("driverCloudSyncStatus");
+    const btnDriverRouteJsonUpdate = document.getElementById("btnDriverRouteJsonUpdate");
+    const driverRouteJsonStatus = document.getElementById("driverRouteJsonStatus");
     const driverRouteSummary = document.getElementById("driverRouteSummary");
     const driverRouteList = document.getElementById("driverRouteList");
     const driverManualActions = document.getElementById("driverManualActions");
@@ -2169,6 +2182,9 @@
     let driverOrderMoveStopId = null;
     let driverOrderUndo = null;
     let driverDeleteUndo = null;
+    let driverRouteJsonTimer = null;
+    let driverRouteJsonWritePromise = Promise.resolve();
+    let driverRouteJsonState = { pending:false, pendingReason:"", conflict:false, lastExportedAt:"", lastHash:"", baseGeneratedAt:"", sequence:0, serviceDate:"", driverName:"" };
     let driverGeometryRequestId = 0;
     let driverMapWindow = null;
     let driverMapRenderRevision = 0;
@@ -2216,6 +2232,7 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
+    const DRIVER_APP_VERSION = "2.23";
     const MAX_DRIVER_PHOTO_BYTES = 25 * 1024 * 1024;
     const MAX_RESERVATION_PHOTOS = 4;
     const MAX_CUSTOMER_PHOTOS = 6;
@@ -3084,6 +3101,8 @@
         await loadAppInfoDatabase({force:true, migrate:true});
         await flushPendingAddressCorrections();
         await syncPendingAppInfoMutations();
+        restoreDriverRouteJsonState();
+        if (driverRouteJsonState.pending && !driverRouteJsonState.conflict) void exportDriverRouteJson();
         updateGoogleDriveStatus();
       }
       return true;
@@ -4249,6 +4268,8 @@
       if (driverSettingsCloudStatus) driverSettingsCloudStatus.textContent = status;
     }
     updateDriverCloudSyncStatus();
+    restoreDriverRouteJsonState();
+    updateDriverRouteJsonStatus();
 
     function canonicalStoredCorrectionLookupKey(storedKey, correction = null) {
       if (correction?.lookupKey) return correction.lookupKey;
@@ -4917,7 +4938,7 @@
             insertDriverStopAtReadyOrder(driverRouteState.ordered, stop);
           }
         }
-        if (affected.length && driverRouteState) renderDriverRouteResult(true);
+        if (affected.length && driverRouteState) { renderDriverRouteResult(true); scheduleDriverRouteJsonExport("structural"); }
       } catch (_) { /* Tiedostokohtainen korjaus jää silti voimaan. */ }
       driverPreviewAddressStatus.innerHTML = `<span style="color:var(--success)">Osoite tallennettu pysyvästi laitteelle. ${shared ? "Asiakastiedot synkronoitiin." : "Muutos synkronoidaan Tallenna Driveen- tai Päivän päätös -painikkeella."}</span>`;
       updateDriverCloudSyncStatus();
@@ -5004,7 +5025,7 @@
       if (target.statusElement) target.statusElement.innerHTML = `<span style="color:var(--success)">${escapeHtml(message)}</span>`;
       if (typeof target.onSaved === "function") await target.onSaved({geo, correctedAddress, shared, message});
       closeDriverCoordinatePicker();
-      if (affected.length && driverRouteState) renderDriverRouteResult(true);
+      if (affected.length && driverRouteState) { renderDriverRouteResult(true); scheduleDriverRouteJsonExport("structural"); }
       await saveDriverSessionNow();
     }
 
@@ -5719,6 +5740,283 @@
         }
       } catch (_) { /* Synkronointi on lisäapu; paikallinen kirjaus toimii ilman sitä. */ }
     }
+
+    const DRIVER_ROUTE_JSON_STATE_KEY = "lahetejako_route_json_state_v1";
+    function persistDriverRouteJsonState() {
+      try { localStorage.setItem(DRIVER_ROUTE_JSON_STATE_KEY, JSON.stringify(driverRouteJsonState)); } catch (_) {}
+    }
+    function restoreDriverRouteJsonState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(DRIVER_ROUTE_JSON_STATE_KEY) || "null");
+        if (saved && typeof saved === "object") driverRouteJsonState = { ...driverRouteJsonState, ...saved };
+      } catch (_) {}
+      return driverRouteJsonState;
+    }
+    function driverRouteJsonPayload(sequence = driverRouteJsonState.sequence + 1) {
+      if (!driverRouteState || driverRouteState.manualSelecting) return null;
+      return buildDriverRouteJson({
+        ordered: driverRouteState.ordered || [],
+        unresolved: driverRouteState.unresolved || [],
+        loadBreaks: driverRouteState.loadBreaks || [],
+        driverName: driverName || "Teemu",
+        vehiclePlate: driverPlate || "",
+        serviceDate: driverServiceDate || localIsoDate(),
+        generatedAt: new Date().toISOString(),
+        sequence,
+        appVersion: DRIVER_APP_VERSION
+      });
+    }
+    function updateDriverRouteJsonStatus(message = "") {
+      if (!driverRouteJsonStatus) return;
+      const state = driverRouteJsonState;
+      if (btnDriverRouteJsonUpdate) {
+        btnDriverRouteJsonUpdate.hidden = !(state.pending || state.conflict);
+        btnDriverRouteJsonUpdate.textContent = state.conflict
+          ? "⚠️ Korvaa Driven reitti-JSON tällä laitteella"
+          : driverStorageMode === "local-folder"
+            ? "📁 Vahvista kansio ja päivitä reitti-JSON"
+            : "🔐 Kirjaudu Driveen ja päivitä reitti-JSON";
+      }
+      if (message) { driverRouteJsonStatus.textContent = message; return; }
+      if (driverStorageMode === "device-only") {
+        driverRouteJsonStatus.textContent = "Reitti-JSON: Drive-vienti ei ole käytössä tällä laitteella.";
+      } else if (state.conflict) {
+        driverRouteJsonStatus.textContent = "Reitti-JSON: Drivessa on toiselta laitteelta uudempi reitti. Tätä laitetta ei kirjoitettu sen päälle ilman vahvistusta.";
+      } else if (state.pending) {
+        driverRouteJsonStatus.textContent = driverStorageMode === "local-folder"
+          ? "Reitti-JSON odottaa paikallisen Rahtikirjat-kansion vahvistusta."
+          : "Reitti-JSON odottaa Drive-kirjautumista. Kuittaukset eivät pyydä kirjautumista.";
+      } else if (state.lastExportedAt) {
+        const time = new Intl.DateTimeFormat("fi-FI", { hour:"2-digit", minute:"2-digit" }).format(new Date(state.lastExportedAt));
+        driverRouteJsonStatus.textContent = `Reitti-JSON päivitetty klo ${time}: ${driverRouteJsonPaths(driverName || "Teemu").routeJson}`;
+      } else {
+        driverRouteJsonStatus.textContent = "Reitti-JSON kirjoitetaan Driveen, kun päivän reitti ladataan tai vahvistetaan.";
+      }
+    }
+    function scheduleDriverRouteJsonExport(reason = "initial", options = {}) {
+      restoreDriverRouteJsonState();
+      const payload = driverRouteJsonPayload();
+      if (!payload || !payload.stopCount) return false;
+      const hash = driverRouteJsonContentHash(payload);
+      if (!options.force && !driverRouteJsonState.pending && hash === driverRouteJsonState.lastHash &&
+          payload.serviceDate === driverRouteJsonState.serviceDate) {
+        updateDriverRouteJsonStatus();
+        return false;
+      }
+      driverRouteJsonState.pending = true;
+      if (reason === "structural" || !driverRouteJsonState.pendingReason) driverRouteJsonState.pendingReason = reason;
+      if (options.force) driverRouteJsonState.conflict = false;
+      persistDriverRouteJsonState();
+      updateDriverRouteJsonStatus();
+      clearTimeout(driverRouteJsonTimer);
+      driverRouteJsonTimer = setTimeout(() => {
+        driverRouteJsonTimer = null;
+        void exportDriverRouteJson({ force: !!options.force });
+      }, reason === "structural" ? 700 : 250);
+      return true;
+    }
+    async function writeGoogleDriveTextFile(parentId, fileName, text, mimeType) {
+      const bytes = new TextEncoder().encode(text);
+      const existing = await findGoogleDriveItem(parentId, fileName, mimeType);
+      if (existing?.id) {
+        const response = await googleDriveFetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existing.id)}?uploadType=media&supportsAllDrives=true&fields=id,name,modifiedTime`, {
+          method:"PATCH", headers:{ "Content-Type":`${mimeType}; charset=UTF-8` }, body:bytes
+        });
+        if (!response.ok) throw new Error(`${fileName}-tiedoston päivitys epäonnistui (${response.status}).`);
+        return await response.json();
+      }
+      const boundary = `reitti_${crypto.randomUUID().replace(/-/g, "")}`;
+      const metadata = JSON.stringify({ name:fileName, mimeType, parents:[parentId] });
+      const body = new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n`,`--${boundary}\r\nContent-Type: ${mimeType}; charset=UTF-8\r\n\r\n`,bytes,`\r\n--${boundary}--`], { type:`multipart/related; boundary=${boundary}` });
+      const response = await googleDriveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,modifiedTime", {
+        method:"POST", headers:{ "Content-Type":`multipart/related; boundary=${boundary}` }, body
+      });
+      if (!response.ok) throw new Error(`${fileName}-tiedoston luonti epäonnistui (${response.status}).`);
+      return await response.json();
+    }
+    async function readLocalRouteJson(directory, fileName) {
+      try {
+        const handle = await directory.getFileHandle(fileName);
+        const file = await handle.getFile();
+        return JSON.parse(await file.text());
+      } catch (error) {
+        if (error?.name === "NotFoundError") return null;
+        throw error;
+      }
+    }
+    async function performDriverRouteJsonExport({ force = false } = {}) {
+      restoreDriverRouteJsonState();
+      const preliminary = driverRouteJsonPayload();
+      if (!preliminary || !preliminary.stopCount) return false;
+      const action = driverRouteJsonActionForTrigger({
+        storageMode: driverStorageMode,
+        tokenValid: googleDriveTokenIsValid(),
+        hasRootFolder: !!googleDriveFolderId,
+        localPermission
+      });
+      if (action === "disabled") {
+        driverRouteJsonState.pending = false;
+        driverRouteJsonState.conflict = false;
+        persistDriverRouteJsonState();
+        updateDriverRouteJsonStatus();
+        return false;
+      }
+      if (action !== "export") {
+        driverRouteJsonState.pending = true;
+        persistDriverRouteJsonState();
+        updateDriverRouteJsonStatus();
+        return false;
+      }
+      const fileName = driverRouteJsonFileName(driverName || "Teemu");
+      const instructions = museInstructionsMarkdown(driverName || "Teemu", DRIVER_APP_VERSION, new Date().toISOString());
+      let existing = null;
+      let writeRoute = null;
+      let writeInstructions = null;
+      if (driverStorageMode === "local-folder") {
+        const root = await requireLocalFolderAccess();
+        const appInfoDirectory = await getLocalDirectory(root, ["AppInfo"], true);
+        const statusDirectory = await getLocalDirectory(root, ["AppInfo", "jeeves-status"], true);
+        existing = await readLocalRouteJson(statusDirectory, fileName);
+        writeRoute = async payload => writeBytesToLocalFolder(statusDirectory, fileName, new TextEncoder().encode(JSON.stringify(payload, null, 2)));
+        writeInstructions = async () => writeBytesToLocalFolder(appInfoDirectory, "MUSE-OHJEET.md", new TextEncoder().encode(instructions));
+      } else {
+        const appInfoId = await ensureGoogleDriveFolderPath(["AppInfo"]);
+        const statusFolderId = await ensureGoogleDriveFolderPath(["AppInfo", "jeeves-status"]);
+        const existingFile = await findGoogleDriveItem(statusFolderId, fileName, "application/json");
+        if (existingFile?.id) {
+          try { existing = await readGoogleDriveJsonFile(existingFile.id); } catch (_) { existing = null; }
+        }
+        writeRoute = async payload => writeGoogleDriveTextFile(statusFolderId, fileName, JSON.stringify(payload, null, 2), "application/json");
+        writeInstructions = async () => writeGoogleDriveTextFile(appInfoId, "MUSE-OHJEET.md", instructions, "text/markdown");
+      }
+      const sequence = Math.max(Number(driverRouteJsonState.sequence) || 0, Number(existing?.sequence) || 0) + 1;
+      const payload = driverRouteJsonPayload(sequence);
+      const decision = driverRouteJsonExportDecision({
+        existing,
+        payload,
+        baseGeneratedAt: driverRouteJsonState.baseGeneratedAt,
+        reason: driverRouteJsonState.pendingReason || "initial",
+        force
+      });
+      if (decision.action === "skip-current" || decision.action === "skip-newer" || decision.action === "skip-newer-day") {
+        driverRouteJsonState.pending = false;
+        driverRouteJsonState.conflict = false;
+        driverRouteJsonState.pendingReason = "";
+        driverRouteJsonState.baseGeneratedAt = String(existing?.generatedAt || driverRouteJsonState.baseGeneratedAt || "");
+        driverRouteJsonState.sequence = Math.max(Number(driverRouteJsonState.sequence) || 0, Number(existing?.sequence) || 0);
+        if (decision.action === "skip-current") {
+          driverRouteJsonState.lastHash = driverRouteJsonContentHash(payload);
+          driverRouteJsonState.lastExportedAt = String(existing?.generatedAt || new Date().toISOString());
+          driverRouteJsonState.serviceDate = payload.serviceDate;
+          driverRouteJsonState.driverName = payload.driver.name;
+        }
+        persistDriverRouteJsonState();
+        await writeInstructions().catch(error => console.warn("MUSE-OHJEET.md-päivitys epäonnistui:", error));
+        updateDriverRouteJsonStatus(decision.action === "skip-current"
+          ? "Reitti-JSON on jo ajan tasalla Drivessa."
+          : "Reitti-JSON: Drivessa on jo uudempi reitti toiselta laitteelta, joten tätä laitetta ei kirjoitettu sen päälle.");
+        return decision.action === "skip-current";
+      }
+      if (decision.action === "conflict") {
+        driverRouteJsonState.pending = true;
+        driverRouteJsonState.conflict = true;
+        persistDriverRouteJsonState();
+        updateDriverRouteJsonStatus();
+        return false;
+      }
+      await writeRoute(payload);
+      await writeInstructions().catch(error => console.warn("MUSE-OHJEET.md-päivitys epäonnistui:", error));
+      driverRouteJsonState = {
+        pending:false,
+        pendingReason:"",
+        conflict:false,
+        lastExportedAt: payload.generatedAt,
+        lastHash: driverRouteJsonContentHash(payload),
+        baseGeneratedAt: payload.generatedAt,
+        sequence: payload.sequence,
+        serviceDate: payload.serviceDate,
+        driverName: payload.driver.name
+      };
+      persistDriverRouteJsonState();
+      updateDriverRouteJsonStatus();
+      return true;
+    }
+    function exportDriverRouteJson(options = {}) {
+      const operation = () => performDriverRouteJsonExport(options).catch(error => {
+        console.warn("Reitti-JSONin vienti epäonnistui:", error);
+        driverRouteJsonState.pending = true;
+        persistDriverRouteJsonState();
+        updateDriverRouteJsonStatus(`Reitti-JSONin päivitys epäonnistui: ${error?.message || error}. Yritä painikkeella uudelleen.`);
+        return false;
+      });
+      const pending = driverRouteJsonWritePromise.then(operation, operation);
+      driverRouteJsonWritePromise = pending.catch(() => false);
+      return pending;
+    }
+    async function updateDriverRouteJsonFromButton() {
+      restoreDriverRouteJsonState();
+      const force = !!driverRouteJsonState.conflict;
+      try {
+        if (driverStorageMode === "local-folder" && localFolderPermission !== "granted") {
+          const granted = await requestLocalFolderPermission();
+          if (!granted) throw new Error("Paikallisen Rahtikirjat-kansion käyttöoikeutta ei vahvistettu.");
+        } else if (driverStorageMode === "drive-api" && !googleDriveTokenIsValid()) {
+          await connectGoogleDrive();
+        }
+        await exportDriverRouteJson({ force });
+      } catch (error) {
+        driverRouteJsonState.pending = true;
+        persistDriverRouteJsonState();
+        updateDriverRouteJsonStatus(`Reitti-JSONin päivitys epäonnistui: ${error?.message || error}`);
+      }
+    }
+    async function maintainClaudeInstructionsFile() {
+      const action = driverRouteJsonActionForTrigger({
+        storageMode: driverStorageMode,
+        tokenValid: googleDriveTokenIsValid(),
+        hasRootFolder: !!googleDriveFolderId,
+        localPermission
+      });
+      if (action !== "export") return false;
+      const instructions = museInstructionsMarkdown(driverName || "Teemu", DRIVER_APP_VERSION, new Date().toISOString());
+      if (driverStorageMode === "local-folder") {
+        const root = await requireLocalFolderAccess();
+        const directory = await getLocalDirectory(root, ["AppInfo"], true);
+        await writeBytesToLocalFolder(directory, "MUSE-OHJEET.md", new TextEncoder().encode(instructions));
+      } else {
+        const appInfoId = await ensureGoogleDriveFolderPath(["AppInfo"]);
+        await writeGoogleDriveTextFile(appInfoId, "MUSE-OHJEET.md", instructions, "text/markdown");
+      }
+      return true;
+    }
+    async function copyClaudeInstructions() {
+      const status = document.getElementById("claudeInstructionsStatus");
+      const fallback = document.getElementById("claudeInstructionsFallback");
+      const text = museInstructionsText(driverName || "Teemu");
+      let copied = false;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        }
+      } catch (_) { copied = false; }
+      if (!copied && fallback) {
+        fallback.value = text;
+        fallback.hidden = false;
+        fallback.focus();
+        fallback.select();
+        try { copied = document.execCommand("copy"); } catch (_) { copied = false; }
+      }
+      let maintained = false;
+      try { maintained = await maintainClaudeInstructionsFile(); } catch (error) { console.warn("MUSE-OHJEET.md-päivitys epäonnistui:", error); }
+      if (status) {
+        status.textContent = copied
+          ? `Ohjeet kopioitu. Liitä ne omaan Museesi.${maintained ? " Ajantasainen MUSE-OHJEET.md päivitettiin Driveen." : " MUSE-OHJEET.md päivittyy Driveen seuraavan reitti-JSON-viennin yhteydessä."}`
+          : "Kopiointi ei onnistunut automaattisesti. Valitse alla oleva teksti ja kopioi se käsin.";
+      }
+      return copied;
+    }
+
     function renderDriverMorningStart() {
       const box = document.getElementById("driverMorningStart");
       if (!box) return;
@@ -6247,6 +6545,8 @@
         teho: extracted.teho || 0,
         rollCages: extracted.rollCages || 0,
         trackingNumber: extracted.trackingNumber || "",
+        returnNumber: extracted.returnNumber || "",
+        city: extracted.city || "",
         deliveryTime: extracted.deliveryTime || "",
         packageCount: extracted.packageCount || 0,
         weightKg: extracted.weightKg ?? null,
@@ -6338,6 +6638,7 @@
         driverResumePhase = null;
         setDriverPhase("loading", { save:false });
         openDriverLoadingPhase();
+        scheduleDriverRouteJsonExport("initial");
         await enqueueDriverPdfSave(() => syncDriverCombinedPdf({ downloadFallback: false }), "Tallennetaan valmis ajojärjestys");
         // Karttapisteet haetaan taustalla navigointia ja karttaa varten.
         // Järjestys ei muutu, onnistui haku tai ei.
@@ -6586,6 +6887,9 @@
             customerNumber:stop.customerNumber || "",
             deliveryTime:stop.deliveryTime || "",
             trackingNumber: stop.trackingNumber || "",
+            returnNumber: stop.returnNumber || "",
+            returnNumbers: driverReturnNumbers(stop),
+            city: stop.city || "",
             eur: Number(stop.eur) || 0,
             teho: Number(stop.teho) || 0,
             rollCages: Number(stop.rollCages) || 0,
@@ -6604,6 +6908,9 @@
           recipientPhones: [...new Set(group.map(stop => stop.recipientPhone).filter(Boolean))],
           customerPhones: [...new Set(group.map(stop => stop.customerPhone).filter(Boolean))],
           trackingNumber: [...new Set(group.map(stop => stop.trackingNumber).filter(Boolean))].join(", "),
+          returnNumbers: [...new Set(group.flatMap(stop => driverReturnNumbers(stop)))],
+          returnNumber: group.flatMap(stop => driverReturnNumbers(stop))[0] || "",
+          city: group.map(stop => stop.city).find(Boolean) || first.city || "",
           packageCount: group.reduce((sum, stop) => sum + (Number(stop.packageCount) || 0), 0),
           eur: group.reduce((sum, stop) => sum + (Number(stop.eur) || 0), 0),
           teho: group.reduce((sum, stop) => sum + (Number(stop.teho) || 0), 0),
@@ -6625,6 +6932,8 @@
         postalCode:String(source.postalCode || "").match(/\b\d{5}\b/)?.[0] || "",
         streetKey:String(source.streetKey || "").trim(),
         trackingNumber:String(source.trackingNumber || "").trim(),
+        returnNumber:String(source.returnNumber || "").trim(),
+        city:String(source.city || "").trim(),
         deliveryTime:String(source.deliveryTime || "").trim(),
         recipientPhone:String(source.recipientPhone || "").trim(),
         jobKind:String(source.jobKind || "") === "pickup" ? "pickup" : "",
@@ -6657,7 +6966,10 @@
       stop.teho = Number(stop.teho) || 0;
       stop.rollCages = Number(stop.rollCages) || 0;
       stop.packageCount = Number(stop.packageCount) || 0;
+      stop.city = String(stop.city || "").trim();
       stop.jobKind = String(stop.jobKind || "") === "pickup" ? "pickup" : "";
+      stop.returnNumbers = driverReturnNumbers(stop);
+      stop.returnNumber = stop.returnNumbers[0] || "";
       if (!validDriverRouteGeo(stop.geo)) stop.geo = null;
       return stop;
     }
@@ -6861,7 +7173,7 @@
       if (!target || !incoming) return target;
       const incomingFiles = Array.isArray(incoming.files) && incoming.files.length
         ? incoming.files
-        : [{ file:incoming.file, originalFile:incoming.originalFile || incoming.file, originalKey:incoming.originalKey || "", fileName:incoming.fileName || incoming.file?.name || "lahete.pdf", recipient:incoming.recipient || "", trackingNumber:incoming.trackingNumber || "", eur:Number(incoming.eur) || 0, teho:Number(incoming.teho) || 0, rollCages:Number(incoming.rollCages) || 0, packageCount:Number(incoming.packageCount) || 0, weightKg:incoming.weightKg ?? null, volumeM3:incoming.volumeM3 ?? null }];
+        : [{ file:incoming.file, originalFile:incoming.originalFile || incoming.file, originalKey:incoming.originalKey || "", fileName:incoming.fileName || incoming.file?.name || "lahete.pdf", recipient:incoming.recipient || "", trackingNumber:incoming.trackingNumber || "", returnNumber:incoming.returnNumber || "", returnNumbers:driverReturnNumbers(incoming), city:incoming.city || "", jobKind:incoming.jobKind || "", eur:Number(incoming.eur) || 0, teho:Number(incoming.teho) || 0, rollCages:Number(incoming.rollCages) || 0, packageCount:Number(incoming.packageCount) || 0, weightKg:incoming.weightKg ?? null, volumeM3:incoming.volumeM3 ?? null }];
       target.files = [...(Array.isArray(target.files) ? target.files : []), ...incomingFiles];
       target.pdfCount = target.files.length;
       target.fileNames = target.files.map(entry => entry.fileName || entry.file?.name || "lahete.pdf");
@@ -6874,6 +7186,10 @@
       target.weightKg = weights.length ? weights.reduce((sum, value) => sum + value, 0) : null;
       target.volumeM3 = volumes.length ? volumes.reduce((sum, value) => sum + value, 0) : null;
       target.trackingNumber = [...new Set([target.trackingNumber, incoming.trackingNumber].flatMap(value => String(value || "").split(",")).map(value => value.trim()).filter(Boolean))].join(", ");
+      target.returnNumbers = [...new Set([...driverReturnNumbers(target), ...driverReturnNumbers(incoming)])];
+      target.returnNumber = target.returnNumbers[0] || "";
+      if (driverStopIsPickup(incoming)) target.jobKind = "pickup";
+      if (!target.city && incoming.city) target.city = incoming.city;
       target.recipientPhones = [...new Set([...(target.recipientPhones || []), target.recipientPhone, incoming.recipientPhone].filter(Boolean))];
       target.customerPhones = [...new Set([...(target.customerPhones || []), target.customerPhone, incoming.customerPhone].filter(Boolean))];
       if (!target.customerNumber && incoming.customerNumber) target.customerNumber = incoming.customerNumber;
@@ -7326,6 +7642,7 @@
         driverRouteState.loadBreaks = recalculateDriverLoadBreaks(driverRouteState.ordered, driverRouteState.loadBreaks);
         driverRouteState.manualSelecting = false;
         renderDriverRouteResult(true);
+        scheduleDriverRouteJsonExport("initial");
       } else {
         queueDriverSessionSave();
       }
@@ -7432,6 +7749,7 @@
       updateDriverPopupMap(null, { forceFit:true });
       driverUploadStatus.style.display = "flex";
       driverUploadStatus.innerHTML = `<strong>Valittu alku säilytettiin.</strong> ${ordered.length} ensimmäistä pysähdystä lukittiin ja ${optimizedRemainder.length} jäljellä ollutta optimoitiin niiden perään.`;
+      scheduleDriverRouteJsonExport("initial");
     }
 
     async function optimizeDriverRoute(manualSelection = false) {
@@ -7487,6 +7805,8 @@
             geo: correctedGeo,
             eur: extracted.eur || 0, teho: extracted.teho || 0, rollCages: extracted.rollCages || 0,
             trackingNumber: extracted.trackingNumber || "",
+            returnNumber: extracted.returnNumber || "",
+            city: extracted.city || "",
             deliveryTime: extracted.deliveryTime || "",
             packageCount: extracted.packageCount || 0,
             weightKg: extracted.weightKg ?? null,
@@ -7583,6 +7903,7 @@
             ? `<strong>Reitti optimoitiin osittain.</strong> ${ordered.length} löydettyä pysähdystä, noin ${routeKm.toFixed(1)} km. ${unresolved.length} keikkaa jäi ilman karttapistettä ja voidaan raahata käsin ajojärjestykseen.`
             : `<strong>Reitti optimoitu.</strong> ${ordered.length} pysähdystä, noin ${routeKm.toFixed(1)} km.`;
         }
+        if (!manualSelection) scheduleDriverRouteJsonExport("initial");
         if (diagnostics.length) console.warn("Kuljettajan reittioptimoinnin diagnostiikka", diagnostics);
         window.scrollTo({ top: 0, behavior: "auto" });
       } catch (error) {
@@ -7664,6 +7985,7 @@
       else renderDriverRouteResult(true);
       queueDriverSessionSave();
       if (driverCombinedPdfBytes) markDriverCombinedPdfDirty();
+      scheduleDriverRouteJsonExport("structural");
       if (message) showDriverSaveNotice(message, "success");
     }
 
@@ -7799,6 +8121,10 @@
       stop.postalCode = postalCode;
       stop.city = city;
       stop.trackingNumber = driverAddJobTracking.value.trim();
+      if (driverStopIsPickup(stop)) {
+        stop.returnNumbers = stop.trackingNumber ? [stop.trackingNumber] : driverReturnNumbers(stop);
+        stop.returnNumber = stop.returnNumbers[0] || "";
+      }
       stop.eur = parseDriverCargoNumber(driverAddJobEur.value);
       stop.teho = parseDriverCargoNumber(driverAddJobTeho.value);
       stop.rollCages = parseDriverCargoNumber(driverAddJobRollCages.value);
@@ -7812,6 +8138,9 @@
         entry.postalCode = stop.postalCode;
         entry.city = stop.city;
         entry.trackingNumber = stop.trackingNumber;
+        entry.returnNumber = stop.returnNumber || "";
+        entry.returnNumbers = driverReturnNumbers(stop);
+        entry.jobKind = stop.jobKind || "";
         entry.eur = stop.eur;
         entry.teho = stop.teho;
         entry.rollCages = stop.rollCages;
@@ -7981,15 +8310,248 @@
       return extractedPostal === correctionPostal;
     }
 
+    function driverReturnNumbers(stop) {
+      const values = [];
+      const add = value => {
+        String(value || "").split(",").map(item => item.trim()).filter(Boolean).forEach(item => {
+          if (!values.includes(item)) values.push(item);
+        });
+      };
+      (Array.isArray(stop?.returnNumbers) ? stop.returnNumbers : []).forEach(add);
+      add(stop?.returnNumber);
+      (Array.isArray(stop?.files) ? stop.files : []).forEach(entry => {
+        (Array.isArray(entry?.returnNumbers) ? entry.returnNumbers : []).forEach(add);
+        add(entry?.returnNumber);
+      });
+      // Vanhan version jo ladatussa noudossa palautusnumero on
+      // seurantanumerokentässä. Uusissa se säilytetään erillisenä,
+      // ettei sitä sekoiteta tavalliseen seurantanumeroon.
+      if (!values.length && driverStopIsPickup(stop)) add(stop?.trackingNumber);
+      return values;
+    }
+
     function driverPickupBannerHtml(stop, note) {
       if (!driverStopIsPickup(stop)) return "";
       const phone = String(stop.recipientPhone || stop.customerPhone || "").trim();
-      return `<div class="pickup-banner"><span>↩️ PALAUTUS / NOUTO</span>${note ? `<span class="pickup-banner-note">${escapeHtml(note)}</span>` : ""}${phone ? `<span class="pickup-banner-note">Noudon puh. ${escapeHtml(phone)}</span>` : ""}</div>`;
+      const returnNumbers = driverReturnNumbers(stop);
+      const returnHtml = returnNumbers.length
+        ? `<span class="pickup-return-number">✍️ Kirjoita pakettiin: Myynnin palautus ${escapeHtml(returnNumbers.join(", "))}</span>`
+        : `<span class="pickup-return-number">✍️ Kirjoita pakettiin myynnin palautusnumero lähetteestä</span>`;
+      return `<div class="pickup-banner"><span>↩️ PALAUTUS / NOUTO</span>${note ? `<span class="pickup-banner-note">${escapeHtml(note)}</span>` : ""}${phone ? `<span class="pickup-banner-note">Noudon puh. ${escapeHtml(phone)}</span>` : ""}${returnHtml}</div>`;
     }
 
     function driverPickupRouteBadgeHtml(stop) {
       return driverStopIsPickup(stop) ? ` <span class="driver-route-pickup-badge">↩️ PALAUTUS / NOUTO</span>` : "";
     }
+
+    // Reitti-JSON Muselle (v2.23): vain päivän reitti, ei etenemistä.
+    // Kuittaukset ja varaumat eivät päivitä tiedostoa; kuljettaja kertoo
+    // Muselle paikkanumeron. Rakenteellinen reittimuutos päivittää heti.
+    function driverRouteJsonSafeDriverName(name) {
+      return String(name || "").trim().replace(/[^A-Za-zÅÄÖåäö0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "Kuljettaja";
+    }
+
+    function driverRouteJsonFileName(name) {
+      return `${driverRouteJsonSafeDriverName(name)}-status.json`;
+    }
+
+    function driverRouteJsonPaths(name) {
+      const safeName = driverRouteJsonSafeDriverName(name);
+      return {
+        routeJson: `Rahtikirjat/AppInfo/jeeves-status/${safeName}-status.json`,
+        dailyPdfPattern: `Rahtikirjat/VVVV/Kuukausi/PPKKVVVV/${safeName}PPKKVVVV.pdf`,
+        customersJson: "Rahtikirjat/AppInfo/asiakkaat.json",
+        customerPhotos: "Rahtikirjat/AppInfo/kuvat/",
+        instructions: "Rahtikirjat/AppInfo/MUSE-OHJEET.md"
+      };
+    }
+
+    function driverRouteJsonCity(stop) {
+      const city = String(stop?.city || "").trim();
+      if (city) return city;
+      const match = String(stop?.address || "").match(/\b\d{5}\s+([A-Za-zÅÄÖåäö][A-Za-zÅÄÖåäö\- ]{1,40})$/);
+      return match ? match[1].trim() : "";
+    }
+
+    function driverRouteJsonAddress(stop) {
+      return String(stop?.address || "").trim()
+        .replace(/,\s*\d{5}\s+[A-Za-zÅÄÖåäö][A-Za-zÅÄÖåäö\- ]{1,40}$/, "")
+        .trim();
+    }
+
+    function driverRouteJsonStop(stop, order, load) {
+      const pickup = driverStopIsPickup(stop);
+      return {
+        order: Number.isInteger(order) ? order : null,
+        load: Number.isInteger(load) ? load : null,
+        recipient: String(stop?.recipient || "Ei tunnistettu").trim() || "Ei tunnistettu",
+        address: driverRouteJsonAddress(stop),
+        postalCode: String(stop?.postalCode || "").match(/\b\d{5}\b/)?.[0] || "",
+        city: driverRouteJsonCity(stop),
+        eur: Number(stop?.eur) || 0,
+        teho: Number(stop?.teho) || 0,
+        rollCages: Number(stop?.rollCages) || 0,
+        packageCount: Number(stop?.packageCount) || 0,
+        jobKind: pickup ? "pickup" : "delivery",
+        pickup,
+        ...(Number.isInteger(order) ? {} : { unresolved: true })
+      };
+    }
+
+    function buildDriverRouteJson(options = {}) {
+      const ordered = Array.isArray(options.ordered) ? options.ordered.filter(Boolean) : [];
+      const unresolved = Array.isArray(options.unresolved) ? options.unresolved.filter(Boolean) : [];
+      const loads = driverLoadSegments(ordered, options.loadBreaks || []);
+      const loadByIndex = new Map();
+      loads.forEach(load => {
+        for (let index = load.start; index < load.end; index++) loadByIndex.set(index, load.number);
+      });
+      const driverName = String(options.driverName || "").trim() || "Kuljettaja";
+      const vehiclePlate = String(options.vehiclePlate || "").trim();
+      return {
+        schemaVersion: 1,
+        kind: "keikkajako-driver-route",
+        routeOnly: true,
+        generatedAt: String(options.generatedAt || new Date().toISOString()),
+        sequence: Math.max(1, Number(options.sequence) || 1),
+        appVersion: String(options.appVersion || DRIVER_APP_VERSION),
+        serviceDate: String(options.serviceDate || ""),
+        driver: {
+          name: driverName,
+          ...(vehiclePlate ? { vehiclePlate } : {})
+        },
+        stopCount: ordered.length + unresolved.length,
+        orderedStopCount: ordered.length,
+        unresolvedStopCount: unresolved.length,
+        loadCount: loads.length,
+        stops: [
+          ...ordered.map((stop, index) => driverRouteJsonStop(stop, index + 1, loadByIndex.get(index) || 1)),
+          ...unresolved.map(stop => driverRouteJsonStop(stop, null, null))
+        ]
+      };
+    }
+
+    function driverRouteJsonContentHash(payload) {
+      const content = {
+        kind: payload?.kind || "",
+        serviceDate: payload?.serviceDate || "",
+        driver: payload?.driver || {},
+        stops: Array.isArray(payload?.stops) ? payload.stops : []
+      };
+      const text = JSON.stringify(content);
+      let hash = 0x811c9dc5;
+      for (let index = 0; index < text.length; index++) {
+        hash ^= text.charCodeAt(index);
+        hash = Math.imul(hash, 0x01000193) >>> 0;
+      }
+      return hash.toString(16).padStart(8, "0");
+    }
+
+    function driverRouteJsonExportDecision(options = {}) {
+      const existing = options.existing && typeof options.existing === "object" ? options.existing : null;
+      const payload = options.payload || {};
+      if (!existing) return { action: "write", reason: "missing" };
+      if (driverRouteJsonContentHash(existing) === driverRouteJsonContentHash(payload)) {
+        return { action: "skip-current", reason: "same-content" };
+      }
+      const existingDate = String(existing.serviceDate || "");
+      const payloadDate = String(payload.serviceDate || "");
+      if (existingDate && payloadDate && existingDate > payloadDate) {
+        return { action: "skip-newer-day", reason: "existing-newer-day" };
+      }
+      if (options.force) return { action: "write", reason: "forced" };
+      const baseGeneratedAt = String(options.baseGeneratedAt || "");
+      const existingGeneratedAt = String(existing.generatedAt || "");
+      // Toinen laite on kirjoittanut uudemman reitin sen jälkeen, kun tämä
+      // laite viimeksi näki/kirjoitti tiedoston. Älä ylikirjoita hiljaa:
+      // alkulataus ohitetaan, rakenteellinen muutos jää käyttäjän
+      // vahvistettavaksi korvaukseksi.
+      if (existingGeneratedAt && existingGeneratedAt !== baseGeneratedAt) {
+        return options.reason === "structural"
+          ? { action: "conflict", reason: "existing-changed-elsewhere" }
+          : { action: "skip-newer", reason: "existing-changed-elsewhere" };
+      }
+      return { action: "write", reason: "base-current" };
+    }
+
+    function driverRouteJsonActionForTrigger(options = {}) {
+      if (options.storageMode === "device-only") return "disabled";
+      if (options.storageMode === "local-folder") {
+        return options.localPermission === "granted" ? "export" : "pending-local";
+      }
+      if (options.storageMode === "drive-api") {
+        return options.tokenValid && options.hasRootFolder ? "export" : "pending-login";
+      }
+      return "disabled";
+    }
+
+    function museInstructionsText(driverName) {
+      const name = String(driverName || "").trim() || "Kuljettaja";
+      const paths = driverRouteJsonPaths(name);
+      return [
+        `Olet ${name}n Muse. Käytä Lähetejako-sovelluksen tietoja Google Drivessa näin:`,
+        "",
+        `1. Lue ensin ajantasaiset ohjeet: ${paths.instructions}`,
+        `2. Päivän reitti: ${paths.routeJson}`,
+        `3. Päivän yhdistetty PDF: ${paths.dailyPdfPattern}`,
+        `4. Kohdetiedot: ${paths.customersJson}`,
+        `5. Kohdekuvat: ${paths.customerPhotos}`,
+        "",
+        "Reitti-JSON sisältää vain päivän reitin ja pysähdysten järjestyksen. Se ei sisällä automaattisia kuittauksia, varaumia tai live-sijaintia. Kun kuljettaja kertoo paikkanumeron, tulkitse edelliset paikat hoidetuiksi vain kuljettajan kertoman perusteella ja laske jäljellä oleva reitti sekä kotiintulo haarukkana.",
+        "Tarkista aina serviceDate ja generatedAt. Jos tiedosto on vanhan päivän tai vanha, sano se ääneen äläkä esitä sitä ajantasaisena.",
+        "Lue tiedostoja vain. Älä muuta Keikkajaon dataa, asiakkaat.jsonia tai reitti-JSONia ilman kuljettajan nimenomaista pyyntöä.",
+        "Navigointikohde on toimitusosoite postinumeroineen ja paikkakuntineen, ei pelkkä asiakkaan nimi.",
+        "Jos tarkistat työmaita, suljettuja teitä, ruuhkia tai aukioloaikoja, kerro lähde ja tiedon ajankohta. Sosiaalisen median tietoa ei esitetä varmana ilman vahvistusta.",
+        "Älä jaa asiakas-, puhelin- tai ovikooditietoja eteenpäin ilman kuljettajan pyyntöä."
+      ].join("\n");
+    }
+
+    function museInstructionsMarkdown(driverName, appVersion = DRIVER_APP_VERSION, updatedAt = new Date().toISOString()) {
+      const name = String(driverName || "").trim() || "Kuljettaja";
+      const paths = driverRouteJsonPaths(name);
+      return [
+        "# Lähetejako – ohjeet Muselle",
+        "",
+        `Versio: ${appVersion}`,
+        `Päivitetty: ${updatedAt}`,
+        "",
+        "## Tiedostot",
+        "",
+        `- Päivän reitti-JSON: \`${paths.routeJson}\``,
+        `- Päivän yhdistetty PDF: \`${paths.dailyPdfPattern}\``,
+        `- Kohdetiedot: \`${paths.customersJson}\``,
+        `- Kohdekuvat: \`${paths.customerPhotos}\``,
+        `- Tämä ohje: \`${paths.instructions}\``,
+        "",
+        "## Reitti-JSONin tulkinta",
+        "",
+        "- `kind` on `keikkajako-driver-route` ja `routeOnly` on `true`: tiedosto on reitti, ei etenemisseuranta.",
+        "- `serviceDate` on ajopäivä ja `generatedAt` tiedoston muodostusaika. Tarkista molemmat ennen käyttöä ja kerro vanhentunut tieto ääneen.",
+        "- `sequence` kasvaa, kun reitti kirjoitetaan uudelleen. Suurempi sequence samalle päivälle on uudempi versio.",
+        "- `stops[].order` on paikkanumero ajojärjestyksessä. `order: null` ja `unresolved: true` tarkoittavat keikkaa, jota ei ole sijoitettu järjestykseen.",
+        "- `stops[].load` on kuorman numero, jos se tiedetään.",
+        "- `jobKind: \"pickup\"` ja `pickup: true` tarkoittavat palautus-/noutokeikkaa; muut ovat toimituksia.",
+        "- Määrät ovat `eur`, `teho`, `rollCages` ja `packageCount`.",
+        "- JSON ei sisällä puhelinnumeroita, ovikoodeja, varaumatekstejä, kuittaajan nimeä, kuvia, koordinaatteja tai seuranta-/palautusnumeroita.",
+        "",
+        "## Käyttö",
+        "",
+        "- Sovellus ei päivitä kuittauksia tai varaumia JSONiin automaattisesti eikä tiedosto ole live-GPS.",
+        "- Kuljettaja kertoo paikkanumeron, esimerkiksi \"paikka 8 hoidettu\" tai \"menossa paikalle 9\". Vain kuljettajan kertoma eteneminen on totta; älä päättele kuittauksia kellonajasta.",
+        "- Laske jäljellä olevat paikat, aikataulutilanne ja kotiintulo haarukkana, peruste lyhyesti. Älä esitä näennäisen tarkkaa kellonaikaa.",
+        "- Kohteen lisätiedot haetaan tarvittaessa `asiakkaat.json`-tiedostosta ja kuvat kohdekuvakansiosta.",
+        "- Navigointikohde on toimitusosoite postinumeroineen ja paikkakuntineen, ei pelkkä asiakkaan nimi.",
+        "- Työmaita, suljettuja teitä, ruuhkia ja aukioloaikoja tarkistettaessa kerro lähde ja tiedon ajankohta. Sosiaalisen median tietoa ei esitetä varmana ilman vahvistusta.",
+        "",
+        "## Rajat",
+        "",
+        "- Lue tiedostoja vain. Älä muuta Keikkajaon dataa, `asiakkaat.json`-tiedostoa tai reitti-JSONia ilman kuljettajan nimenomaista pyyntöä.",
+        "- Älä jaa asiakas-, puhelin- tai ovikooditietoja eteenpäin ilman kuljettajan pyyntöä.",
+        "- Ohjeet eivät anna käyttöoikeutta; kuljettajan pitää yhdistää Muse oikeaan Drive-kansioon erikseen.",
+        ""
+      ].join("\n");
+    }
+
 
     function parseOcrWaybillText(text, confidence = null) {
       const lines = String(text || "")
@@ -8125,7 +8687,7 @@
         recipientPhone = pickup.phone || "";
         if (pickup.packageCount > 0 && eur <= 0 && teho <= 0 && rollCages <= 0) packageCount = pickup.packageCount;
       }
-      const fields = { recipient, address, postalCode, city, trackingNumber: pickup?.returnNumber || trackingNumber, eur, teho, rollCages, packageCount, weightKg, jobKind, recipientPhone };
+      const fields = { recipient, address, postalCode, city, trackingNumber: pickup?.returnNumber || trackingNumber, returnNumber: pickup?.returnNumber || "", eur, teho, rollCages, packageCount, weightKg, jobKind, recipientPhone };
       const uncertain = [];
       if (!recipient) uncertain.push("recipient");
       if (!address) uncertain.push("address");
@@ -8268,6 +8830,7 @@
         applyField("packageCount", driverAddJobPackages, parsed.packageCount > 0 ? parsed.packageCount : "");
         if (parsed.weightKg != null) stop.weightKg = parsed.weightKg;
         if (parsed.jobKind) stop.jobKind = parsed.jobKind;
+        if (parsed.returnNumber) { stop.returnNumber = parsed.returnNumber; stop.returnNumbers = [parsed.returnNumber]; }
         if (parsed.recipientPhone) stop.recipientPhone = parsed.recipientPhone;
         markDriverAddJobUncertain(parsed.uncertain.filter(key => !dirty.has(key)));
         const found = [parsed.recipient, parsed.address, parsed.postalCode].filter(Boolean).length;
@@ -8427,6 +8990,10 @@
             city:draft.city,
             streetKey:draft.streetKey || "",
             trackingNumber:draft.trackingNumber,
+            returnNumber:draft.returnNumber || "",
+            returnNumbers:driverReturnNumbers(draft),
+            jobKind:draft.jobKind || "",
+            recipientPhone:draft.recipientPhone || "",
             eur:draft.eur,
             teho:draft.teho,
             rollCages:draft.rollCages,
@@ -8434,7 +9001,7 @@
             weightKg:draft.weightKg ?? null,
             file:pdfFile,
             fileName:pdfFile.name,
-            files:[{ file:pdfFile, originalFile:pdfFile, originalKey:"", fileName:pdfFile.name, recipient:draft.recipient, address:draft.address, postalCode:draft.postalCode, city:draft.city, trackingNumber:draft.trackingNumber, eur:draft.eur, teho:draft.teho, rollCages:draft.rollCages, packageCount:draft.packageCount, weightKg:draft.weightKg ?? null, volumeM3:null }],
+            files:[{ file:pdfFile, originalFile:pdfFile, originalKey:"", fileName:pdfFile.name, recipient:draft.recipient, address:draft.address, postalCode:draft.postalCode, city:draft.city, trackingNumber:draft.trackingNumber, returnNumber:draft.returnNumber || "", returnNumbers:driverReturnNumbers(draft), jobKind:draft.jobKind || "", eur:draft.eur, teho:draft.teho, rollCages:draft.rollCages, packageCount:draft.packageCount, weightKg:draft.weightKg ?? null, volumeM3:null }],
             pdfCount:1,
             confirmation:"",
             reservations:"",
@@ -8780,6 +9347,8 @@
       renderDriverOrderModal();
     });
     driverOrderUndoButton.addEventListener("click", undoDriverMove);
+    btnDriverRouteJsonUpdate?.addEventListener("click", () => { void updateDriverRouteJsonFromButton(); });
+    document.getElementById("btnCopyClaudeInstructions")?.addEventListener("click", () => { void copyClaudeInstructions(); });
     driverDeleteUndoButton.addEventListener("click", undoDriverDelete);
     driverOrderModal.addEventListener("click", event => {
       if (event.target === driverOrderModal) closeDriverOrderModal();
@@ -9000,6 +9569,8 @@
       if (driverCurrentPhase === "loading" && driverRouteState) renderDriverLoading();
       if (driverCurrentPhase === "transport" && driverRouteState) renderDriverTransportList();
       driverSettingsModal.classList.remove("open");
+      scheduleDriverRouteJsonExport("initial");
+      updateDriverRouteJsonStatus();
     });
     driverSettingsModal.addEventListener("click", event => {
       if (event.target === driverSettingsModal) driverSettingsModal.classList.remove("open");
@@ -9788,7 +10359,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.22");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.23");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
@@ -13357,6 +13928,8 @@
             rollCages: extracted.rollCages ?? 0,
             packageCount: extracted.packageCount ?? 0,
             trackingNumber: extracted.trackingNumber || "",
+            returnNumber: extracted.returnNumber || "",
+            city: extracted.city || "",
             deliveryTime: extracted.deliveryTime || "",
             jobKind: extracted.jobKind || "",
             recipientPhone: extracted.recipientPhone || "",
@@ -13812,8 +14385,10 @@
 
       // streetKey asetettu vastaanottajablokista yllä (vaatii katu + talonumero)
       return {
-        recipient, address, postalCode, eur, teho, rollCages,
-        orderNumber, deliveryNote, customerNumber, trackingNumber, packageCount, streetKey, deliveryTime,
+        recipient, address, postalCode, city: pickupInfo?.city || "", eur, teho, rollCages,
+        orderNumber, deliveryNote, customerNumber, trackingNumber,
+        returnNumber: pickupInfo?.returnNumber || "",
+        packageCount, streetKey, deliveryTime,
         weightKg, volumeM3, recipientPhone, customerPhone, jobKind
       };
     }
@@ -13904,6 +14479,9 @@
         rollCages: s.rollCages || 0,
         packageCount: s.packageCount || 0,
         trackingNumber: s.trackingNumber || "",
+        returnNumber: s.returnNumber || "",
+        returnNumbers: driverReturnNumbers(s),
+        city: s.city || "",
         deliveryTime: s.deliveryTime || "",
         capacityUnits: (s.eur || 0) + ((s.teho || 0) + (s.rollCages || 0)) * 0.5,
         orderNumber: s.orderNumber || "",
@@ -13952,6 +14530,9 @@
           rollCages: entry.rollCages || 0,
           packageCount: entry.packageCount || 0,
           trackingNumber: entry.trackingNumber || "",
+          returnNumber: entry.returnNumber || "",
+          returnNumbers: driverReturnNumbers(entry),
+          city: entry.city || "",
           deliveryTime: entry.deliveryTime || "",
           capacityUnits: entry.capacityUnits ?? ((entry.eur || 0) + ((entry.teho || 0) + (entry.rollCages || 0)) * 0.5),
           orderNumber: entry.orderNumber || "",
@@ -13976,6 +14557,8 @@
       main.volumeM3 = main.files.reduce((sum, f) => sum + (Number(f.volumeM3) || 0), 0);
       if (main.files.some(f => f.jobKind === "pickup")) main.jobKind = "pickup";
       main.trackingNumber = [...new Set(main.files.map(f => f.trackingNumber).filter(Boolean))].join(", ");
+      main.returnNumbers = [...new Set(main.files.flatMap(f => driverReturnNumbers(f)))];
+      main.returnNumber = main.returnNumbers[0] || "";
       main.capacityUnits = main.eur + (main.teho + main.rollCages) * 0.5;
       main.orderNumber = main.files.find(f => f.orderNumber)?.orderNumber || main.orderNumber || "";
       main.customerNumber = main.files.find(f => f.customerNumber)?.customerNumber || main.customerNumber || "";
@@ -14005,6 +14588,9 @@
         rollCages: entry.rollCages || 0,
         packageCount: entry.packageCount || 0,
         trackingNumber: entry.trackingNumber || "",
+        returnNumber: entry.returnNumber || "",
+        returnNumbers: driverReturnNumbers(entry),
+        city: entry.city || "",
         deliveryTime: entry.deliveryTime || "",
         capacityUnits: (entry.eur || 0) + ((entry.teho || 0) + (entry.rollCages || 0)) * 0.5,
         orderNumber: entry.orderNumber || "",
