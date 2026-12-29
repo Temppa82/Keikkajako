@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.26</title>
+  <title>Lähetejako v2.27</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -315,7 +315,7 @@
       font-size: 0.95rem;
     }
     .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; flex-wrap: wrap; }
-    /* What's new -popup (v2.26): näytetään kerran per versio. */
+    /* What's new -popup (v2.27): näytetään kerran per versio. */
     .whats-new-overlay { z-index: 1100; }
     .whats-new-modal { max-width: min(620px, 96vw); }
     .whats-new-intro { color: var(--muted); margin-bottom: 0.9rem; line-height: 1.45; }
@@ -901,7 +901,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.26</div>
+      <div style="font-weight:600; color:var(--text);">v2.27</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1783,9 +1783,39 @@
   </div>
 
   <footer>
-    Lähetejako v2.26 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.27 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
+  <script>
+    // Käynnistysvahti (v2.27): klassinen script ajetaan ennen CDN-
+    // kirjastoja ja päämoduulia. Jos moduuli ei valmistu noin 8
+    // sekunnissa, käyttäjä näkee syyn ja voi ladata sivun uudelleen
+    // sen sijaan, että napit olisivat hiljaa kuolleita. Työtilaa ei
+    // tyhjennetä.
+    window.__lahetejakoBooted = false;
+    window.__lahetejakoBootWatchdogTimer = window.setTimeout(() => {
+      if (window.__lahetejakoBooted) return;
+      if (document.getElementById("bootWatchdogBanner")) return;
+      const banner = document.createElement("div");
+      banner.id = "bootWatchdogBanner";
+      banner.setAttribute("role", "alert");
+      banner.style.cssText = "position:fixed;left:1rem;right:1rem;bottom:1rem;z-index:100000;padding:1rem;border-radius:.75rem;background:#7f1d1d;color:#fff;box-shadow:0 1rem 2rem rgba(0,0,0,.45);font:600 1rem/1.4 system-ui,sans-serif";
+      const text = document.createElement("div");
+      text.textContent = "Sovelluksen käynnistys kestää poikkeuksellisen kauan. Tarkista verkkoyhteys ja lataa sivu uudelleen. Työtilaasi ei tyhjennetä.";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "Lataa uudelleen";
+      button.style.cssText = "margin-top:.75rem;padding:.65rem 1rem;border:0;border-radius:.5rem;background:#fff;color:#7f1d1d;font:700 1rem system-ui,sans-serif";
+      button.addEventListener("click", () => window.location.reload());
+      banner.append(text, button);
+      document.body.appendChild(banner);
+      const hideWhenBooted = window.setInterval(() => {
+        if (!window.__lahetejakoBooted) return;
+        banner.remove();
+        window.clearInterval(hideWhenBooted);
+      }, 500);
+    }, 8000);
+  </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -1796,8 +1826,30 @@
   <script src="https://apis.google.com/js/api.js" async defer></script>
 
   <script type="module">
-    import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs";
-    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
+    // pdf.js ladataan dynaamisesti vasta PDF-toimintoa tarvittaessa
+    // (v2.27). Staattinen CDN-tuonti moduulin alussa kaatoi koko
+    // sovelluksen käynnistyksen, jos kirjasto ei latautunut.
+    const PDFJS_CDN_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs";
+    const PDFJS_WORKER_CDN_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
+    let pdfjsLibPromise = null;
+    async function loadPdfJs() {
+      if (!pdfjsLibPromise) {
+        pdfjsLibPromise = import(PDFJS_CDN_URL)
+          .then(pdfjsLib => {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_CDN_URL;
+            return pdfjsLib;
+          })
+          .catch(error => {
+            pdfjsLibPromise = null;
+            throw new Error(`PDF-kirjastoa ei voitu ladata. Tarkista verkkoyhteys ja yritä PDF-toimintoa uudelleen. (${error?.message || error})`);
+          });
+      }
+      return pdfjsLibPromise;
+    }
+    async function openPdfDocument(data) {
+      const pdfjsLib = await loadPdfJs();
+      return pdfjsLib.getDocument({ data }).promise;
+    }
 
     const btnInstallApp = document.getElementById("btnInstallApp");
     let deferredInstallPrompt = null;
@@ -2258,8 +2310,8 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
-    const DRIVER_APP_VERSION = "2.26";
-    // What's new -popup (v2.26): jokainen julkaisu lisää tähän oman
+    const DRIVER_APP_VERSION = "2.27";
+    // What's new -popup (v2.27): jokainen julkaisu lisää tähän oman
     // merkintänsä selkokielellä. Popup näytetään kerran per versio
     // sovelluksen avautuessa; kuittaus tallentaa nähdyn version
     // laitteelle. Jos päivitys vaatii kuljettajan toimenpiteen, lisää
@@ -2268,13 +2320,13 @@
     const WHATS_NEW_SEEN_STORAGE_KEY = "lahetejako_whats_new_seen_version";
     const WHATS_NEW_ENTRIES = [
       {
-        version: "2.26",
-        intro: "Sovellus päivittyi versioon 2.26. Tässä tärkeimmät muutokset selkokielellä — tämä ikkuna näytetään vain kerran.",
+        version: "2.27",
+        intro: "Sovellus päivittyi versioon 2.27. Tässä tärkeimmät muutokset selkokielellä — tämä ikkuna näytetään vain kerran.",
         items: [
-          "Kuittaukset tabletista puhelimeen: tee kuittaukset tabletilla ja paina tabletilla ”Tallenna Driveen”. Avaa sama päivä puhelimessa ja paina ”Hae kuittaukset Drivesta”. Kuittaukset, varaumatekstit, lastausmerkinnät ja ajojärjestys siirtyvät puhelimeen.",
-          "Tabletti on päälaite: tee päivän kuittaukset yhdellä laitteella. Jos puhelimessa on uusia synkronoimattomia muutoksia, sovellus varoittaa eikä ylikirjoita niitä hiljaa.",
-          "Varaumakuvat eivät siirry päivätilassa. Ne säilyvät laitteella, jolla kuva otettiin, ja tulevat mukaan kyseisen laitteen Driveen tallentamaan yhdistettyyn PDF:ään.",
-          "Samalla Drive-tallennuksella päivitetään myös Musen reitti-JSON, jotta reitti vastaa tallennettua ajojärjestystä."
+          "Korjattu käynnistysjumi: sovellus ei enää jää kokonaan toimimattomaksi, jos PDF-kirjasto ei lataudu verkosta. Painikkeet ja muu käyttö toimivat silti, ja PDF-toiminto kertoo erikseen, jos kirjasto puuttuu.",
+          "Jos käynnistys silti kestää poikkeuksellisen kauan, sovellus näyttää ilmoituksen ja ”Lataa uudelleen” -painikkeen. Paikallista työtilaa ei tyhjennetä.",
+          "Kuittausten synkronointi säilyy: tee kuittaukset tabletilla, paina tabletilla ”Tallenna Driveen”, avaa sama päivä puhelimessa ja paina ”Hae kuittaukset Drivesta”.",
+          "Varaumakuvat eivät siirry päivätilassa. Ne säilyvät laitteella, jolla kuva otettiin, ja tulevat mukaan kyseisen laitteen Driveen tallentamaan yhdistettyyn PDF:ään."
         ],
         action: { id: "import-day-sync", label: "🔄 Hae kuittaukset Drivesta" }
       }
@@ -6350,6 +6402,11 @@
     }
     async function whatsNewActionClicked() {
       const actionId = whatsNewCurrentEntry?.action?.id;
+      if (!window.__lahetejakoBooted) {
+        const status = document.getElementById("whatsNewStatus");
+        if (status) status.textContent = "Sovellus käynnistyy vielä. Odota hetki ja paina painiketta uudelleen.";
+        return;
+      }
       if (actionId === "import-day-sync") {
         acknowledgeWhatsNew();
         await importDriverDaySyncFromDrive();
@@ -6362,6 +6419,12 @@
         );
       }
     }
+
+    // What's new kiinnitetään ja näytetään heti, kun sen funktiot on
+    // määritelty. Myöhempi alustusvirhe ei näin estä popupia.
+    document.getElementById("whatsNewAck")?.addEventListener("click", acknowledgeWhatsNew);
+    document.getElementById("whatsNewAction")?.addEventListener("click", () => { void whatsNewActionClicked(); });
+    showWhatsNewIfNeeded();
 
     function renderDriverMorningStart() {
       const box = document.getElementById("driverMorningStart");
@@ -11098,7 +11161,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.26");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.27");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
@@ -14793,7 +14856,7 @@
 
     async function extractFromPdf(file) {
       const arrayBuffer = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const pdf = await openPdfDocument(arrayBuffer);
       let fullText = "";
       let leftColumnLines = [];
       const positionedTextLines = [];
@@ -17276,7 +17339,7 @@
     }
 
     async function locateDriverPdfFields(file) {
-      const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      const pdf = await openPdfDocument(await file.arrayBuffer());
       for (let pageIndex = pdf.numPages - 1; pageIndex >= 0; pageIndex--) {
         const page = await pdf.getPage(pageIndex + 1);
         const content = await page.getTextContent();
@@ -17686,7 +17749,7 @@
     }
 
     async function renderFullDriverPdf(file, container, requestedPage = 1) {
-      const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      const pdf = await openPdfDocument(await file.arrayBuffer());
       container.innerHTML = "";
       container.scrollTop = 0;
       container.style.height = "auto";
@@ -17716,7 +17779,7 @@
 
     async function renderPdfCrop(file, container) {
       const arrayBuffer = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const pdf = await openPdfDocument(arrayBuffer);
       const page = await pdf.getPage(1);
 
       // Koko sivun leveys, korkeus Toimitusohje-ruudun alareunaan (ennen tuoterivejä)
@@ -18032,11 +18095,11 @@
       saveDispatcherLearning();
       renderDispatcherLearningRules();
     });
-    renderDispatcherLearningRules();
-    renderFleetUI();
-    document.getElementById("whatsNewAck")?.addEventListener("click", acknowledgeWhatsNew);
-    document.getElementById("whatsNewAction")?.addEventListener("click", () => { void whatsNewActionClicked(); });
-    showWhatsNewIfNeeded();
+    try { renderDispatcherLearningRules(); } catch (error) { console.warn("Jakoehdotusten renderöinti epäonnistui:", error); }
+    try { renderFleetUI(); } catch (error) { console.warn("Kalustonäkymän renderöinti epäonnistui:", error); }
+    window.__lahetejakoBooted = true;
+    if (window.__lahetejakoBootWatchdogTimer) window.clearTimeout(window.__lahetejakoBootWatchdogTimer);
+    document.getElementById("bootWatchdogBanner")?.remove();
   </script>
 </body>
 </html>
