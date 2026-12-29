@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.28</title>
+  <title>Lähetejako v2.29</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <style>
@@ -313,7 +313,7 @@
       font-size: 0.95rem;
     }
     .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; flex-wrap: wrap; }
-    /* What's new -popup (v2.28): näytetään kerran per versio. */
+    /* What's new -popup (v2.29): näytetään kerran per versio. */
     .whats-new-overlay { z-index: 1100; }
     .whats-new-modal { max-width: min(620px, 96vw); }
     .whats-new-intro { color: var(--muted); margin-bottom: 0.9rem; line-height: 1.45; }
@@ -899,7 +899,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.28</div>
+      <div style="font-weight:600; color:var(--text);">v2.29</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1781,7 +1781,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.28 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.29 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script>
@@ -2443,8 +2443,8 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
-    const DRIVER_APP_VERSION = "2.28";
-    // What's new -popup (v2.28): jokainen julkaisu lisää tähän oman
+    const DRIVER_APP_VERSION = "2.29";
+    // What's new -popup (v2.29): jokainen julkaisu lisää tähän oman
     // merkintänsä selkokielellä. Popup näytetään kerran per versio
     // sovelluksen avautuessa; kuittaus tallentaa nähdyn version
     // laitteelle. Jos päivitys vaatii kuljettajan toimenpiteen, lisää
@@ -2453,14 +2453,13 @@
     const WHATS_NEW_SEEN_STORAGE_KEY = "lahetejako_whats_new_seen_version";
     const WHATS_NEW_ENTRIES = [
       {
-        version: "2.28",
-        intro: "Sovellus päivittyi versioon 2.28. Tässä tärkeimmät muutokset selkokielellä — tämä ikkuna näytetään vain kerran.",
+        version: "2.29",
+        intro: "Sovellus päivittyi versioon 2.29. Tässä tärkein muutos selkokielellä — tämä ikkuna näytetään vain kerran.",
         items: [
-          "Korjattu käynnistysjumi: yksi epäonnistunut osa ei enää estä painikkeita. Kartta-, ZIP- ja PDF-kirjastot ladataan vasta tarvittaessa, ja mahdollinen virhe näytetään erikseen.",
-          "Kuittausten synkronointi säilyy: tee kuittaukset tabletilla, paina tabletilla ”Tallenna Driveen”, avaa sama päivä puhelimessa ja paina ”Hae kuittaukset Drivesta”.",
-          "Varaumakuvat eivät siirry päivätilassa. Ne säilyvät laitteella, jolla kuva otettiin, ja tulevat mukaan kyseisen laitteen Driveen tallentamaan yhdistettyyn PDF:ään."
-        ],
-        action: { id: "import-day-sync", label: "🔄 Hae kuittaukset Drivesta" }
+          "Päivän päätös muistuttaa nyt varaumakuvista ennen vahvistusta.",
+          "Varaumakuvat eivät synkronoidu laitteiden välillä. Ne tulevat lopulliseen PDF:ään vain, jos teet Päivän päätöksen laitteella, jolla kuvat otettiin.",
+          "Jos päivätilan mukaan kuvia on toisella laitteella, sovellus varoittaa erikseen. Voit peruuttaa päätöksen ja tehdä sen kuvien ottolaitteella."
+        ]
       }
     ];
     function whatsNewEntryForVersion(version, entries = WHATS_NEW_ENTRIES) {
@@ -7263,9 +7262,20 @@
       const confirmedCount = Math.min(stopCount, Math.max(0, Number(summary?.confirmedCount) || 0));
       const unconfirmedCount = stopCount - confirmedCount;
       const reservationsCount = Math.max(0, Number(summary?.reservationsCount) || 0);
+      const localPhotoCount = Math.max(0, Number(summary?.localReservationPhotoCount) || 0);
+      const localPhotoStopCount = Math.max(0, Number(summary?.localReservationPhotoStopCount) || 0);
+      const missingPhotoCount = Math.max(0, Number(summary?.missingReservationPhotoCount) || 0);
+      const missingPhotoStopCount = Math.max(0, Number(summary?.missingReservationPhotoStopCount) || 0);
       let text = `Päätetäänkö päivä? Keikkoja on ${stopCount}, joista kuitattu ${confirmedCount}.`;
       if (unconfirmedCount) text += `\n\n⚠️ ${unconfirmedCount} keikkaa on vielä kuittaamatta.`;
       if (reservationsCount) text += ` ${reservationsCount} keikalla on varaumia.`;
+      text += "\n\n⚠️ Muistathan: varaumakuvat eivät synkronoidu laitteiden välillä. Ne tulevat lopulliseen PDF:ään vain, jos teet Päivän päätöksen laitteella, jolla kuvat otettiin.";
+      if (missingPhotoCount) {
+        text += `\n\n⚠️ Päivätilan mukaan toisella laitteella on ${missingPhotoCount} varaumakuva${missingPhotoCount === 1 ? "" : "a"} ${missingPhotoStopCount} keikalla, joita tällä laitteella ei ole. Ne eivät tule tämän laitteen lopulliseen PDF:ään. Peruuta ja tee Päivän päätös kuvien ottolaitteella, jos kuvien pitää olla PDF:ssä.`;
+      }
+      if (localPhotoCount) {
+        text += `\n\nTällä laitteella on ${localPhotoCount} varaumakuva${localPhotoCount === 1 ? "" : "a"} ${localPhotoStopCount} keikalla. Ne liitetään lopulliseen PDF:ään, kun päätät päivän tällä laitteella.`;
+      }
       text += "\n\nPDF ja asiakastiedot tallennetaan Driveen, minkä jälkeen avataan uusi päivä ja työtila tyhjennetään. Edellisen päivän voi palauttaa PDF-lista-vaiheesta.";
       return text;
     }
@@ -7290,11 +7300,24 @@
 
     function driverWorkspaceSummary() {
       const stops = driverRouteState?.ordered || [];
+      const allStops = [
+        ...stops,
+        ...(Array.isArray(driverRouteState?.unresolved) ? driverRouteState.unresolved : [])
+      ].filter(Boolean);
+      const localPhotoCounts = allStops.map(stop => normalizeReservationPhotos(stop.reservationPhotos).length);
+      const missingPhotoCounts = allStops.map((stop, index) => Math.max(
+        0,
+        (Math.max(0, Number(stop.remoteReservationPhotoCount) || 0) - localPhotoCounts[index])
+      ));
       return {
         fileCount: driverPdfFiles.length,
         stopCount: stops.length,
         confirmedCount: stops.filter(stop => stop.confirmation).length,
-        reservationsCount: stops.filter(stop => stop.reservations).length
+        reservationsCount: allStops.filter(stop => stop.reservations).length,
+        localReservationPhotoCount: localPhotoCounts.reduce((sum, count) => sum + count, 0),
+        localReservationPhotoStopCount: localPhotoCounts.filter(count => count > 0).length,
+        missingReservationPhotoCount: missingPhotoCounts.reduce((sum, count) => sum + count, 0),
+        missingReservationPhotoStopCount: missingPhotoCounts.filter(count => count > 0).length
       };
     }
 
@@ -7512,6 +7535,7 @@
       stop.jobKind = String(stop.jobKind || "") === "pickup" ? "pickup" : "";
       stop.returnNumbers = driverReturnNumbers(stop);
       stop.returnNumber = stop.returnNumbers[0] || "";
+      stop.remoteReservationPhotoCount = Math.max(0, Number(stop.remoteReservationPhotoCount) || 0);
       if (!validDriverRouteGeo(stop.geo)) stop.geo = null;
       return stop;
     }
@@ -9353,7 +9377,7 @@
 
     function applyDriverDaySyncPayload(routeState, remote) {
       if (!routeState || !Array.isArray(remote?.stops)) {
-        return { matched: 0, remoteOnly: Array.isArray(remote?.stops) ? remote.stops.length : 0, localOnly: 0, confirmed: 0, changed: 0, photoStopsNotSynced: 0 };
+        return { matched: 0, remoteOnly: Array.isArray(remote?.stops) ? remote.stops.length : 0, localOnly: 0, confirmed: 0, changed: 0, photoStopsNotSynced: 0, missingReservationPhotoCount: 0 };
       }
       const localStops = [
         ...(Array.isArray(routeState.ordered) ? routeState.ordered : []),
@@ -9377,6 +9401,7 @@
       });
       let changed = 0;
       let photoStopsNotSynced = 0;
+      let missingReservationPhotoCount = 0;
       matches.forEach(({ remoteStop, stop }) => {
         const progress = remoteStop.progress || {};
         const before = JSON.stringify(driverDaySyncProgress(stop));
@@ -9386,9 +9411,17 @@
         stop.loadingNote = String(progress.loadingNote || "");
         stop.unloadableByTracking = JSON.parse(JSON.stringify(progress.unloadableByTracking || {}));
         // Varaumakuvat ovat binääridataa eivätkä siirry päivätilassa.
-        // Paikalliset kuvat säilytetään koskemattomina.
-        if (Math.max(0, Number(progress.reservationPhotoCount) || 0) > normalizeReservationPhotos(stop.reservationPhotos).length) {
+        // Paikalliset kuvat säilytetään koskemattomina. Toisen laitteen
+        // kuvamäärä muistetaan, jotta Päivän päätös osaa varoittaa
+        // kuvista, jotka eivät tule tämän laitteen lopulliseen PDF:ään.
+        stop.remoteReservationPhotoCount = Math.max(0, Number(progress.reservationPhotoCount) || 0);
+        const missingPhotoCount = Math.max(
+          0,
+          stop.remoteReservationPhotoCount - normalizeReservationPhotos(stop.reservationPhotos).length
+        );
+        if (missingPhotoCount > 0) {
           photoStopsNotSynced++;
+          missingReservationPhotoCount += missingPhotoCount;
         }
         const after = JSON.stringify(driverDaySyncProgress(stop));
         if (before !== after) {
@@ -9414,7 +9447,8 @@
         localOnly: unmatched.size,
         confirmed: matches.filter(match => String(match.stop.confirmation || "").trim()).length,
         changed,
-        photoStopsNotSynced
+        photoStopsNotSynced,
+        missingReservationPhotoCount
       };
     }
 
@@ -11296,7 +11330,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.28");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.29");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
