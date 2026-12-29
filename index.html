@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.20</title>
+  <title>Lähetejako v2.21</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -599,6 +599,9 @@
     .morning-start label { display:block; font-size:.82rem; color:var(--muted); margin-bottom:.3rem; }
     .morning-start input { width:100%; box-sizing:border-box; font-size:1.15rem; padding:.55rem; }
     .morning-start-actions { display:flex; gap:.6rem; margin-top:.7rem; flex-wrap:wrap; }
+    .morning-start-compact { padding:.4rem .7rem; margin:.45rem 0; display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+    .morning-start-compact .morning-start-actions { margin-top:0; flex-wrap:nowrap; }
+    .morning-start-compact .btn { padding:.35rem .7rem; font-size:.9rem; }
     .coordinate-picker-wrap { position:relative; height:min(68vh,620px); min-height:360px; overflow:hidden; border:1px solid var(--border); border-radius:10px; }
     #driverCoordinateMap { width:100%; height:100%; }
     .coordinate-center-pin {
@@ -879,7 +882,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.20</div>
+      <div style="font-weight:600; color:var(--text);">v2.21</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1074,7 +1077,7 @@
           <div class="driver-phase-top-actions"><button class="btn btn-primary" type="button" data-driver-add-job>➕ Lisää keikka</button><button class="btn btn-secondary" type="button" data-driver-order>↕ Järjestä</button><button class="btn btn-secondary" data-driver-reset type="button">🔄 Aloita alusta</button></div>
         </div>
         <div class="morning-start" id="driverMorningStart">
-          <strong>🌅 Aloitus ennen lastaamista</strong>
+          <strong id="driverMorningStartTitle">🌅 Aloitus ennen lastaamista</strong>
           <div class="modal-file-meta" id="driverMorningStartHelp">Kirjaa aloituskellonaika ja aloituskilometrit nyt, niin ne esitäyttyvät Pamark-lomakkeeseen päivän päätöksessä. Voit myös ohittaa.</div>
           <div class="morning-start-fields" id="driverMorningStartFields">
             <div><label for="driverMorningStartTime">Aloituskellonaika</label><input type="time" id="driverMorningStartTime" step="1800" enterkeyhint="done" /></div>
@@ -1735,7 +1738,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.20 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.21 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1776,7 +1779,7 @@
       btnInstallApp.style.display = "none";
       deferredInstallPrompt = null;
     });
-    // Automaattipäivityksen ajoitus (v2.20): uusi service worker saa
+    // Automaattipäivityksen ajoitus (v2.21): uusi service worker saa
     // asentua taustalla, mutta sivua ei ladata uudelleen kesken
     // lomakkeen täytön tai tallennuksen. Reload lykätään, kunnes
     // yhtään modaalia ei ole auki eikä tallennus ole kesken; silloin
@@ -2124,6 +2127,8 @@
     let driverMorningStart = null;
     let driverMorningStartKmEdited = false;
     let driverMorningStartFetchKey = "";
+    let driverMorningStartSyncKey = "";
+    let driverMorningStartEdited = false;
     let driverTransportIndex = 0;
     let driverActiveTransportLoadNumber = null;
     let driverLoadingReturnIndex = null;
@@ -2975,6 +2980,35 @@
       if (String(startTime ?? "").trim() && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(startTime).trim())) errors.push("Aloituskellonaika pitää antaa muodossa tt:mm.");
       if (!String(startKm ?? "").trim() && !String(startTime ?? "").trim()) errors.push("Anna aloituskellonaika tai aloituskilometrit, tai ohita kirjaus.");
       return errors;
+    }
+
+    function driverMorningStartCardState(record) {
+      if (record && (record.startKm || record.startTime) && !record.skipped) return "saved";
+      if (record?.skipped) return "skipped";
+      return "form";
+    }
+
+    function driverMorningStartSyncFileName(driver, serviceDate) {
+      const safe = String(driver || "Kuljettaja").replace(/[^A-Za-zÅÄÖåäö0-9_-]/g, "") || "Kuljettaja";
+      return `aloitus-${safe}-${serviceDate}.json`;
+    }
+
+    // Kahden laitteen yhdistäminen: viimeisin tallennus voittaa.
+    // Ohitus ei voita toisella laitteella tehtyä kirjausta, eikä vanhan
+    // päivän kirjaus kelpaa. Palauttaa { record, source }.
+    function driverMorningStartMerge(local, remote, serviceDate) {
+      const localRecord = driverMorningStartNormalize(local, serviceDate);
+      const remoteRecord = driverMorningStartNormalize(remote, serviceDate);
+      const remoteSaved = remoteRecord && driverMorningStartCardState(remoteRecord) === "saved" ? remoteRecord : null;
+      if (!remoteSaved) return { record: localRecord, source: localRecord ? "local" : "" };
+      if (!localRecord || driverMorningStartCardState(localRecord) !== "saved") {
+        return { record: remoteSaved, source: "remote" };
+      }
+      const localAt = Date.parse(localRecord.recordedAt || "") || 0;
+      const remoteAt = Date.parse(remoteSaved.recordedAt || "") || 0;
+      return remoteAt > localAt
+        ? { record: remoteSaved, source: "remote" }
+        : { record: localRecord, source: "local" };
     }
 
     function googleDriveTokenIsValid() {
@@ -5590,10 +5624,12 @@
 
 
     const DRIVER_MORNING_START_KEY = "lahetejako_driver_morning_start_v1";
+    const DRIVER_MORNING_START_PENDING_KEY = "lahetejako_driver_morning_start_pending_v1";
     function persistDriverMorningStart() {
       try {
         if (driverMorningStart) localStorage.setItem(DRIVER_MORNING_START_KEY, JSON.stringify(driverMorningStart));
         else localStorage.removeItem(DRIVER_MORNING_START_KEY);
+        localStorage.removeItem(DRIVER_MORNING_START_PENDING_KEY);
       } catch (_) { /* Työtilan tallennus on varsinainen säilytys. */ }
       queueDriverSessionSave();
     }
@@ -5605,11 +5641,77 @@
       driverMorningStart = record;
       return record;
     }
+    // Kahden laitteen synkronointi: pieni JSON AppInfo-kansiossa.
+    // Vain päivämäärä, aloitusaika, aloituskilometrit ja tunnisteet.
+    async function writeDriverMorningStartSync(record) {
+      const appInfoId = await ensureGoogleDriveAppInfoFolder();
+      const fileName = driverMorningStartSyncFileName(driverName, record.date);
+      const payload = {
+        date: record.date,
+        startTime: record.startTime,
+        startKm: record.startKm,
+        driver: driverName || "",
+        vehicle: driverPlate || "",
+        recordedAt: record.recordedAt
+      };
+      const bytes = new TextEncoder().encode(JSON.stringify(payload, null, 2));
+      const existing = await findGoogleDriveItem(appInfoId, fileName, "application/json");
+      if (existing?.id) {
+        const response = await googleDriveFetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existing.id)}?uploadType=media&supportsAllDrives=true&fields=id,name,modifiedTime`, { method:"PATCH", headers:{ "Content-Type":"application/json; charset=UTF-8" }, body:bytes });
+        if (!response.ok) throw new Error(`Aloituskirjauksen synkronointi epäonnistui (${response.status}).`);
+        return;
+      }
+      const boundary = `aloitus_${crypto.randomUUID().replace(/-/g, "")}`;
+      const metadata = JSON.stringify({ name:fileName, mimeType:"application/json", parents:[appInfoId] });
+      const body = new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n`,`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`,bytes,`\r\n--${boundary}--`], { type:`multipart/related; boundary=${boundary}` });
+      const response = await googleDriveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,modifiedTime", { method:"POST", headers:{ "Content-Type":`multipart/related; boundary=${boundary}` }, body });
+      if (!response.ok) throw new Error(`Aloituskirjauksen synkronointi epäonnistui (${response.status}).`);
+    }
+    async function pushDriverMorningStartSync(record) {
+      if (!record || driverMorningStartCardState(record) !== "saved") return;
+      if (!googleDriveTokenIsValid() || !googleDriveFolderId) {
+        try { localStorage.setItem(DRIVER_MORNING_START_PENDING_KEY, JSON.stringify(record)); } catch (_) {}
+        return;
+      }
+      try {
+        await writeDriverMorningStartSync(record);
+        try { localStorage.removeItem(DRIVER_MORNING_START_PENDING_KEY); } catch (_) {}
+      } catch (_) {
+        try { localStorage.setItem(DRIVER_MORNING_START_PENDING_KEY, JSON.stringify(record)); } catch (_) {}
+      }
+    }
+    async function syncDriverMorningStart(serviceDate) {
+      const key = `${serviceDate}|${driverName || ""}`;
+      if (driverMorningStartSyncKey === key) return;
+      if (!googleDriveTokenIsValid() || !googleDriveFolderId) return;
+      driverMorningStartSyncKey = key;
+      try {
+        // Odottava oma kirjaus ensin Driveen, sitten toisen laitteen haku.
+        let pending = null;
+        try { pending = driverMorningStartNormalize(JSON.parse(localStorage.getItem(DRIVER_MORNING_START_PENDING_KEY) || "null"), serviceDate); } catch (_) { pending = null; }
+        if (pending && driverMorningStartCardState(pending) === "saved") await pushDriverMorningStartSync(pending);
+        const appInfoId = await ensureGoogleDriveAppInfoFolder();
+        const file = await findGoogleDriveItem(appInfoId, driverMorningStartSyncFileName(driverName, serviceDate), "application/json");
+        if (!file?.id) return;
+        const remote = await readGoogleDriveJsonFile(file.id);
+        // Käyttäjän juuri syöttämää, tallentamatonta arvoa ei ylikirjoiteta.
+        if (driverMorningStartEdited) return;
+        const merged = driverMorningStartMerge(driverMorningStart, remote, serviceDate);
+        if (merged.source === "remote" && merged.record) {
+          driverMorningStart = merged.record;
+          persistDriverMorningStart();
+          renderDriverMorningStart();
+        } else if (merged.source === "local" && merged.record && driverMorningStartCardState(merged.record) === "saved") {
+          void pushDriverMorningStartSync(merged.record);
+        }
+      } catch (_) { /* Synkronointi on lisäapu; paikallinen kirjaus toimii ilman sitä. */ }
+    }
     function renderDriverMorningStart() {
       const box = document.getElementById("driverMorningStart");
       if (!box) return;
       const serviceDate = driverServiceDate || localIsoDate();
       const record = restoreDriverMorningStart(serviceDate);
+      const title = document.getElementById("driverMorningStartTitle");
       const fields = document.getElementById("driverMorningStartFields");
       const help = document.getElementById("driverMorningStartHelp");
       const source = document.getElementById("driverMorningStartSource");
@@ -5618,29 +5720,48 @@
       const editButton = document.getElementById("driverMorningStartEdit");
       const timeInput = document.getElementById("driverMorningStartTime");
       const kmInput = document.getElementById("driverMorningStartKm");
-      if (record && (record.startKm || record.startTime) && !record.skipped) {
+      const state = driverMorningStartCardState(record);
+      if (state === "saved") {
+        // Tiivis yhden rivin yhteenveto.
+        box.classList.add("morning-start-compact");
+        title.hidden = true;
         fields.hidden = true;
         saveButton.hidden = true;
         skipButton.hidden = true;
         editButton.hidden = false;
-        help.textContent = `Aloitus kirjattu: ${record.startTime ? `klo ${record.startTime}` : "kellonaikaa ei kirjattu"}${record.startKm ? `, ${record.startKm} km` : ""}. Arvot esitäyttyvät Pamark-lomakkeeseen.`;
+        editButton.textContent = "Muokkaa";
+        help.hidden = false;
+        help.textContent = `🌅 Aloitus kirjattu: ${record.startTime ? `klo ${record.startTime}` : "kellonaikaa ei kirjattu"}${record.startKm ? `, ${record.startKm} km` : ""}.`;
+        source.hidden = true;
         source.textContent = "";
+        void syncDriverMorningStart(serviceDate);
         return;
       }
-      if (record?.skipped) {
+      if (state === "skipped") {
+        // Ohitettu kirjaus supistuu yhden rivin pieneksi painikkeeksi
+        // eikä vie ruututilaa lastauksessa. Ohitus muistetaan päivälle.
+        box.classList.add("morning-start-compact");
+        title.hidden = true;
         fields.hidden = true;
         saveButton.hidden = true;
         skipButton.hidden = true;
         editButton.hidden = false;
-        editButton.textContent = "Kirjaa aloitus";
-        help.textContent = "Aamun aloituskirjaus ohitettu. Pamark-lomake esitäytetään ajolistasta tai edellisestä kirjauksesta.";
+        editButton.textContent = "🌅 Kirjaa aloitus";
+        help.hidden = true;
+        help.textContent = "";
+        source.hidden = true;
         source.textContent = "";
+        void syncDriverMorningStart(serviceDate);
         return;
       }
+      box.classList.remove("morning-start-compact");
+      title.hidden = false;
       fields.hidden = false;
       saveButton.hidden = false;
       skipButton.hidden = false;
       editButton.hidden = true;
+      help.hidden = false;
+      source.hidden = false;
       help.textContent = "Kirjaa aloituskellonaika ja aloituskilometrit nyt, niin ne esitäyttyvät Pamark-lomakkeeseen päivän päätöksessä. Voit myös ohittaa.";
       if (!timeInput.value) timeInput.value = pamarkRoundToHalfHour(new Date());
       if (!kmInput.value) {
@@ -5651,6 +5772,7 @@
         }
       }
       void fetchDriverMorningStartKmFromSheet(serviceDate);
+      void syncDriverMorningStart(serviceDate);
     }
     async function fetchDriverMorningStartKmFromSheet(serviceDate) {
       const vehicle = driverPlate || pamarkLastEntry().vehicle || "";
@@ -5676,13 +5798,16 @@
       const errors = driverMorningStartValidate(startKm, startTime);
       if (errors.length) { alert(errors.join(" ")); return; }
       driverMorningStart = { date: serviceDate, startKm, startTime, skipped: false, recordedAt: new Date().toISOString() };
+      driverMorningStartEdited = false;
       persistDriverMorningStart();
       renderDriverMorningStart();
+      void pushDriverMorningStartSync(driverMorningStart);
       showDriverSaveNotice("Aamun aloitus kirjattu.", "success");
     }
     function skipDriverMorningStart() {
       const serviceDate = driverServiceDate || localIsoDate();
       driverMorningStart = { date: serviceDate, startKm: "", startTime: "", skipped: true, recordedAt: new Date().toISOString() };
+      driverMorningStartEdited = false;
       persistDriverMorningStart();
       renderDriverMorningStart();
     }
@@ -5692,6 +5817,7 @@
       // localStoragesta muokkauksen aikana.
       driverMorningStart = { date: driverServiceDate || localIsoDate(), startKm: "", startTime: "", skipped: false, recordedAt: "" };
       driverMorningStartKmEdited = false;
+      driverMorningStartEdited = false;
       renderDriverMorningStart();
       const timeInput = document.getElementById("driverMorningStartTime");
       const kmInput = document.getElementById("driverMorningStartKm");
@@ -8709,7 +8835,8 @@
     document.getElementById("driverMorningStartSave").addEventListener("click", saveDriverMorningStart);
     document.getElementById("driverMorningStartSkip").addEventListener("click", skipDriverMorningStart);
     document.getElementById("driverMorningStartEdit").addEventListener("click", editDriverMorningStart);
-    document.getElementById("driverMorningStartKm").addEventListener("input", () => { driverMorningStartKmEdited = true; });
+    document.getElementById("driverMorningStartKm").addEventListener("input", () => { driverMorningStartKmEdited = true; driverMorningStartEdited = true; });
+    document.getElementById("driverMorningStartTime").addEventListener("input", () => { driverMorningStartEdited = true; });
     bindEnterToSave([document.getElementById("driverMorningStartKm")], saveDriverMorningStart);
     document.getElementById("driverMorningStartTime").addEventListener("keydown", event => {
       if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); saveDriverMorningStart(); }
@@ -9488,7 +9615,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.20");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.21");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
@@ -10606,7 +10733,9 @@
       driverMorningStart = null;
       driverMorningStartKmEdited = false;
       driverMorningStartFetchKey = "";
-      try { localStorage.removeItem(DRIVER_MORNING_START_KEY); } catch (_) { /* Uusi päivä alkaa silti tyhjästä. */ }
+      driverMorningStartSyncKey = "";
+      driverMorningStartEdited = false;
+      try { localStorage.removeItem(DRIVER_MORNING_START_KEY); localStorage.removeItem(DRIVER_MORNING_START_PENDING_KEY); } catch (_) { /* Uusi päivä alkaa silti tyhjästä. */ }
       driverResumePhase = null;
       setDriverPhase("upload", { save:false });
       driverAddressOverrides.clear();
