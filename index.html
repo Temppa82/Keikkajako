@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.25</title>
+  <title>Lähetejako v2.26</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -315,7 +315,7 @@
       font-size: 0.95rem;
     }
     .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; flex-wrap: wrap; }
-    /* What's new -popup (v2.25): näytetään kerran per versio. */
+    /* What's new -popup (v2.26): näytetään kerran per versio. */
     .whats-new-overlay { z-index: 1100; }
     .whats-new-modal { max-width: min(620px, 96vw); }
     .whats-new-intro { color: var(--muted); margin-bottom: 0.9rem; line-height: 1.45; }
@@ -901,7 +901,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.25</div>
+      <div style="font-weight:600; color:var(--text);">v2.26</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1783,7 +1783,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.25 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.26 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -2258,8 +2258,8 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
-    const DRIVER_APP_VERSION = "2.25";
-    // What's new -popup (v2.25): jokainen julkaisu lisää tähän oman
+    const DRIVER_APP_VERSION = "2.26";
+    // What's new -popup (v2.26): jokainen julkaisu lisää tähän oman
     // merkintänsä selkokielellä. Popup näytetään kerran per versio
     // sovelluksen avautuessa; kuittaus tallentaa nähdyn version
     // laitteelle. Jos päivitys vaatii kuljettajan toimenpiteen, lisää
@@ -2268,8 +2268,8 @@
     const WHATS_NEW_SEEN_STORAGE_KEY = "lahetejako_whats_new_seen_version";
     const WHATS_NEW_ENTRIES = [
       {
-        version: "2.25",
-        intro: "Sovellus päivittyi versioon 2.25. Tässä tärkeimmät muutokset selkokielellä — tämä ikkuna näytetään vain kerran.",
+        version: "2.26",
+        intro: "Sovellus päivittyi versioon 2.26. Tässä tärkeimmät muutokset selkokielellä — tämä ikkuna näytetään vain kerran.",
         items: [
           "Kuittaukset tabletista puhelimeen: tee kuittaukset tabletilla ja paina tabletilla ”Tallenna Driveen”. Avaa sama päivä puhelimessa ja paina ”Hae kuittaukset Drivesta”. Kuittaukset, varaumatekstit, lastausmerkinnät ja ajojärjestys siirtyvät puhelimeen.",
           "Tabletti on päälaite: tee päivän kuittaukset yhdellä laitteella. Jos puhelimessa on uusia synkronoimattomia muutoksia, sovellus varoittaa eikä ylikirjoita niitä hiljaa.",
@@ -4889,7 +4889,10 @@
         throw new Error("PDF ja päivätila tallennettiin Driveen, mutta Musen reitti-JSONia ei voitu päivittää. Kokeile Drive-tallennusta uudelleen.");
       }
       const destination = mode === "local-folder" ? "paikalliseen Rahtikirjat-kansioon" : "Google Driveen";
-      updateDriverCloudSyncStatus(`PDF, päivätila (versio ${daySyncPayload.revision}) ja reitti-JSON tallennettu ${destination}. Asiakkaat.json synkronoitu molempiin suuntiin${pendingBefore ? `; ${pendingBefore} paikallista muutosta vietiin Driveen` : ""}.`);
+      const routeJsonText = routeJsonExported === "newer-day"
+        ? "Reitti-JSONissa säilytettiin jo Drivessa oleva uudemman päivän reitti"
+        : "reitti-JSON tallennettu";
+      updateDriverCloudSyncStatus(`PDF ja päivätila (versio ${daySyncPayload.revision}) tallennettu ${destination}. ${routeJsonText}. Asiakkaat.json synkronoitu molempiin suuntiin${pendingBefore ? `; ${pendingBefore} paikallista muutosta vietiin Driveen` : ""}.`);
       updateDriverPdfSaveDestination();
       return true;
     }
@@ -5991,8 +5994,12 @@
         await writeInstructions().catch(error => console.warn("MUSE-OHJEET.md-päivitys epäonnistui:", error));
         updateDriverRouteJsonStatus(decision.action === "skip-current"
           ? "Reitti-JSON on jo ajan tasalla Drivessa."
-          : "Reitti-JSON: Drivessa on jo uudempi reitti toiselta laitteelta, joten tätä laitetta ei kirjoitettu sen päälle.");
-        return decision.action === "skip-current";
+          : decision.action === "skip-newer-day"
+            ? "Reitti-JSON: Drivessa on jo uudemman päivän reitti, joten sitä ei korvattu vanhemmalla päivällä."
+            : "Reitti-JSON: Drivessa on jo uudempi reitti toiselta laitteelta, joten tätä laitetta ei kirjoitettu sen päälle.");
+        if (decision.action === "skip-current") return true;
+        if (decision.action === "skip-newer-day") return "newer-day";
+        return false;
       }
       if (decision.action === "conflict") {
         driverRouteJsonState.pending = true;
@@ -6155,7 +6162,9 @@
         const latest = await readDriverDaySyncRemote(mode);
         const latestRevision = Math.max(0, Number(latest?.revision) || 0);
         const preparedRevision = Math.max(0, Number(prepared.existing?.revision) || 0);
-        if (latestRevision !== preparedRevision || String(latest?.serviceDate || "") !== String(prepared.existing?.serviceDate || "")) {
+        if (latestRevision !== preparedRevision
+          || String(latest?.serviceDate || "") !== String(prepared.existing?.serviceDate || "")
+          || (latest && prepared.existing && driverDaySyncContentHash(latest) !== driverDaySyncContentHash(prepared.existing))) {
           throw new Error("PDF tallennettiin, mutta päivätila muuttui Drivessa tallennuksen aikana. Päivätilaa ei ylikirjoitettu; hae kuittaukset tai tallenna uudelleen.");
         }
         await writeDriverDaySyncRemote(mode, payload);
@@ -8823,7 +8832,7 @@
       return "disabled";
     }
 
-    // Päivätilan synkronointi kahden laitteen välillä (v2.25).
+    // Päivätilan synkronointi kahden laitteen välillä (v2.25–v2.26).
     // Drive-tallennus kirjoittaa erillisen päivätilatiedoston, jossa on
     // ajojärjestys ja tekstimuotoinen eteneminen. Varaumakuvat ja PDF-
     // tavut eivät kulje tässä tiedostossa; ne säilyvät ottolaitteella ja
@@ -9052,11 +9061,11 @@
           localHash
         };
       }
-      if (!lastSyncedHash && driverDaySyncHasLocalProgress(localPayload)) {
+      if (!lastSyncedHash && Array.isArray(localPayload.stops) && localPayload.stops.length) {
         return {
           action: "confirm",
-          reason: "first-import-with-local-progress",
-          message: "Tällä laitteella on jo kuittauksia tai merkintöjä, eikä laitteiden yhteistä synkronointipistettä vielä ole. Driven päivätilan tuonti korvaa paikallisen ajojärjestyksen ja tekstimerkinnät. Jatketaanko?",
+          reason: driverDaySyncHasLocalProgress(localPayload) ? "first-import-with-local-progress" : "first-import",
+          message: "Laitteiden yhteistä synkronointipistettä ei vielä ole. Driven päivätilan tuonti korvaa paikallisen ajojärjestyksen ja tekstimerkinnät. Jatketaanko?",
           remoteHash,
           localHash
         };
@@ -11089,7 +11098,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.25");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.26");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
