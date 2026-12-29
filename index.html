@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.30</title>
+  <title>Lähetejako v2.31</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <style>
@@ -313,7 +313,7 @@
       font-size: 0.95rem;
     }
     .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; flex-wrap: wrap; }
-    /* What's new -popup (v2.30): näytetään kerran per versio. */
+    /* What's new -popup (v2.31): näytetään kerran per versio. */
     .whats-new-overlay { z-index: 1100; }
     .whats-new-modal { max-width: min(620px, 96vw); }
     .whats-new-intro { color: var(--muted); margin-bottom: 0.9rem; line-height: 1.45; }
@@ -736,11 +736,9 @@
       white-space:nowrap;
       text-transform:none;
     }
-    .transport-actions { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0.55rem; margin-top:0.85rem; }
+    .transport-actions { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:0.55rem; margin-top:0.85rem; }
     .transport-actions .btn, .transport-phone-buttons .btn { min-height:64px; justify-content:center; font-size:1.12rem; font-weight:800; padding:.8rem; }
-    .transport-sync-row { display:grid; gap:.35rem; margin-top:.55rem; }
-    .transport-sync-row .btn { width:100%; min-height:56px; justify-content:center; font-size:1.05rem; font-weight:850; }
-    .transport-sync-status { color:var(--muted); font-size:.82rem; line-height:1.35; text-align:center; overflow-wrap:anywhere; }
+    .transport-sync-status { color:var(--muted); font-size:.78rem; line-height:1.25; margin-top:.35rem; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .transport-status { color:var(--muted); font-size:0.78rem; margin-top:0.45rem; margin-left:2.55rem; }
     .transport-preview { margin-top:0.85rem; min-height:260px; max-height:68vh; display:block; overflow-y:auto; scroll-snap-type:y proximity; }
     .transport-pdf-page { position:relative; width:100%; margin:0 auto 0.8rem; scroll-snap-align:start; background:#fff; }
@@ -902,7 +900,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.30</div>
+      <div style="font-weight:600; color:var(--text);">v2.31</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1790,7 +1788,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.30 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.31 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script>
@@ -2453,8 +2451,8 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
-    const DRIVER_APP_VERSION = "2.30";
-    // What's new -popup (v2.30): jokainen julkaisu lisää tähän oman
+    const DRIVER_APP_VERSION = "2.31";
+    // What's new -popup (v2.31): jokainen julkaisu lisää tähän oman
     // merkintänsä selkokielellä. Popup näytetään kerran per versio
     // sovelluksen avautuessa; kuittaus tallentaa nähdyn version
     // laitteelle. Jos päivitys vaatii kuljettajan toimenpiteen, lisää
@@ -2463,11 +2461,11 @@
     const WHATS_NEW_SEEN_STORAGE_KEY = "lahetejako_whats_new_seen_version";
     const WHATS_NEW_ENTRIES = [
       {
-        version: "2.30",
-        intro: "Sovellus päivittyi versioon 2.30. Tässä tärkein muutos selkokielellä — tämä ikkuna näytetään vain kerran.",
+        version: "2.31",
+        intro: "Sovellus päivittyi versioon 2.31. Tässä tärkein muutos selkokielellä — tämä ikkuna näytetään vain kerran.",
         items: [
-          "Synkronointipainike löytyy nyt kuljetusvaiheen asiakaskortista navigoinnin alta.",
-          "Paina ”Hae kuittaukset Drivesta”, kun toisella laitteella on ensin tallennettu päivätila Driveen. Painikkeen alla näkyy synkronoinnin tila.",
+          "Synkronointipainike on siirretty kuljetusvaiheen asiakaskortissa Kuittaus- ja Varaumat-painikkeiden viereen.",
+          "Paina ”Synkronoi”, kun toisella laitteella on ensin tallennettu päivätila Driveen. Painikerivin alla näkyy synkronoinnin tila yhdellä lyhyellä rivillä.",
           "Sama painike ja tila löytyvät myös asetuksista rattaan takaa. Varaumakuvat eivät edelleenkään synkronoidu laitteiden välillä."
         ],
         action: { id: "import-day-sync", label: "🔄 Hae kuittaukset Drivesta" }
@@ -5566,11 +5564,9 @@
             <button class="btn btn-primary" type="button" data-transport-action="navigate">🧭 Navigointi</button>
             <button class="btn btn-secondary" type="button" data-transport-action="confirmation">✍️ Kuittaus</button>
             <button class="btn btn-secondary" type="button" data-transport-action="reservations">📝 Varaumat</button>
+            <button class="btn btn-secondary" type="button" data-driver-day-sync-import aria-label="Hae kuittaukset Drivesta" title="Hae kuittaukset Drivesta" ${driverDaySyncImportInProgress ? "disabled" : ""}>🔄 Synkronoi</button>
           </div>
-          <div class="transport-sync-row">
-            <button class="btn btn-secondary" type="button" data-driver-day-sync-import ${driverDaySyncImportInProgress ? "disabled" : ""}>🔄 Hae kuittaukset Drivesta</button>
-            <div class="transport-sync-status" data-driver-day-sync-status role="status" aria-live="polite">${escapeHtml(driverDaySyncStatusText())}</div>
-          </div>
+          <div class="transport-sync-status" data-driver-day-sync-status="compact" role="status" aria-live="polite">${escapeHtml(driverDaySyncCompactStatusText())}</div>
           <div class="transport-phone-buttons">${phoneItems.length ? phoneItems.map(item => {
             const tel = item.phone.replace(/[^+\d]/g, "").replace(/^00/, "+");
             return `<a class="btn btn-secondary" href="tel:${escapeHtml(tel)}">📞 ${escapeHtml(item.label)}: ${escapeHtml(item.phone)}</a>`;
@@ -6289,9 +6285,23 @@
       }
       return "Päivätila: tabletilla tehty Drive-tallennus vie kuittaukset Driveen. Puhelimessa ne haetaan ”Hae kuittaukset Drivesta” -painikkeella.";
     }
+    function driverDaySyncCompactStatusText(message = "") {
+      if (message) return message;
+      restoreDriverDaySyncState();
+      const serviceDate = driverServiceDate || localIsoDate();
+      if (driverDaySyncState.serviceDate === serviceDate && driverDaySyncState.baseRevision) {
+        const when = driverDaySyncState.lastImportedAt || driverDaySyncState.lastExportedAt;
+        const time = when ? new Intl.DateTimeFormat("fi-FI", { hour:"2-digit", minute:"2-digit" }).format(new Date(when)) : "";
+        return `Päivätila synkronoitu${time ? ` klo ${time}` : ""} · v${driverDaySyncState.baseRevision}`;
+      }
+      return "Päivätila ei vielä synkronoitu";
+    }
     function updateDriverDaySyncStatus(message = "") {
       const text = driverDaySyncStatusText(message);
-      document.querySelectorAll("[data-driver-day-sync-status]").forEach(element => { element.textContent = text; });
+      const compactText = driverDaySyncCompactStatusText(message);
+      document.querySelectorAll("[data-driver-day-sync-status]").forEach(element => {
+        element.textContent = element.getAttribute("data-driver-day-sync-status") === "compact" ? compactText : text;
+      });
       if (driverDaySyncStatus && !driverDaySyncStatus.hasAttribute("data-driver-day-sync-status")) driverDaySyncStatus.textContent = text;
     }
     function setDriverDaySyncImportBusy(busy) {
@@ -11357,7 +11367,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.30");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.31");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
