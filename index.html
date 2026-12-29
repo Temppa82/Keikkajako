@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.21</title>
+  <title>Lähetejako v2.22</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -796,6 +796,15 @@
     .loading-job { border:1px solid var(--border); border-radius:12px; padding:1rem; background:rgba(15,23,42,.42); }
     .loading-badges { display:flex; flex-wrap:wrap; gap:.45rem; margin-bottom:.8rem; }
     .loading-badge { padding:.28rem .62rem; border-radius:999px; background:var(--border); color:#d4d6d8; font-size:.78rem; font-weight:800; }
+    /* Palautus-/noutokeikka erottuu jakokeikoista oranssilla korostuksella
+       lastaus- ja kuljetuskortissa sekä reittirivillä (v2.22). */
+    .pickup-badge { background:#b45309; color:#fff7ed; }
+    .loading-job.pickup-job { border:2px solid #f59e0b; background:rgba(120,53,15,.38); }
+    .transport-row.pickup-row { border:2px solid #f59e0b; background:rgba(120,53,15,.38); }
+    .pickup-banner { display:flex; flex-wrap:wrap; gap:.4rem .8rem; align-items:center; margin-bottom:.8rem; padding:.55rem .75rem; border-radius:9px; background:rgba(245,158,11,.22); border:1px solid rgba(245,158,11,.75); color:#fde68a; font-weight:900; }
+    .pickup-banner .pickup-banner-note { font-weight:700; color:#fef3c7; font-size:.9rem; }
+    .driver-route-pickup-badge { display:inline-block; padding:.14rem .5rem; border-radius:999px; background:#b45309; color:#fff7ed; font-size:.72rem; font-weight:900; vertical-align:middle; }
+    .driver-route-stop.pickup-stop { border:2px solid #f59e0b; background:rgba(120,53,15,.32); }
     .loading-address { font-size:clamp(1.35rem,5vw,2rem); line-height:1.18; font-weight:900; color:#fff; margin-bottom:1rem; overflow-wrap:anywhere; }
     .loading-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; }
     .loading-fact { padding:.8rem; border-radius:9px; background:#303236; border:1px solid var(--border); }
@@ -882,7 +891,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.21</div>
+      <div style="font-weight:600; color:var(--text);">v2.22</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1091,7 +1100,8 @@
           </div>
         </div>
         <div class="loading-progress"><span id="driverLoadingProgress"></span></div>
-        <div class="loading-job">
+        <div class="loading-job" id="driverLoadingJob">
+          <div id="driverLoadingPickupBanner"></div>
           <div class="loading-badges" id="driverLoadingBadges"></div>
           <div class="loading-address" id="driverLoadingAddress"></div>
           <div class="loading-facts">
@@ -1738,7 +1748,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.21 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.22 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1887,6 +1897,8 @@
     const driverLoadingCard = document.getElementById("driverLoadingCard");
     const driverLoadingProgress = document.getElementById("driverLoadingProgress");
     const driverLoadingBadges = document.getElementById("driverLoadingBadges");
+    const driverLoadingJob = document.getElementById("driverLoadingJob");
+    const driverLoadingPickupBanner = document.getElementById("driverLoadingPickupBanner");
     const driverLoadingAddress = document.getElementById("driverLoadingAddress");
     const driverLoadingTracking = document.getElementById("driverLoadingTracking");
     const driverLoadingCargoLabel = document.getElementById("driverLoadingCargoLabel");
@@ -5237,14 +5249,15 @@
         ? "✅ Päivän päätös"
         : "📦 Kuorma toimitettu – seuraavaan lastaukseen";
       const phoneItems = [
-        ...(stop.recipientPhones || (stop.recipientPhone ? [stop.recipientPhone] : [])).map(phone => ({ label: "Soita vastaanottajalle", phone })),
+        ...(stop.recipientPhones || (stop.recipientPhone ? [stop.recipientPhone] : [])).map(phone => ({ label: driverStopIsPickup(stop) ? "Soita noutopaikkaan" : "Soita vastaanottajalle", phone })),
         ...(stop.customerPhones || (stop.customerPhone ? [stop.customerPhone] : [])).map(phone => ({ label: "Soita asiakkaalle", phone }))
       ].filter((item, index, list) => list.findIndex(other => other.phone === item.phone) === index);
       driverTransportList.innerHTML = `
-        <div class="transport-row" data-transport-stop-id="${escapeHtml(stop.id)}">
+        <div class="transport-row${driverStopIsPickup(stop) ? " pickup-row" : ""}" data-transport-stop-id="${escapeHtml(stop.id)}">
+          ${driverPickupBannerHtml(stop, "Nouto kohteesta – tavara palautuu varastolle.")}
           <div class="transport-row-head">
             <span class="driver-route-number">${driverTransportIndex + 1}</span>
-            <div><strong>${escapeHtml(stop.recipient)}</strong><div class="driver-route-address">${escapeHtml(stop.address || stop.postalCode)}</div></div>
+            <div><strong>${escapeHtml(stop.recipient)}</strong>${driverPickupRouteBadgeHtml(stop)}<div class="driver-route-address">${escapeHtml(stop.address || stop.postalCode)}</div></div>
           </div>
           <div class="transport-route-facts">
             ${driverTransportSummaryHtml(stop)}
@@ -5853,6 +5866,8 @@
       const item = items[driverLoadingIndex];
       setDriverPhase("loading", { save:false, scroll:false });
       driverLoadingProgress.style.width = `${((driverLoadingIndex + 1) / items.length) * 100}%`;
+      driverLoadingJob.classList.remove("pickup-job");
+      driverLoadingPickupBanner.innerHTML = "";
       const loadingPosition = driverLoadingPositionOf(items, driverLoadingIndex);
       driverLoadingPosition.textContent = `${loadingPosition.current} / ${loadingPosition.total}`;
       btnDriverLoadingPrev.disabled = driverLoadingIndex === 0;
@@ -5905,7 +5920,11 @@
       const loadNumber = driverLoadNumberAt(stop);
       const tracking = String(stop.trackingNumber || "").trim();
       const measuresHtml = driverLoadingMeasuresHtml(stop);
+      const pickup = driverStopIsPickup(stop);
+      driverLoadingJob.classList.toggle("pickup-job", pickup);
+      driverLoadingPickupBanner.innerHTML = driverPickupBannerHtml(stop, "Ei lastattavaa varastolta – tavara noudetaan kohteesta.");
       const badges = [
+        pickup ? `<span class="loading-badge pickup-badge">↩️ PALAUTUS / NOUTO</span>` : "",
         `<span class="loading-badge">Lastausjärjestys ${loadingPosition.current} / ${loadingPosition.total}</span>`,
         loadNumber ? `<span class="loading-badge">Kuorma ${loadNumber}</span>` : `<span class="loading-badge">Ei kartalla</span>`,
         routeIndex >= 0 ? `<span class="loading-badge">Ajojärjestys ${routeIndex + 1}</span>` : "",
@@ -5926,7 +5945,7 @@
       btnDriverLoadingPreview.disabled = previewCount === 0;
       btnDriverLoadingPreview.textContent = previewCount > 1 ? `🔍 Esikatselu – ${previewCount} PDF:tä` : "🔍 Esikatselu – koko PDF";
       const cargoValues = driverLoadingCargoValues(stop);
-      driverLoadingCargoLabel.textContent = "Tavaramäärät";
+      driverLoadingCargoLabel.textContent = pickup ? "Noudettavat tavarat" : "Tavaramäärät";
       driverLoadingCargo.className = cargoValues.length || measuresHtml ? "loading-cargo-values" : "";
       driverLoadingCargo.innerHTML = `${escapeHtml(cargoValues.length ? cargoValues.join(" · ") : "Ei löytynyt lähetteestä")}${measuresHtml}`;
       driverLoadingNote.value = savedDriverLoadingNote(stop);
@@ -6206,7 +6225,8 @@
 
     async function createReadyDriverStop(file) {
       const extracted = normalizeDriverExtractedResult(await extractFromPdf(file));
-      const rememberedAddress = await resolvedAddressCorrection(extracted.address || "", extracted.postalCode || "", extracted);
+      const foundCorrection = await resolvedAddressCorrection(extracted.address || "", extracted.postalCode || "", extracted);
+      const rememberedAddress = pickupCorrectionAllowed(extracted, foundCorrection) ? foundCorrection : null;
       const originalKey = driverFileKey(file);
       const savedPdf = await readSavedDriverPdf(originalKey);
       const activeFile = savedPdf?.annotatedBytes
@@ -6233,6 +6253,7 @@
         volumeM3: extracted.volumeM3 ?? null,
         recipientPhone: extracted.recipientPhone || "",
         customerPhone: extracted.customerPhone || "",
+        jobKind: extracted.jobKind || "",
         confirmation: savedPdf?.confirmation || "",
         confirmationDate: savedPdf?.confirmationDate || "",
         reservations: savedPdf?.reservations || "",
@@ -6561,6 +6582,7 @@
             originalKey: stop.originalKey || driverFileKey(stop.originalFile || stop.file),
             fileName: stop.fileName,
             recipient: stop.recipient || "",
+            jobKind: stop.jobKind || "",
             customerNumber:stop.customerNumber || "",
             deliveryTime:stop.deliveryTime || "",
             trackingNumber: stop.trackingNumber || "",
@@ -6578,6 +6600,7 @@
           loadingNote: group.map(stop => stop.loadingNote).find(Boolean) || "",
           pdfDirty: group.some(stop => !!stop.pdfDirty),
           pdfSavedAt: group.map(stop => stop.pdfSavedAt).find(Boolean) || "",
+          jobKind: group.some(stop => driverStopIsPickup(stop)) ? "pickup" : "",
           recipientPhones: [...new Set(group.map(stop => stop.recipientPhone).filter(Boolean))],
           customerPhones: [...new Set(group.map(stop => stop.customerPhone).filter(Boolean))],
           trackingNumber: [...new Set(group.map(stop => stop.trackingNumber).filter(Boolean))].join(", "),
@@ -6604,6 +6627,7 @@
         trackingNumber:String(source.trackingNumber || "").trim(),
         deliveryTime:String(source.deliveryTime || "").trim(),
         recipientPhone:String(source.recipientPhone || "").trim(),
+        jobKind:String(source.jobKind || "") === "pickup" ? "pickup" : "",
         customerPhone:String(source.customerPhone || "").trim(),
         eur:Number(source.eur) || 0,
         teho:Number(source.teho) || 0,
@@ -6633,6 +6657,7 @@
       stop.teho = Number(stop.teho) || 0;
       stop.rollCages = Number(stop.rollCages) || 0;
       stop.packageCount = Number(stop.packageCount) || 0;
+      stop.jobKind = String(stop.jobKind || "") === "pickup" ? "pickup" : "";
       if (!validDriverRouteGeo(stop.geo)) stop.geo = null;
       return stop;
     }
@@ -6724,6 +6749,9 @@
     }
 
     function driverStopUnits(stop) {
+      // Noutokeikan tavara ei ole aamulla kuormassa, joten se ei vie
+      // lastauskapasiteettia (v2.22).
+      if (driverStopIsPickup(stop)) return 0;
       return (Number(stop?.eur) || 0) + ((Number(stop?.teho) || 0) + (Number(stop?.rollCages) || 0)) * 0.5;
     }
 
@@ -7194,16 +7222,16 @@
         (unloadableStopCount ? ` · <span class="driver-route-unload-badge">${unloadableStopCount} purkukelpoista keikkaa</span>` : "") +
         (unresolved.length ? ` · <span style="color:var(--warning)">${unresolved.length} osoitetta ei voitu sijoittaa reitille</span>` : "");
       driverRouteList.innerHTML = ordered.map((stop, index) => `
-        <div class="driver-route-stop${driverStopUnloadRecommendation(stop).recommended ? " unloadable" : ""}" draggable="${driverStopIsLocked(stop) ? "false" : "true"}" data-driver-stop-id="${escapeHtml(stop.id)}" ${stop.geo ? "" : 'style="border-color:rgba(245,158,11,0.55)"'} title="${driverStopIsLocked(stop) ? "Kuitattu keikka on lukittu" : "Raahaa tai käytä Siirrä-painiketta"}">
+        <div class="driver-route-stop${driverStopUnloadRecommendation(stop).recommended ? " unloadable" : ""}${driverStopIsPickup(stop) ? " pickup-stop" : ""}" draggable="${driverStopIsLocked(stop) ? "false" : "true"}" data-driver-stop-id="${escapeHtml(stop.id)}" ${stop.geo ? "" : 'style="border-color:rgba(245,158,11,0.55)"'} title="${driverStopIsLocked(stop) ? "Kuitattu keikka on lukittu" : "Raahaa tai käytä Siirrä-painiketta"}">
           <span class="driver-route-number" ${stop.geo ? "" : 'style="background:var(--warning)"'}>${index + 1}</span>
-          <div><strong>${escapeHtml(stop.recipient)}</strong><div class="driver-route-address">${stop.geo ? "" : "Ei karttapistettä · "}${escapeHtml(stop.address || stop.postalCode)}</div>${driverRouteUnloadBadgeHtml(stop)}</div>
+          <div><strong>${escapeHtml(stop.recipient)}</strong>${driverPickupRouteBadgeHtml(stop)}<div class="driver-route-address">${stop.geo ? "" : "Ei karttapistettä · "}${escapeHtml(stop.address || stop.postalCode)}</div>${driverRouteUnloadBadgeHtml(stop)}</div>
           <span class="driver-route-tools"><span class="driver-route-pdfs">☰ &nbsp;${stop.pdfCount} PDF</span>${driverStopIsLocked(stop) ? `<span class="driver-route-pdfs">🔒 Kuitattu</span>` : `<button type="button" class="driver-preview-btn driver-move-btn" draggable="false" data-driver-route-move="${escapeHtml(stop.id)}">↕ Siirrä</button><button type="button" class="driver-preview-btn" draggable="false" data-driver-route-up="${escapeHtml(stop.id)}" ${index === 0 ? "disabled" : ""} title="Siirrä ylöspäin" aria-label="Siirrä keikkaa ylöspäin">↑</button><button type="button" class="driver-preview-btn" draggable="false" data-driver-route-down="${escapeHtml(stop.id)}" ${index === ordered.length - 1 ? "disabled" : ""} title="Siirrä alaspäin" aria-label="Siirrä keikkaa alaspäin">↓</button>`}${stop.geo ? "" : `<button type="button" class="driver-preview-btn" draggable="false" data-driver-route-diagnostics="${escapeHtml(stop.id)}" title="Näytä osoitehaun tiedot">🛠️ Haku</button>`}<button type="button" class="driver-preview-btn driver-delete-btn" draggable="false" data-driver-delete="${escapeHtml(stop.id)}" title="Poista keikka ajojärjestyksestä">🗑 Poista</button><button type="button" class="driver-preview-btn driver-info-button" draggable="false" data-driver-route-info="${escapeHtml(stop.id)}" title="Näytä kohteen lisätiedot">ℹ️ Info</button><button type="button" class="driver-preview-btn" draggable="false" data-driver-route-preview="${escapeHtml(stop.id)}" title="Esikatsele tämän keikan PDF">🔍</button></span>
         </div>
         ${breakByAfter.has(index + 1) ? (() => { const loadBreak = breakByAfter.get(index + 1); return `<div class="driver-route-stop" style="border-color:rgba(168,85,247,0.7);background:rgba(168,85,247,0.08)"><span class="driver-route-number" style="background:#a855f7">L${loadBreak.loadNumber}</span><div><strong>Lastaus ${loadBreak.loadNumber}</strong><div class="driver-route-address">Palaa lähtö-/lastausosoitteeseen: ${escapeHtml(driverStartAddress.value.trim())}</div></div><span class="driver-route-pdfs">${loadBreak.forced ? "Kapasiteetti" : "Käsin"}</span></div>`; })() : ""}
       `).join("") + unresolved.map(stop => `
-        <div class="driver-route-stop${driverStopUnloadRecommendation(stop).recommended ? " unloadable" : ""}" draggable="true" data-driver-stop-id="${escapeHtml(stop.id)}" style="border-color:rgba(245,158,11,0.55)" title="Karttapiste puuttuu – raahaa keikka haluamaasi kohtaan ajojärjestyksessä">
+        <div class="driver-route-stop${driverStopUnloadRecommendation(stop).recommended ? " unloadable" : ""}${driverStopIsPickup(stop) ? " pickup-stop" : ""}" draggable="true" data-driver-stop-id="${escapeHtml(stop.id)}" style="border-color:rgba(245,158,11,0.55)" title="Karttapiste puuttuu – raahaa keikka haluamaasi kohtaan ajojärjestyksessä">
           <span class="driver-route-number" style="background:var(--warning)">!</span>
-          <div><strong>${escapeHtml(stop.recipient)}</strong><div class="driver-route-address">Osoitetta ei löytynyt kartalta: ${escapeHtml(stop.address || stop.postalCode || "puuttuu")} · raahaa ajojärjestykseen</div>${driverRouteUnloadBadgeHtml(stop)}</div>
+          <div><strong>${escapeHtml(stop.recipient)}</strong>${driverPickupRouteBadgeHtml(stop)}<div class="driver-route-address">Osoitetta ei löytynyt kartalta: ${escapeHtml(stop.address || stop.postalCode || "puuttuu")} · raahaa ajojärjestykseen</div>${driverRouteUnloadBadgeHtml(stop)}</div>
           <span class="driver-route-tools"><span class="driver-route-pdfs">☰ &nbsp;${stop.pdfCount} PDF</span>${driverStopIsLocked(stop) ? `<span class="driver-route-pdfs">🔒 Kuitattu</span>` : `<button type="button" class="driver-preview-btn driver-move-btn" draggable="false" data-driver-route-move="${escapeHtml(stop.id)}">↕ Siirrä</button>`}<button type="button" class="driver-preview-btn" draggable="false" data-driver-route-diagnostics="${escapeHtml(stop.id)}" title="Näytä osoitehaun tiedot">🛠️ Haku</button><button type="button" class="driver-preview-btn driver-delete-btn" draggable="false" data-driver-delete="${escapeHtml(stop.id)}" title="Poista keikka ajojärjestyksestä">🗑 Poista</button><button type="button" class="driver-preview-btn driver-info-button" draggable="false" data-driver-route-info="${escapeHtml(stop.id)}" title="Näytä kohteen lisätiedot">ℹ️ Info</button><button type="button" class="driver-preview-btn" draggable="false" data-driver-route-preview="${escapeHtml(stop.id)}" title="Esikatsele tämän keikan PDF">🔍</button></span>
         </div>
       `).join("");
@@ -7229,9 +7257,9 @@
       const loadStatus = driverCapacity > 0 ? loadSegments.map(segment => ` · kuorma ${segment.number}: ${segment.units.toFixed(1).replace(".0", "")}/${driverCapacity.toFixed(1).replace(".0", "")}`).join("") : "";
       driverRouteSummary.innerHTML += loadStatus;
       driverRouteList.innerHTML = ordered.map((stop, index) => `
-        <div class="driver-route-stop${driverStopUnloadRecommendation(stop).recommended ? " unloadable" : ""}">
+        <div class="driver-route-stop${driverStopUnloadRecommendation(stop).recommended ? " unloadable" : ""}${driverStopIsPickup(stop) ? " pickup-stop" : ""}">
           <span class="driver-route-number">${index + 1}</span>
-          <div><strong>${escapeHtml(stop.recipient)}</strong><div class="driver-route-address">${escapeHtml(stop.address || stop.postalCode)}</div>${driverRouteUnloadBadgeHtml(stop)}</div>
+          <div><strong>${escapeHtml(stop.recipient)}</strong>${driverPickupRouteBadgeHtml(stop)}<div class="driver-route-address">${escapeHtml(stop.address || stop.postalCode)}</div>${driverRouteUnloadBadgeHtml(stop)}</div>
           <span class="driver-route-tools"><span class="driver-route-pdfs">${stop.pdfCount} PDF</span><button type="button" class="driver-preview-btn driver-info-button" draggable="false" data-driver-route-info="${escapeHtml(stop.id)}" title="Näytä kohteen lisätiedot">ℹ️ Info</button><button type="button" class="driver-preview-btn" draggable="false" data-driver-route-preview="${escapeHtml(stop.id)}" title="Esikatsele tämän keikan PDF">🔍</button></span>
         </div>
         ${breakByAfter.has(index + 1) ? (() => { const loadBreak = breakByAfter.get(index + 1); return `<div class="driver-route-stop" style="border-color:rgba(168,85,247,0.7);background:rgba(168,85,247,0.08)"><span class="driver-route-number" style="background:#a855f7">L${loadBreak.loadNumber}</span><div><strong>Lastaus ${loadBreak.loadNumber}</strong><div class="driver-route-address">Paluu lastausosoitteeseen</div></div><span class="driver-route-pdfs">${loadBreak.forced ? "Pakotettu" : "Käsin"}</span></div>`; })() : ""}
@@ -7441,7 +7469,8 @@
           const activeFile = savedPdf?.annotatedBytes
             ? new File([savedPdf.annotatedBytes], file.name, { type: "application/pdf", lastModified: file.lastModified })
             : file;
-          const rememberedAddress = await resolvedAddressCorrection(extracted.address || "", extracted.postalCode || "", extracted);
+          const foundCorrection = await resolvedAddressCorrection(extracted.address || "", extracted.postalCode || "", extracted);
+          const rememberedAddress = pickupCorrectionAllowed(extracted, foundCorrection) ? foundCorrection : null;
           const fileKey = driverFileKey(file);
           const correctedAddress = driverAddressOverrides.get(fileKey) || rememberedAddress?.address || "";
           const correctedGeo = driverCoordinateOverrides.get(fileKey) || correctionGeo(rememberedAddress);
@@ -7464,6 +7493,7 @@
             volumeM3: extracted.volumeM3 ?? null,
             recipientPhone: extracted.recipientPhone || "",
             customerPhone: extracted.customerPhone || "",
+            jobKind: extracted.jobKind || "",
             confirmation: savedPdf?.confirmation || "",
             confirmationDate: savedPdf?.confirmationDate || "",
             reservations: savedPdf?.reservations || "",
@@ -7725,7 +7755,7 @@
         parts.push(`<button type="button" class="driver-placement-slot${slot === state.selectedSlot ? " selected" : ""}" data-driver-add-slot="${slot}" ${allowed ? "" : "disabled"}>${allowed ? driverPlacementSlotLabel(slot, ordered.length) : "🔒 Ei voi lisätä kuitatun keikan eteen"}</button>`);
         if (slot < ordered.length) {
           const stop = ordered[slot];
-          parts.push(`<div class="driver-placement-stop"><span class="driver-route-number">${slot + 1}</span><div><strong>${escapeHtml(stop.recipient)}</strong><div class="driver-route-address">${escapeHtml(stop.address || stop.postalCode || "")}${driverStopIsLocked(stop) ? " · 🔒 kuitattu" : ""}</div></div><span>${Number(stop.pdfCount) || 1} PDF</span></div>`);
+          parts.push(`<div class="driver-placement-stop"><span class="driver-route-number">${slot + 1}</span><div><strong>${escapeHtml(stop.recipient)}</strong>${driverPickupRouteBadgeHtml(stop)}<div class="driver-route-address">${escapeHtml(stop.address || stop.postalCode || "")}${driverStopIsLocked(stop) ? " · 🔒 kuitattu" : ""}</div></div><span>${Number(stop.pdfCount) || 1} PDF</span></div>`);
         }
       }
       if (mergeTargets.some(Boolean)) {
@@ -7833,6 +7863,132 @@
         if (Number.isFinite(value) && value > 0) total += value;
       }
       return total;
+    }
+
+
+    // Palautus-/noutolähete (v2.22): Pamarkin "Myynnin palautus" -lähetteessä
+    // keikan osoite on Nouto-osoite-blokki. Vasemmassa yläkulmassa oleva
+    // laskutusosoite (esim. Mehiläinen Oy Reskontra / PL / DocuScan) ja
+    // Toimitusosoite-blokin Pamarkin oma varasto eivät ole keikan osoite.
+    // Aiemmin parseri ei tuntenut noutoa lainkaan, joten fallback poimi
+    // laskutusosoitteen ja asiakasrekisterin korjaus ylikirjoitti kortin
+    // osoitteen kokonaan vääräksi. Funktio on puhdas, jotta se voidaan
+    // testata ilman selainta; sitä käyttävät sekä PDF- että OCR-jäsennys.
+    function parsePickupWaybill(lines, fullText) {
+      const cleanLines = (Array.isArray(lines) ? lines : [])
+        .map(line => String(line || "").replace(/\s+/g, " ").trim())
+        .filter(Boolean);
+      const text = String(fullText || cleanLines.join("\n"));
+      const returnMatch = text.match(/Myynnin\s+palautus\s*:?\s*(\d{4,})/i);
+      const labelIndex = cleanLines.findIndex(line => /^Nouto-?osoite\b/i.test(line));
+      if (!returnMatch && labelIndex < 0) return null;
+      const postalLineRe = /\b(\d{5})\s+([A-Za-zÅÄÖåäö][A-Za-zÅÄÖåäö\- ]{1,40})/;
+      // Oikean sarakkeen kenttänimet voivat OCR:ssä tarttua samoille riveille.
+      const rightColumnCutRe = /\s+(?:Toimitusehto|Maksuehto|Myyjä|Käsittelijä|Asiakas\s*nro|Asiakasnumero|Tilauspvm|Pyydetty\s+toimituspvm|Arvioitu\s+toimituspvm|Asiakkaan\s+tilausnro|Tilaaja|Viitteenne|Toimitustapa)\b.*$/i;
+      const section = [];
+      if (labelIndex >= 0) {
+        for (let i = labelIndex; i < cleanLines.length && i < labelIndex + 12; i++) {
+          let line = cleanLines[i].replace(rightColumnCutRe, "").trim();
+          if (i === labelIndex) {
+            line = line.replace(/^Nouto-?osoite\s*:?\s*/i, "").trim();
+            if (!line) continue;
+          }
+          if (/^(Finland|Suomi)$/i.test(line)) break;
+          if (/^(Noutopvm|Noudon\s+puh|Tilaajan\s+puh|Toimitusohjeet|Toimitusosoite|Tuotenro)\b/i.test(line)) break;
+          if (line) section.push(line);
+        }
+      }
+      let postalCode = "";
+      let city = "";
+      let postalIndex = -1;
+      for (let i = 0; i < section.length; i++) {
+        const pm = section[i].match(postalLineRe);
+        if (!pm || pm[1] === "01380") continue;
+        postalCode = pm[1];
+        city = pm[2].replace(/\s+(Finland|Suomi)$/i, "").trim();
+        postalIndex = i;
+        break;
+      }
+      let street = "";
+      let streetKey = "";
+      let streetIndex = -1;
+      const streetEnd = postalIndex >= 0 ? postalIndex : section.length;
+      for (const allowGeneric of [false, true]) {
+        for (let i = streetEnd - 1; i >= 0; i--) {
+          const parsed = parseStreetAddressLine(section[i], { allowGeneric });
+          if (parsed && parsed.num) {
+            street = parsed.display;
+            streetKey = (parsed.name + (parsed.num ? " " + parsed.num : "")).toLowerCase().replace(/\s+/g, " ").trim();
+            streetIndex = i;
+            break;
+          }
+        }
+        if (streetIndex >= 0) break;
+      }
+      const nameEnd = streetIndex >= 0 ? streetIndex : (postalIndex >= 0 ? postalIndex : section.length);
+      const recipient = section.slice(0, nameEnd)
+        .filter(line => line && !postalLineRe.test(line) && !/^\+?[\d\s().-]{6,}$/.test(line))
+        .filter(line => !parseStreetAddressLine(line, { allowGeneric: false }))
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      const phoneMatch = text.match(/Noudon\s+puh\.?\s*:?\s*(\+?\d[\d\s().-]{5,}\d)/i);
+      const phone = phoneMatch ? phoneMatch[1].replace(/\s+/g, " ").trim() : "";
+      // Tavaramäärä tuoteriviltä: "1 paketti" on noudettava määrä.
+      // VIESTI-rivin "1 kpl" on viesti, ei tavaraa, joten kpl lasketaan
+      // vain, jos paketti-riviä ei ole, ja VIESTI-rivit ohitetaan.
+      let packageCount = 0;
+      for (const match of text.matchAll(/(\d+(?:[,.]\d+)?)\s+paketti\b/gi)) {
+        packageCount += Number(String(match[1]).replace(",", ".")) || 0;
+      }
+      if (packageCount <= 0) {
+        for (const line of cleanLines) {
+          if (/^VIESTI\b/i.test(line)) continue;
+          const match = line.match(/(\d+(?:[,.]\d+)?)\s+kpl\s*$/i);
+          if (match) packageCount += Number(String(match[1]).replace(",", ".")) || 0;
+        }
+      }
+      const address = street
+        ? (postalCode ? `${street}, ${postalCode} ${city}`.trim() : street)
+        : (postalCode ? `${postalCode} ${city}`.trim() : "");
+      return {
+        jobKind: "pickup",
+        recipient,
+        address,
+        postalCode,
+        city,
+        streetKey,
+        phone,
+        returnNumber: returnMatch ? returnMatch[1] : "",
+        packageCount
+      };
+    }
+
+    function driverStopIsPickup(stop) {
+      return String(stop?.jobKind || "") === "pickup";
+    }
+
+    // Osoitekorjaus ei saa siirtää noutokeikkaa toiseen postinumeroon:
+    // korjaus on voinut syntyä laskutusosoitteesta (PL/DocuScan), jolloin
+    // se osoittaa asiakkaan toimipisteeseen eikä noutopaikkaan. Sama
+    // postinumero sallitaan, jotta purkupaikan tarkennus toimii edelleen.
+    function pickupCorrectionAllowed(extracted, correction) {
+      if (!correction?.address) return false;
+      if (String(extracted?.jobKind || "") !== "pickup") return true;
+      const extractedPostal = String(extracted?.postalCode || "").match(/\b\d{5}\b/)?.[0] || "";
+      const correctionPostal = String(correction.postalCode || correction.address || "").match(/\b\d{5}\b/)?.[0] || "";
+      if (!extractedPostal || !correctionPostal) return false;
+      return extractedPostal === correctionPostal;
+    }
+
+    function driverPickupBannerHtml(stop, note) {
+      if (!driverStopIsPickup(stop)) return "";
+      const phone = String(stop.recipientPhone || stop.customerPhone || "").trim();
+      return `<div class="pickup-banner"><span>↩️ PALAUTUS / NOUTO</span>${note ? `<span class="pickup-banner-note">${escapeHtml(note)}</span>` : ""}${phone ? `<span class="pickup-banner-note">Noudon puh. ${escapeHtml(phone)}</span>` : ""}</div>`;
+    }
+
+    function driverPickupRouteBadgeHtml(stop) {
+      return driverStopIsPickup(stop) ? ` <span class="driver-route-pickup-badge">↩️ PALAUTUS / NOUTO</span>` : "";
     }
 
     function parseOcrWaybillText(text, confidence = null) {
@@ -7955,7 +8111,21 @@
       }
       const weightKg = extractPdfMeasurement("weight", lines, fullText);
 
-      const fields = { recipient, address, postalCode, city, trackingNumber, eur, teho, rollCages, packageCount, weightKg };
+      // Palautus-/noutolähete: nouto-osoite voittaa laskutus- ja
+      // toimitusosoitteen myös OCR:ssä (v2.22).
+      const pickup = parsePickupWaybill(lines, fullText);
+      let jobKind = "";
+      let recipientPhone = "";
+      if (pickup) {
+        jobKind = pickup.jobKind;
+        if (pickup.recipient) recipient = pickup.recipient;
+        if (pickup.address) address = pickup.address.replace(/,\s*\d{5}\s+.*$/, "").trim() || address;
+        if (pickup.postalCode) postalCode = pickup.postalCode;
+        if (pickup.city) city = pickup.city;
+        recipientPhone = pickup.phone || "";
+        if (pickup.packageCount > 0 && eur <= 0 && teho <= 0 && rollCages <= 0) packageCount = pickup.packageCount;
+      }
+      const fields = { recipient, address, postalCode, city, trackingNumber: pickup?.returnNumber || trackingNumber, eur, teho, rollCages, packageCount, weightKg, jobKind, recipientPhone };
       const uncertain = [];
       if (!recipient) uncertain.push("recipient");
       if (!address) uncertain.push("address");
@@ -8097,6 +8267,8 @@
         applyField("rollCages", driverAddJobRollCages, parsed.rollCages > 0 ? parsed.rollCages : "");
         applyField("packageCount", driverAddJobPackages, parsed.packageCount > 0 ? parsed.packageCount : "");
         if (parsed.weightKg != null) stop.weightKg = parsed.weightKg;
+        if (parsed.jobKind) stop.jobKind = parsed.jobKind;
+        if (parsed.recipientPhone) stop.recipientPhone = parsed.recipientPhone;
         markDriverAddJobUncertain(parsed.uncertain.filter(key => !dirty.has(key)));
         const found = [parsed.recipient, parsed.address, parsed.postalCode].filter(Boolean).length;
         setDriverAddJobStatus(found
@@ -8324,7 +8496,7 @@
         : index < total - 1 && driverCanPlaceAtSlot(driverRouteState.ordered || [], total, index);
       return `<div class="driver-order-row${moving ? " moving" : ""}${locked ? " locked" : ""}">
         <span class="driver-route-number"${unresolved ? ' style="background:var(--warning)"' : ""}>${unresolved ? "!" : index + 1}</span>
-        <div><strong>${escapeHtml(stop.recipient)}</strong><div class="driver-route-address">${escapeHtml(stop.address || stop.postalCode || "")}${locked ? " · 🔒 kuitattu" : ""}${unresolved ? " · ei karttapistettä" : ""}</div></div>
+        <div><strong>${escapeHtml(stop.recipient)}</strong>${driverPickupRouteBadgeHtml(stop)}<div class="driver-route-address">${escapeHtml(stop.address || stop.postalCode || "")}${locked ? " · 🔒 kuitattu" : ""}${unresolved ? " · ei karttapistettä" : ""}</div></div>
         <div class="driver-order-tools">
           ${locked ? `<span class="driver-route-pdfs">🔒 Lukittu</span>` : `
             <button type="button" class="btn ${moving ? "btn-success" : "btn-secondary"}" data-driver-order-action="move" data-stop-id="${escapeHtml(stop.id)}">${moving ? "Valittu" : "↕ Siirrä"}</button>
@@ -8859,7 +9031,8 @@
         infoButton.disabled = true;
         try {
           const extracted = await extractFromPdf(file);
-          const rememberedAddress = await resolvedAddressCorrection(extracted.address || "", extracted.postalCode || "", extracted);
+          const foundCorrection = await resolvedAddressCorrection(extracted.address || "", extracted.postalCode || "", extracted);
+          const rememberedAddress = pickupCorrectionAllowed(extracted, foundCorrection) ? foundCorrection : null;
           await openCustomerInfo({...extracted, address:driverAddressOverrides.get(driverFileKey(file)) || rememberedAddress?.address || extracted.address || ""});
         } catch (error) { alert("Kohdetietojen avaaminen epäonnistui: " + error.message); }
         finally { infoButton.disabled = false; }
@@ -9615,7 +9788,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.21");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.22");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
@@ -9735,7 +9908,12 @@
       const names = new Set();
       for (const stop of stops || []) {
         const name = String(stop?.recipient || "").trim().toLocaleLowerCase("fi").replace(/\s+/g, " ");
-        if (!name || name === "pamark" || name === "varasto" || name === "ei tunnistettu") continue;
+        if (!name || name === "pamark" || name === "varasto") continue;
+        if (name === "ei tunnistettu") {
+          // Nouto/palautus on paikka myös ilman tunnistettua nimeä.
+          if (driverStopIsPickup(stop)) names.add(`nouto:${String(stop.address || stop.postalCode || "").trim().toLocaleLowerCase("fi")}`);
+          continue;
+        }
         names.add(name);
       }
       return names.size;
@@ -13180,6 +13358,9 @@
             packageCount: extracted.packageCount ?? 0,
             trackingNumber: extracted.trackingNumber || "",
             deliveryTime: extracted.deliveryTime || "",
+            jobKind: extracted.jobKind || "",
+            recipientPhone: extracted.recipientPhone || "",
+            customerPhone: extracted.customerPhone || "",
             capacityUnits: (extracted.eur ?? 0) + ((extracted.teho ?? 0) + (extracted.rollCages ?? 0)) * 0.5,
             orderNumber: extracted.orderNumber || "",
             deliveryNote: extracted.deliveryNote || "",
@@ -13362,6 +13543,8 @@
       let address = "";
       let postalCode = "";
       let streetKey = "";
+      let jobKind = "";
+      let pickupInfo = null;
 
       const junkLine = /^(Varaumat|Pamark\s+Business|Lähettäjä|Sender|Shipper|From\b|Finland$|Suomi$|Yhteyshenkilö|Contact\s+Person|Toim\.?as|VASTAANOTTAJA|RECEIVER\b|As\.?\s*puh|Cust\.?\s*phone|Customer\s+phone|Phone\b|Tel\.?\b|Mobile\b|Pyydetty|Arvioitu|Toimitusohje|Shipping\s+Instruction|Delivery\s+Instruction|Hyvä\s+vastaanottaja|Erä|Itäinen\s+Valkoisen)/i;
       const sectionBoundaryRe = /^(Yhteyshenkilö|Contact\s+Person|Toim\.?as|VASTAANOTTAJA|RECEIVER\b|As\.?\s*puh|Cust\.?\s*phone|Customer\s+phone|Phone\b|Tel\.?\b|Mobile\b|Pyydetty|Arvioitu|Toimitusohje|Shipping\s+Instruction|Delivery\s+Instruction|Hyvä\s+vastaanottaja)/i;
@@ -13511,6 +13694,18 @@
       if (!address && postalCode) address = postalCode;
       address = stripRightColumnNoise(address);
 
+      // Palautus-/noutolähete (v2.22): nouto-osoiteblokki on keikan
+      // osoite. Se voittaa laskutusosoitteen (PL/DocuScan) ja Pamarkin
+      // oman toimitusosoitteen, jotka yleinen fallback muuten poimisi.
+      pickupInfo = parsePickupWaybill(leftColumnLines, fullText);
+      if (pickupInfo) {
+        jobKind = pickupInfo.jobKind;
+        if (pickupInfo.recipient) recipient = pickupInfo.recipient;
+        if (pickupInfo.address) address = pickupInfo.address;
+        if (pickupInfo.postalCode) postalCode = pickupInfo.postalCode;
+        if (pickupInfo.streetKey) streetKey = pickupInfo.streetKey;
+      }
+
       // Tuoterivin sarakkeet ovat: Tuotenro, Erittely, Tilattu, Toimitettu ja yksikkö.
       // Määräksi otetaan aina rivin viimeinen numero ennen yksikköä eli Toimitettu-sarake.
       function deliveredQuantityForProductCodes(codes) {
@@ -13555,6 +13750,7 @@
       if (laheteM) deliveryNote = laheteM[1];
 
       const custM = fullText.match(/Asiakasnumero\s*:?\s*(\d{3,})/i)
+        || fullText.match(/Asiakas\s*nro\s*:?\s*(\d{3,})/i)
         || fullText.match(/(?:Customer\s+(?:No\.?|Number)|Cust\.?\s*No\.?)\s*:?\s*(\d{3,})/i);
       if (custM) customerNumber = custM[1];
 
@@ -13581,13 +13777,19 @@
         }
       }
 
+      if (pickupInfo) {
+        if (pickupInfo.packageCount > 0 && eur <= 0 && teho <= 0 && rollCages <= 0) packageCount = pickupInfo.packageCount;
+        if (pickupInfo.returnNumber && !trackingNumber) trackingNumber = pickupInfo.returnNumber;
+        if (pickupInfo.returnNumber && !deliveryNote) deliveryNote = pickupInfo.returnNumber;
+      }
+
       // Kuljetusnäkymän suorat soittopainikkeet.
       const cleanPhone = value => String(value || "").replace(/\s+/g, " ").trim();
       const recipientPhoneM = fullText.match(/VASTAANOTTAJA\s*:?\s*(\+?\d[\d\s().-]{5,}\d)/i)
         || fullText.match(/\bRECEIVER\s*:?\s*(\+?\d[\d\s().-]{5,}\d)/);
       const customerPhoneM = fullText.match(/As\.?\s*puh\s*:?\s*(\+?\d[\d\s().-]{5,}\d)/i)
         || fullText.match(/(?:Cust\.?\s*phone|Customer\s+phone)\s*:?\s*(\+?\d[\d\s().-]{5,}\d)/i);
-      const recipientPhone = cleanPhone(recipientPhoneM?.[1]);
+      const recipientPhone = cleanPhone(pickupInfo?.phone || recipientPhoneM?.[1]);
       const customerPhone = cleanPhone(customerPhoneM?.[1]);
 
       // Filename: RL_{postinumero}_{asiakas}_{xxx}_{tilaus}_{lähete}.pdf
@@ -13612,7 +13814,7 @@
       return {
         recipient, address, postalCode, eur, teho, rollCages,
         orderNumber, deliveryNote, customerNumber, trackingNumber, packageCount, streetKey, deliveryTime,
-        weightKg, volumeM3, recipientPhone, customerPhone
+        weightKg, volumeM3, recipientPhone, customerPhone, jobKind
       };
     }
 
@@ -13693,6 +13895,7 @@
         file: s.file,
         fileName: s.fileName,
         recipient: s.recipient || "",
+        jobKind: s.jobKind || "",
         address: s.address || "",
         postalCode: s.postalCode || "",
         area: s.area || "Tuntematon",
@@ -13740,6 +13943,7 @@
           file: entry.file,
           fileName: entry.fileName,
           recipient: entry.recipient || "",
+          jobKind: entry.jobKind || "",
           address: entry.address || "",
           postalCode: entry.postalCode || "",
           area: entry.area || "Tuntematon",
@@ -13770,6 +13974,7 @@
       main.packageCount = main.files.reduce((sum, f) => sum + (f.packageCount || 0), 0);
       main.weightKg = main.files.reduce((sum, f) => sum + (Number(f.weightKg) || 0), 0);
       main.volumeM3 = main.files.reduce((sum, f) => sum + (Number(f.volumeM3) || 0), 0);
+      if (main.files.some(f => f.jobKind === "pickup")) main.jobKind = "pickup";
       main.trackingNumber = [...new Set(main.files.map(f => f.trackingNumber).filter(Boolean))].join(", ");
       main.capacityUnits = main.eur + (main.teho + main.rollCages) * 0.5;
       main.orderNumber = main.files.find(f => f.orderNumber)?.orderNumber || main.orderNumber || "";
@@ -13791,6 +13996,7 @@
         fileName: entry.fileName,
         files: [fileEntryFromStop(entry)],
         recipient: entry.recipient || "Ei tunnistettu",
+        jobKind: entry.jobKind || "",
         address: entry.address || "",
         postalCode: entry.postalCode || "",
         area: entry.area || getArea(entry.postalCode || ""),
