@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.29</title>
+  <title>Lähetejako v2.30</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <style>
@@ -313,7 +313,7 @@
       font-size: 0.95rem;
     }
     .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; flex-wrap: wrap; }
-    /* What's new -popup (v2.29): näytetään kerran per versio. */
+    /* What's new -popup (v2.30): näytetään kerran per versio. */
     .whats-new-overlay { z-index: 1100; }
     .whats-new-modal { max-width: min(620px, 96vw); }
     .whats-new-intro { color: var(--muted); margin-bottom: 0.9rem; line-height: 1.45; }
@@ -738,6 +738,9 @@
     }
     .transport-actions { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0.55rem; margin-top:0.85rem; }
     .transport-actions .btn, .transport-phone-buttons .btn { min-height:64px; justify-content:center; font-size:1.12rem; font-weight:800; padding:.8rem; }
+    .transport-sync-row { display:grid; gap:.35rem; margin-top:.55rem; }
+    .transport-sync-row .btn { width:100%; min-height:56px; justify-content:center; font-size:1.05rem; font-weight:850; }
+    .transport-sync-status { color:var(--muted); font-size:.82rem; line-height:1.35; text-align:center; overflow-wrap:anywhere; }
     .transport-status { color:var(--muted); font-size:0.78rem; margin-top:0.45rem; margin-left:2.55rem; }
     .transport-preview { margin-top:0.85rem; min-height:260px; max-height:68vh; display:block; overflow-y:auto; scroll-snap-type:y proximity; }
     .transport-pdf-page { position:relative; width:100%; margin:0 auto 0.8rem; scroll-snap-align:start; background:#fff; }
@@ -899,7 +902,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.29</div>
+      <div style="font-weight:600; color:var(--text);">v2.30</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1012,10 +1015,10 @@
       </nav>
       <div id="driverCloudActions" style="display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin-bottom:.75rem;padding:.65rem .75rem;background:var(--card);border:1px solid var(--border);border-radius:10px;">
         <button class="btn btn-primary" id="btnSaveDriverToDrive" type="button">☁️ Tallenna Driveen</button>
-        <button class="btn btn-secondary" id="btnImportDriverDaySync" type="button">🔄 Hae kuittaukset Drivesta</button>
+        <button class="btn btn-secondary" id="btnImportDriverDaySync" data-driver-day-sync-import type="button">🔄 Hae kuittaukset Drivesta</button>
         <button class="btn btn-primary" id="btnDriverDriveRetry" type="button" hidden>🔐 Kirjaudu Driveen ja jatka</button>
         <button class="btn btn-secondary" id="btnDriverRouteJsonUpdate" type="button" hidden>🔐 Kirjaudu Driveen ja päivitä reitti-JSON</button>
-        <div id="driverDaySyncStatus" class="driver-route-json-status" role="status" aria-live="polite">Päivätila: tabletilla tehty Drive-tallennus vie kuittaukset Driveen. Puhelimessa ne haetaan ”Hae kuittaukset Drivesta” -painikkeella.</div>
+        <div id="driverDaySyncStatus" data-driver-day-sync-status class="driver-route-json-status" role="status" aria-live="polite">Päivätila: tabletilla tehty Drive-tallennus vie kuittaukset Driveen. Puhelimessa ne haetaan ”Hae kuittaukset Drivesta” -painikkeella.</div>
         <div id="driverRouteJsonStatus" class="driver-route-json-status" role="status" aria-live="polite"></div>
         <div id="driverCloudSyncStatus" class="modal-file-meta" role="status" aria-live="polite">PDF tallennetaan työn aikana vain laitteelle. Driveen tallennus tehdään tästä painikkeesta tai Päivän päätös -toiminnolla.</div>
       </div>
@@ -1527,6 +1530,12 @@
         <div class="driver-pdf-save-destination" id="driverSettingsPdfDestination" style="margin-top:.5rem;font-size:.84rem;color:var(--muted);"></div>
         <div id="driverSettingsCloudStatus" class="modal-file-meta" role="status" aria-live="polite" style="margin-top:.45rem;"></div>
       </div>
+      <div style="padding:.75rem;border:1px solid var(--border);border-radius:8px;margin-bottom:.8rem;">
+        <strong>Päivätilan synkronointi</strong>
+        <div class="modal-file-meta" style="margin:.35rem 0 .65rem;">Hae toisella laitteella Driveen tallennetut kuittaukset, varaumatekstit, lastausmerkinnät ja ajojärjestys tälle laitteelle. Sama painike löytyy myös kuljetusvaiheen asiakaskortista navigoinnin alta.</div>
+        <button class="btn btn-secondary" id="btnImportDriverDaySyncSettings" data-driver-day-sync-import type="button" style="width:100%;justify-content:center;">🔄 Hae kuittaukset Drivesta</button>
+        <div id="driverSettingsDaySyncStatus" data-driver-day-sync-status class="modal-file-meta" role="status" aria-live="polite" style="margin-top:.5rem;">Päivätila: tabletilla tehty Drive-tallennus vie kuittaukset Driveen. Puhelimessa ne haetaan ”Hae kuittaukset Drivesta” -painikkeella.</div>
+      </div>
       <div class="modal-fields">
         <div>
           <label for="driverFirstName">Kuljettajan nimi</label>
@@ -1781,7 +1790,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.29 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.30 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script>
@@ -2396,6 +2405,7 @@
     const DRIVER_DAY_SYNC_STATE_KEY = "lahetejako_day_sync_state_v1";
     const DRIVER_DAY_SYNC_DEVICE_KEY = "lahetejako_day_sync_device_id_v1";
     let driverDaySyncState = { serviceDate:"", driverName:"", baseRevision:0, lastSyncedHash:"", lastExportedAt:"", lastImportedAt:"" };
+    let driverDaySyncImportInProgress = false;
     let driverGeometryRequestId = 0;
     let driverMapWindow = null;
     let driverMapRenderRevision = 0;
@@ -2443,8 +2453,8 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
-    const DRIVER_APP_VERSION = "2.29";
-    // What's new -popup (v2.29): jokainen julkaisu lisää tähän oman
+    const DRIVER_APP_VERSION = "2.30";
+    // What's new -popup (v2.30): jokainen julkaisu lisää tähän oman
     // merkintänsä selkokielellä. Popup näytetään kerran per versio
     // sovelluksen avautuessa; kuittaus tallentaa nähdyn version
     // laitteelle. Jos päivitys vaatii kuljettajan toimenpiteen, lisää
@@ -2453,13 +2463,14 @@
     const WHATS_NEW_SEEN_STORAGE_KEY = "lahetejako_whats_new_seen_version";
     const WHATS_NEW_ENTRIES = [
       {
-        version: "2.29",
-        intro: "Sovellus päivittyi versioon 2.29. Tässä tärkein muutos selkokielellä — tämä ikkuna näytetään vain kerran.",
+        version: "2.30",
+        intro: "Sovellus päivittyi versioon 2.30. Tässä tärkein muutos selkokielellä — tämä ikkuna näytetään vain kerran.",
         items: [
-          "Päivän päätös muistuttaa nyt varaumakuvista ennen vahvistusta.",
-          "Varaumakuvat eivät synkronoidu laitteiden välillä. Ne tulevat lopulliseen PDF:ään vain, jos teet Päivän päätöksen laitteella, jolla kuvat otettiin.",
-          "Jos päivätilan mukaan kuvia on toisella laitteella, sovellus varoittaa erikseen. Voit peruuttaa päätöksen ja tehdä sen kuvien ottolaitteella."
-        ]
+          "Synkronointipainike löytyy nyt kuljetusvaiheen asiakaskortista navigoinnin alta.",
+          "Paina ”Hae kuittaukset Drivesta”, kun toisella laitteella on ensin tallennettu päivätila Driveen. Painikkeen alla näkyy synkronoinnin tila.",
+          "Sama painike ja tila löytyvät myös asetuksista rattaan takaa. Varaumakuvat eivät edelleenkään synkronoidu laitteiden välillä."
+        ],
+        action: { id: "import-day-sync", label: "🔄 Hae kuittaukset Drivesta" }
       }
     ];
     function whatsNewEntryForVersion(version, entries = WHATS_NEW_ENTRIES) {
@@ -5556,6 +5567,10 @@
             <button class="btn btn-secondary" type="button" data-transport-action="confirmation">✍️ Kuittaus</button>
             <button class="btn btn-secondary" type="button" data-transport-action="reservations">📝 Varaumat</button>
           </div>
+          <div class="transport-sync-row">
+            <button class="btn btn-secondary" type="button" data-driver-day-sync-import ${driverDaySyncImportInProgress ? "disabled" : ""}>🔄 Hae kuittaukset Drivesta</button>
+            <div class="transport-sync-status" data-driver-day-sync-status role="status" aria-live="polite">${escapeHtml(driverDaySyncStatusText())}</div>
+          </div>
           <div class="transport-phone-buttons">${phoneItems.length ? phoneItems.map(item => {
             const tel = item.phone.replace(/[^+\d]/g, "").replace(/^00/, "+");
             return `<a class="btn btn-secondary" href="tel:${escapeHtml(tel)}">📞 ${escapeHtml(item.label)}: ${escapeHtml(item.phone)}</a>`;
@@ -6263,21 +6278,25 @@
       } catch (_) {}
       return driverDaySyncState;
     }
-    function updateDriverDaySyncStatus(message = "") {
-      if (!driverDaySyncStatus) return;
-      if (message) {
-        driverDaySyncStatus.textContent = message;
-        return;
-      }
+    function driverDaySyncStatusText(message = "") {
+      if (message) return message;
       restoreDriverDaySyncState();
       const serviceDate = driverServiceDate || localIsoDate();
       if (driverDaySyncState.serviceDate === serviceDate && driverDaySyncState.baseRevision) {
         const when = driverDaySyncState.lastImportedAt || driverDaySyncState.lastExportedAt;
         const time = when ? new Intl.DateTimeFormat("fi-FI", { hour:"2-digit", minute:"2-digit" }).format(new Date(when)) : "";
-        driverDaySyncStatus.textContent = `Päivätila synkronoitu${time ? ` klo ${time}` : ""} (versio ${driverDaySyncState.baseRevision}): ${driverDaySyncPath(driverName || "Teemu")}`;
-      } else {
-        driverDaySyncStatus.textContent = "Päivätila: tabletilla tehty Drive-tallennus vie kuittaukset Driveen. Puhelimessa ne haetaan ”Hae kuittaukset Drivesta” -painikkeella.";
+        return `Päivätila synkronoitu${time ? ` klo ${time}` : ""} (versio ${driverDaySyncState.baseRevision}): ${driverDaySyncPath(driverName || "Teemu")}`;
       }
+      return "Päivätila: tabletilla tehty Drive-tallennus vie kuittaukset Driveen. Puhelimessa ne haetaan ”Hae kuittaukset Drivesta” -painikkeella.";
+    }
+    function updateDriverDaySyncStatus(message = "") {
+      const text = driverDaySyncStatusText(message);
+      document.querySelectorAll("[data-driver-day-sync-status]").forEach(element => { element.textContent = text; });
+      if (driverDaySyncStatus && !driverDaySyncStatus.hasAttribute("data-driver-day-sync-status")) driverDaySyncStatus.textContent = text;
+    }
+    function setDriverDaySyncImportBusy(busy) {
+      driverDaySyncImportInProgress = !!busy;
+      document.querySelectorAll("[data-driver-day-sync-import]").forEach(button => { button.disabled = driverDaySyncImportInProgress; });
     }
     function currentDriverDaySyncPayload(revision = 1) {
       if (!driverRouteState) return null;
@@ -6366,11 +6385,12 @@
       return payload;
     }
     async function importDriverDaySyncFromDrive() {
+      if (driverDaySyncImportInProgress) return false;
       if (!driverRouteState?.ordered?.length && !driverRouteState?.unresolved?.length) {
         updateDriverDaySyncStatus("Lataa ensin saman päivän keikat tälle laitteelle ja paina sitten ”Hae kuittaukset Drivesta”.");
         return false;
       }
-      if (btnImportDriverDaySync) btnImportDriverDaySync.disabled = true;
+      setDriverDaySyncImportBusy(true);
       try {
         updateDriverDaySyncStatus("Haetaan päivätilaa Drivesta…");
         const mode = await ensureExplicitDriverDriveDestination();
@@ -6445,7 +6465,7 @@
         }
         return false;
       } finally {
-        if (btnImportDriverDaySync) btnImportDriverDaySync.disabled = false;
+        setDriverDaySyncImportBusy(false);
       }
     }
 
@@ -10319,6 +10339,7 @@
     driverOrderUndoButton.addEventListener("click", undoDriverMove);
     btnDriverRouteJsonUpdate?.addEventListener("click", () => { void updateDriverRouteJsonFromButton(); });
     btnImportDriverDaySync?.addEventListener("click", () => { void importDriverDaySyncFromDrive(); });
+    document.getElementById("btnImportDriverDaySyncSettings")?.addEventListener("click", () => { void importDriverDaySyncFromDrive(); });
     document.getElementById("btnCopyClaudeInstructions")?.addEventListener("click", () => { void copyClaudeInstructions(); });
     driverDeleteUndoButton.addEventListener("click", undoDriverDelete);
     driverOrderModal.addEventListener("click", event => {
@@ -10436,6 +10457,7 @@
       updateGoogleDriveStatus();
       updateDriverPdfSaveDestination();
       updateDriverCloudSyncStatus();
+      updateDriverDaySyncStatus();
       driverSettingsModal.classList.add("open");
     }
     btnDriverSettings.addEventListener("click", openDriverSettingsModal);
@@ -10732,6 +10754,11 @@
       renderDriverTransportList();
     });
     driverTransportList.addEventListener("click", event => {
+      const syncButton = event.target.closest("[data-driver-day-sync-import]");
+      if (syncButton) {
+        if (!syncButton.disabled) void importDriverDaySyncFromDrive();
+        return;
+      }
       const stepButton = event.target.closest("[data-transport-step]");
       if (stepButton && driverRouteState) {
         driverTransportIndex += stepButton.dataset.transportStep === "next" ? 1 : -1;
@@ -11330,7 +11357,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.29");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.30");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
