@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.32</title>
+  <title>Lähetejako v2.33</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <style>
@@ -313,7 +313,7 @@
       font-size: 0.95rem;
     }
     .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; flex-wrap: wrap; }
-    /* What's new -popup (v2.32): näytetään kerran per versio. */
+    /* What's new -popup (v2.33): näytetään kerran per versio. */
     .whats-new-overlay { z-index: 1100; }
     .whats-new-modal { max-width: min(620px, 96vw); }
     .whats-new-intro { color: var(--muted); margin-bottom: 0.9rem; line-height: 1.45; }
@@ -900,7 +900,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.32</div>
+      <div style="font-weight:600; color:var(--text);">v2.33</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1626,7 +1626,7 @@
       </div>
       <div style="padding:.75rem;border:1px solid var(--border);border-radius:8px;margin-top:.8rem;">
         <strong>Muse ja reitti-JSON</strong>
-        <div class="modal-file-meta" style="margin:.35rem 0 .65rem;">Sovellus kirjoittaa päivän reitin pienenä JSON-tiedostona Driveen Musen luettavaksi. Kuittauksia ja varaumia ei viedä JSONiin automaattisesti; kerro Muselle paikkanumero, niin se laskee arvion reitistä. Kopioi ohjeet omaan Museesi kerran.</div>
+        <div class="modal-file-meta" style="margin:.35rem 0 .65rem;">Sovellus kirjoittaa päivän reitin pienenä JSON-tiedostona Driveen Musen luettavaksi. JSONissa on myös odotetut kellonajat arvioperusteineen. Kuittauksia ja varaumia ei viedä JSONiin automaattisesti; kerro Muselle paikkanumero, niin se laskee arvion reitistä. Kopioi ohjeet omaan Museesi kerran.</div>
         <button class="btn btn-secondary" id="btnCopyClaudeInstructions" type="button">📋 Kopioi ohjeet Muselle</button>
         <div id="claudeInstructionsStatus" class="modal-file-meta" role="status" aria-live="polite" style="margin-top:.5rem;"></div>
         <textarea id="claudeInstructionsFallback" readonly hidden style="width:100%;min-height:9rem;margin-top:.55rem;" aria-label="Kopioitavat ohjeet Muselle"></textarea>
@@ -1789,7 +1789,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.32 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.33 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script>
@@ -2452,8 +2452,8 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
-    const DRIVER_APP_VERSION = "2.32";
-    // What's new -popup (v2.32): jokainen julkaisu lisää tähän oman
+    const DRIVER_APP_VERSION = "2.33";
+    // What's new -popup (v2.33): jokainen julkaisu lisää tähän oman
     // merkintänsä selkokielellä. Popup näytetään kerran per versio
     // sovelluksen avautuessa; kuittaus tallentaa nähdyn version
     // laitteelle. Jos päivitys vaatii kuljettajan toimenpiteen, lisää
@@ -2462,12 +2462,12 @@
     const WHATS_NEW_SEEN_STORAGE_KEY = "lahetejako_whats_new_seen_version";
     const WHATS_NEW_ENTRIES = [
       {
-        version: "2.32",
-        intro: "Sovellus päivittyi versioon 2.32. Tässä tärkein muutos selkokielellä — tämä ikkuna näytetään vain kerran.",
+        version: "2.33",
+        intro: "Sovellus päivittyi versioon 2.33. Tässä tärkein muutos selkokielellä — tämä ikkuna näytetään vain kerran.",
         items: [
-          "Kartta ja ajojärjestelijän taulukko näyttävät nyt myös kollit lavojen rinnalla.",
-          "Pelkkiä kolleja sisältävä keikka ei enää näytä kartalla tai taulukossa tyhjältä.",
-          "Sinun ei tarvitse tehdä mitään — määrät näkyvät automaattisesti samalla tavalla kuin lastauskortissa."
+          "Muselle vietävä reitti-JSON sisältää nyt jokaiselle pysähdykselle odotetun kellonajan ja arvion paluuajasta.",
+          "Arvio perustuu aamun aloituskirjaukseesi, jos teit sen; muuten oletukseen kuormaus klo 6.00 ja liikenteeseen klo 7.00. Peruste näkyy JSONissa.",
+          "Sinun ei tarvitse tehdä mitään — ajat lasketaan automaattisesti reitin latauksessa ja muutoksissa."
         ]
       }
     ];
@@ -6022,6 +6022,7 @@
           driverMorningStart = merged.record;
           persistDriverMorningStart();
           renderDriverMorningStart();
+          scheduleDriverRouteJsonExport("structural");
         } else if (merged.source === "local" && merged.record && driverMorningStartCardState(merged.record) === "saved") {
           void pushDriverMorningStartSync(merged.record);
         }
@@ -6047,6 +6048,10 @@
         driverName: driverName || "Teemu",
         vehiclePlate: driverPlate || "",
         serviceDate: driverServiceDate || localIsoDate(),
+        morningStartTime: driverMorningStart?.date === (driverServiceDate || localIsoDate()) && !driverMorningStart?.skipped
+          ? driverMorningStart?.startTime || "" : "",
+        startPoint: driverRouteState.startPoint || null,
+        endPoint: driverRouteState.endPoint || null,
         generatedAt: new Date().toISOString(),
         sequence,
         appVersion: DRIVER_APP_VERSION
@@ -6694,6 +6699,7 @@
       driverMorningStartEdited = false;
       persistDriverMorningStart();
       renderDriverMorningStart();
+      scheduleDriverRouteJsonExport("structural");
       void pushDriverMorningStartSync(driverMorningStart);
       showDriverSaveNotice("Aamun aloitus kirjattu.", "success");
     }
@@ -6703,6 +6709,7 @@
       driverMorningStartEdited = false;
       persistDriverMorningStart();
       renderDriverMorningStart();
+      scheduleDriverRouteJsonExport("structural");
     }
     function editDriverMorningStart() {
       const record = driverMorningStart;
@@ -8989,7 +8996,97 @@
         .trim();
     }
 
-    function driverRouteJsonStop(stop, order, load) {
+
+    // Odotetut kellonajat reitti-JSONiin (v2.33). Sovelluksessa ei ollut
+    // aiempaa aikataulumallia, joten arvio rakennetaan reitin pituuden
+    // kanssa samalle etäisyysperusteelle (linnuntie x 1,25) ja kiinteille,
+    // JSONissa dokumentoiduille oletuksille. Ajat ovat arvioita, eivät
+    // lupauksia: peruste (aamukirjaus tai oletus) merkitään mukaan.
+    function driverRouteScheduleClock(minutes) {
+      const total = Math.max(0, Math.round(minutes));
+      const hh = String(Math.floor(total / 60) % 24).padStart(2, "0");
+      const mm = String(total % 60).padStart(2, "0");
+      return `${hh}:${mm}`;
+    }
+
+    function driverRouteScheduleEstimate(ordered, options = {}) {
+      const stops = Array.isArray(ordered) ? ordered.filter(Boolean) : [];
+      const roadFactor = 1.25;
+      const averageSpeedKmh = 32;
+      const loadingMinutes = 60;
+      const reloadMinutes = 45;
+      const assumedLegKm = 5;
+      const startPoint = options.startPoint?.lat != null ? options.startPoint : null;
+      const endPoint = options.endPoint?.lat != null ? options.endPoint : startPoint;
+      const morning = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(options.morningStartTime || ""))
+        ? String(options.morningStartTime) : "";
+      const loadingStartMinutes = morning
+        ? Number(morning.slice(0, 2)) * 60 + Number(morning.slice(3, 5))
+        : 6 * 60;
+      let clock = loadingStartMinutes + loadingMinutes;
+      const departureMinutes = clock;
+      const breakAfter = new Set(driverLoadSegments(stops, options.loadBreaks || [])
+        .slice(0, -1).map(load => load.end));
+      const legKm = (from, to) => (from && to)
+        ? haversineKm(from, to) * roadFactor
+        : assumedLegKm;
+      let current = startPoint;
+      let totalKm = 0;
+      let assumedLegs = 0;
+      const entries = stops.map((stop, index) => {
+        const geo = stop?.geo?.lat != null ? stop.geo : null;
+        if (!current || !geo) assumedLegs += 1;
+        const km = legKm(current, geo);
+        totalKm += km;
+        clock += km / averageSpeedKmh * 60;
+        const units = (Number(stop?.eur) || 0) + (Number(stop?.teho) || 0) + (Number(stop?.rollCages) || 0);
+        const serviceMinutes = Math.round(6 + Math.min(14, units * 2 + (Number(stop?.packageCount) || 0)));
+        const entry = {
+          expectedTime: driverRouteScheduleClock(clock),
+          legKm: Math.round(km * 10) / 10,
+          serviceMinutes
+        };
+        clock += serviceMinutes;
+        if (geo) current = geo;
+        if (breakAfter.has(index + 1)) {
+          if (!current || !startPoint) assumedLegs += 1;
+          const backKm = legKm(current, startPoint);
+          totalKm += backKm;
+          clock += backKm / averageSpeedKmh * 60 + reloadMinutes;
+          current = startPoint;
+        }
+        return entry;
+      });
+      if (stops.length) {
+        if (!current || !endPoint) assumedLegs += 1;
+        const homeKm = legKm(current, endPoint);
+        totalKm += homeKm;
+        clock += homeKm / averageSpeedKmh * 60;
+      }
+      return {
+        entries,
+        schedule: {
+          basis: morning ? "morning-start" : "default",
+          timeZone: "Europe/Helsinki",
+          loadingStartTime: driverRouteScheduleClock(loadingStartMinutes),
+          departureTime: driverRouteScheduleClock(departureMinutes),
+          estimatedReturnTime: stops.length ? driverRouteScheduleClock(clock) : null,
+          totalRouteKm: Math.round(totalKm * 10) / 10,
+          assumedLegs,
+          model: {
+            roadFactor,
+            averageSpeedKmh,
+            loadingMinutes,
+            reloadMinutes,
+            stopBaseMinutes: 6,
+            assumedLegKm
+          },
+          note: "expectedTime ja estimatedReturnTime ovat arvioita Suomen ajassa (Europe/Helsinki) ajopäivänä serviceDate. basis kertoo perusteen: morning-start = kuljettajan aamukirjaus + lastausaika, default = oletus kuormaus klo 6.00 ja liikenteeseen klo 7.00. estimatedReturnTime on paluu lähtö-/lastauspaikkaan, ei kotiintulo. Älä esitä arvioita varmoina kellonaikoina."
+        }
+      };
+    }
+
+    function driverRouteJsonStop(stop, order, load, scheduleEntry = null) {
       const pickup = driverStopIsPickup(stop);
       return {
         order: Number.isInteger(order) ? order : null,
@@ -9004,6 +9101,9 @@
         packageCount: Number(stop?.packageCount) || 0,
         jobKind: pickup ? "pickup" : "delivery",
         pickup,
+        expectedTime: scheduleEntry?.expectedTime || null,
+        legKm: scheduleEntry ? scheduleEntry.legKm : null,
+        serviceMinutes: scheduleEntry ? scheduleEntry.serviceMinutes : null,
         ...(Number.isInteger(order) ? {} : { unresolved: true })
       };
     }
@@ -9016,10 +9116,16 @@
       loads.forEach(load => {
         for (let index = load.start; index < load.end; index++) loadByIndex.set(index, load.number);
       });
+      const estimate = driverRouteScheduleEstimate(ordered, {
+        loadBreaks: options.loadBreaks || [],
+        morningStartTime: options.morningStartTime || "",
+        startPoint: options.startPoint || null,
+        endPoint: options.endPoint || null
+      });
       const driverName = String(options.driverName || "").trim() || "Kuljettaja";
       const vehiclePlate = String(options.vehiclePlate || "").trim();
       return {
-        schemaVersion: 1,
+        schemaVersion: 2,
         kind: "keikkajako-driver-route",
         routeOnly: true,
         generatedAt: String(options.generatedAt || new Date().toISOString()),
@@ -9034,8 +9140,9 @@
         orderedStopCount: ordered.length,
         unresolvedStopCount: unresolved.length,
         loadCount: loads.length,
+        schedule: estimate.schedule,
         stops: [
-          ...ordered.map((stop, index) => driverRouteJsonStop(stop, index + 1, loadByIndex.get(index) || 1)),
+          ...ordered.map((stop, index) => driverRouteJsonStop(stop, index + 1, loadByIndex.get(index) || 1, estimate.entries[index] || null)),
           ...unresolved.map(stop => driverRouteJsonStop(stop, null, null))
         ]
       };
@@ -9046,6 +9153,7 @@
         kind: payload?.kind || "",
         serviceDate: payload?.serviceDate || "",
         driver: payload?.driver || {},
+        schedule: payload?.schedule || null,
         stops: Array.isArray(payload?.stops) ? payload.stops : []
       };
       const text = JSON.stringify(content);
@@ -9506,6 +9614,7 @@
         `5. Kohdetiedot: ${paths.customersJson}`,
         `6. Kohdekuvat: ${paths.customerPhotos}`,
         "",
+        "Reitti-JSON sisältää päivän reitin, pysähdysten järjestyksen ja odotetut kellonajat (stops[].expectedTime, schedule.estimatedReturnTime). Ajat ovat arvioita Suomen ajassa; schedule.basis kertoo perusteen (morning-start = aamukirjaus, default = oletus kuormaus klo 6.00, liikenteeseen klo 7.00). Älä esitä niitä varmoina kellonaikoina, vaan haarukkana peruste kertoen.",
         "Reitti-JSON sisältää vain päivän reitin ja pysähdysten järjestyksen. Erillinen päivätilatiedosto sisältää kuittaukset ja varaumatekstit vasta, kun kuljettaja painaa Lähetejako-sovelluksessa Tallenna Driveen; se ei ole live-sijainti eikä päivity jokaisesta kuittauksesta automaattisesti.",
         "Tarkista aina serviceDate sekä reitti-JSONin generatedAt ja päivätilan updatedAt/revision. Jos tiedosto on vanhan päivän tai vanha, sano se ääneen äläkä esitä sitä ajantasaisena.",
         "Lue tiedostoja vain. Älä muuta Keikkajaon dataa, asiakkaat.jsonia tai reitti-JSONia ilman kuljettajan nimenomaista pyyntöä.",
@@ -9542,6 +9651,9 @@
         "- `stops[].load` on kuorman numero, jos se tiedetään.",
         "- `jobKind: \"pickup\"` ja `pickup: true` tarkoittavat palautus-/noutokeikkaa; muut ovat toimituksia.",
         "- Määrät ovat `eur`, `teho`, `rollCages` ja `packageCount`.",
+        "- `stops[].expectedTime` on pysähdyksen odotettu kellonaika (HH:MM, Europe/Helsinki, ajopäivänä `serviceDate`) ja `schedule.estimatedReturnTime` arvioitu paluu lähtö-/lastauspaikkaan, ei kotiintulo. `legKm` on edellisen pisteen etäisyysarvio ja `serviceMinutes` pysähdysaika-arvio.",
+        "- `schedule.basis` kertoo aika-arvion perusteen: `morning-start` = kuljettajan aamukirjaus + lastausaika, `default` = oletus kuormaus klo 6.00 ja liikenteeseen klo 7.00. `schedule.model` dokumentoi laskentaoletukset ja `schedule.assumedLegs` kertoo, monenko välin etäisyys on oletettu karttapisteen puuttuessa.",
+        "- Ajat ovat arvioita. Esitä aikataulu ja kotiintulo haarukkana ja kerro peruste, älä näennäisen tarkkana kellonaikana.",
         "- JSON ei sisällä puhelinnumeroita, ovikoodeja, varaumatekstejä, kuittaajan nimeä, kuvia, koordinaatteja tai seuranta-/palautusnumeroita.",
         "",
         "## Käyttö",
@@ -11378,7 +11490,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.32");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.33");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
