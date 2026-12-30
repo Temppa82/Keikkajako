@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.31</title>
+  <title>Lähetejako v2.32</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <style>
@@ -313,7 +313,7 @@
       font-size: 0.95rem;
     }
     .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; flex-wrap: wrap; }
-    /* What's new -popup (v2.31): näytetään kerran per versio. */
+    /* What's new -popup (v2.32): näytetään kerran per versio. */
     .whats-new-overlay { z-index: 1100; }
     .whats-new-modal { max-width: min(620px, 96vw); }
     .whats-new-intro { color: var(--muted); margin-bottom: 0.9rem; line-height: 1.45; }
@@ -900,7 +900,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.31</div>
+      <div style="font-weight:600; color:var(--text);">v2.32</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -968,6 +968,7 @@
               <th>EUR</th>
               <th>Teho</th>
               <th>Rullakko</th>
+              <th>Kollit</th>
               <th>Yht.</th>
               <th>Auto</th>
               <th>Lukko</th>
@@ -1788,7 +1789,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.31 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.32 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script>
@@ -2451,8 +2452,8 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
-    const DRIVER_APP_VERSION = "2.31";
-    // What's new -popup (v2.31): jokainen julkaisu lisää tähän oman
+    const DRIVER_APP_VERSION = "2.32";
+    // What's new -popup (v2.32): jokainen julkaisu lisää tähän oman
     // merkintänsä selkokielellä. Popup näytetään kerran per versio
     // sovelluksen avautuessa; kuittaus tallentaa nähdyn version
     // laitteelle. Jos päivitys vaatii kuljettajan toimenpiteen, lisää
@@ -2461,14 +2462,13 @@
     const WHATS_NEW_SEEN_STORAGE_KEY = "lahetejako_whats_new_seen_version";
     const WHATS_NEW_ENTRIES = [
       {
-        version: "2.31",
-        intro: "Sovellus päivittyi versioon 2.31. Tässä tärkein muutos selkokielellä — tämä ikkuna näytetään vain kerran.",
+        version: "2.32",
+        intro: "Sovellus päivittyi versioon 2.32. Tässä tärkein muutos selkokielellä — tämä ikkuna näytetään vain kerran.",
         items: [
-          "Synkronointipainike on siirretty kuljetusvaiheen asiakaskortissa Kuittaus- ja Varaumat-painikkeiden viereen.",
-          "Paina ”Synkronoi”, kun toisella laitteella on ensin tallennettu päivätila Driveen. Painikerivin alla näkyy synkronoinnin tila yhdellä lyhyellä rivillä.",
-          "Sama painike ja tila löytyvät myös asetuksista rattaan takaa. Varaumakuvat eivät edelleenkään synkronoidu laitteiden välillä."
-        ],
-        action: { id: "import-day-sync", label: "🔄 Hae kuittaukset Drivesta" }
+          "Kartta ja ajojärjestelijän taulukko näyttävät nyt myös kollit lavojen rinnalla.",
+          "Pelkkiä kolleja sisältävä keikka ei enää näytä kartalla tai taulukossa tyhjältä.",
+          "Sinun ei tarvitse tehdä mitään — määrät näkyvät automaattisesti samalla tavalla kuin lastauskortissa."
+        ]
       }
     ];
     function whatsNewEntryForVersion(version, entries = WHATS_NEW_ENTRIES) {
@@ -5654,7 +5654,7 @@
         recommendation.weightPerPallet != null ? `${recommendation.weightPerPallet.toFixed(0)} kg/lava` : "paino puuttuu",
         recommendation.volumePerPallet != null ? `${recommendation.volumePerPallet.toFixed(2).replace(".", ",")} m³/lava` : "tilavuus puuttuu"
       ].join(" · ");
-      driverUnloadableInfo.textContent = `${trackingNumber} · EUR ${row.eur} · Teho ${row.teho} · ${metrics} · ${stop.recipient} · ${stop.address || stop.postalCode}`;
+      driverUnloadableInfo.textContent = `${trackingNumber} · ${cargoQuantityLabel(row)} · ${metrics} · ${stop.recipient} · ${stop.address || stop.postalCode}`;
       driverUnloadableToggle.checked = typeof state.unloaded === "boolean" ? state.unloaded : recommendation.recommended;
       const unloadedPackageCount = Math.max(0, Number(state.unloadedPackageCount ?? state.unloadedCount) || 0);
       driverUnloadedPackageCount.value = unloadedPackageCount > 0 ? String(unloadedPackageCount) : "";
@@ -5854,15 +5854,26 @@
       return driverLoadingItems().filter(item => item.kind === "stop").map(item => item.stop);
     }
 
-    // Lastauskortin tavaramäärät: kaikki määrät näytetään aina, myös kollit
-    // lavojen rinnalla, etteivät ne jää lastaamatta.
-    function driverLoadingCargoValues(stop) {
+    // Tavaramäärät: kaikki määrät näytetään aina, myös kollit lavojen
+    // rinnalla, etteivät ne jää lastaamatta tai huomaamatta kartalla ja
+    // taulukossa. Sama laskenta lastauskortille, karttatooltipseille ja
+    // ajojärjestelijän näkymille.
+    function cargoQuantityValues(stop) {
       const values = [];
       if (Number(stop?.eur) > 0) values.push(`EUR ${Number(stop.eur)}`);
       if (Number(stop?.teho) > 0) values.push(`Teho ${Number(stop.teho)}`);
       if (Number(stop?.rollCages) > 0) values.push(`Rullakko ${Number(stop.rollCages)}`);
       if (Number(stop?.packageCount) > 0) values.push(`Kollit ${Number(stop.packageCount)}`);
       return values;
+    }
+
+    function cargoQuantityLabel(stop) {
+      const values = cargoQuantityValues(stop);
+      return values.length ? values.join(" · ") : "Ei ilmoitettua määrää";
+    }
+
+    function driverLoadingCargoValues(stop) {
+      return cargoQuantityValues(stop);
     }
 
     // Lastausnäkymän sijainti lasketaan aina pysähdyksistä, myös kuorma- ja
@@ -7905,7 +7916,7 @@
           points.push(latLng);
           L.marker(latLng, {
             icon: L.divIcon({ className: "", html: `<div class="route-number-icon" style="background:#3b82f6">${index + 1}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] })
-          }).bindTooltip(`<strong>${index + 1}. ${escapeHtml(stop.recipient)}</strong><br>${escapeHtml(stop.address || stop.postalCode)}<br>EUR ${Number(stop.eur) || 0} · Teho ${Number(stop.teho) || 0} · Rullakko ${Number(stop.rollCages) || 0} · lavapaikat ${driverStopUnits(stop).toFixed(1).replace(".0", "")}`, { direction: "top", offset: [0, -12] })
+          }).bindTooltip(`<strong>${index + 1}. ${escapeHtml(stop.recipient)}</strong><br>${escapeHtml(stop.address || stop.postalCode)}<br>${escapeHtml(cargoQuantityLabel(stop))} · lavapaikat ${driverStopUnits(stop).toFixed(1).replace(".0", "")}`, { direction: "top", offset: [0, -12] })
             .addTo(driverRouteLayer);
         }
         const loadBreak = loadBreakByPosition.get(index + 1);
@@ -7962,7 +7973,7 @@
             const circle=(p,color,label)=>{bounds.push([p.lat,p.lon]);L.circleMarker([p.lat,p.lon],{radius:8,color,fillColor:color,fillOpacity:1}).bindTooltip(label).addTo(layer)};
             circle(payload.start,"#22c55e","Lähtö");circle(payload.end,"#f59e0b","Reitin loppu");
             (payload.loadBreaks||[]).forEach((b,i)=>{const n=i+2,icon=L.divIcon({className:"",html:'<div class="route-marker" style="background:#a855f7">L'+n+'</div>',iconSize:[30,30],iconAnchor:[-10-(n-2)*32,15]});L.marker([payload.start.lat,payload.start.lon],{icon}).bindTooltip('Lastaus '+n+' · '+(b.forced?'kapasiteetin lisäämä':'käsin lisätty')).addTo(layer)});
-            payload.stops.forEach(s=>{bounds.push([s.lat,s.lon]);const markerHtml='<div class="route-marker" style="background:'+(s.selected?'#3b82f6':'#64748b')+';cursor:'+(s.selected?'default':'pointer')+'">'+esc(s.selected?s.order:'•')+'</div>';const icon=L.divIcon({className:"",html:markerHtml,iconSize:[30,30],iconAnchor:[15,15]});const tooltip=esc(s.selected?s.order+'. ':'Valitse: ')+esc(s.recipient)+'<br>'+esc(s.address)+'<br>EUR '+esc(s.eur)+' · Teho '+esc(s.teho)+' · Rullakko '+esc(s.rollCages)+' · lavapaikat '+esc(s.units);const marker=L.marker([s.lat,s.lon],{icon}).bindTooltip(tooltip).addTo(layer);if(!s.selected)marker.on("click",()=>window.opener?.driverMapSelectStop(s.id))});
+            payload.stops.forEach(s=>{bounds.push([s.lat,s.lon]);const markerHtml='<div class="route-marker" style="background:'+(s.selected?'#3b82f6':'#64748b')+';cursor:'+(s.selected?'default':'pointer')+'">'+esc(s.selected?s.order:'•')+'</div>';const icon=L.divIcon({className:"",html:markerHtml,iconSize:[30,30],iconAnchor:[15,15]});const tooltip=esc(s.selected?s.order+'. ':'Valitse: ')+esc(s.recipient)+'<br>'+esc(s.address)+'<br>'+esc(s.cargo||'Ei ilmoitettua määrää')+' · lavapaikat '+esc(s.units);const marker=L.marker([s.lat,s.lon],{icon}).bindTooltip(tooltip).addTo(layer);if(!s.selected)marker.on("click",()=>window.opener?.driverMapSelectStop(s.id))});
             const breakPositions=new Set((payload.loadBreaks||[]).map(b=>b.after)),fallbackLine=[[payload.start.lat,payload.start.lon]];payload.stops.filter(s=>s.selected).sort((a,b)=>a.order-b.order).forEach(s=>{fallbackLine.push([s.lat,s.lon]);if(breakPositions.has(s.order))fallbackLine.push([payload.start.lat,payload.start.lon])});const line=payload.geometry?.length?payload.geometry:fallbackLine;if(line.length>1)L.polyline(line,{color:"#3b82f6",weight:5,opacity:.88,dashArray:payload.geometry?null:"7 6"}).addTo(layer);
             document.getElementById("status").textContent=payload.status;
             const optimizeButton=document.getElementById("optimizeRemaining");if(optimizeButton){optimizeButton.disabled=!payload.canOptimizeRemaining;optimizeButton.style.display=payload.manualSelecting?'inline-block':'none'}
@@ -7995,7 +8006,7 @@
         id: stop.id, lat: stop.geo.lat, lon: stop.geo.lon,
         recipient: stop.recipient || "Pysähdys", address: stop.address || stop.postalCode || "",
         selected: selectedOrder.has(stop.id), order: selectedOrder.get(stop.id) || 0,
-        eur: Number(stop.eur) || 0, teho: Number(stop.teho) || 0, rollCages: Number(stop.rollCages) || 0, units: driverStopUnits(stop).toFixed(1).replace(".0", "")
+        eur: Number(stop.eur) || 0, teho: Number(stop.teho) || 0, rollCages: Number(stop.rollCages) || 0, packageCount: Number(stop.packageCount) || 0, cargo: cargoQuantityLabel(stop), units: driverStopUnits(stop).toFixed(1).replace(".0", "")
       }));
       const remaining = stopsForMap.filter(stop => !stop.selected).length;
       const activeBreaks = normalizeDriverLoadBreaks(loadBreaks, ordered.length, manualSelecting);
@@ -8040,8 +8051,8 @@
       doc.write(`<!DOCTYPE html><html lang="fi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
         <title>Ajojärjestelijä – valitse keikat kartasta</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.23.0/dist/maplibre-gl.css">
         <style>*{box-sizing:border-box}html,body{height:100%;margin:0;background:#2c2e31;color:#f5f5f5;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}body{display:grid;grid-template-rows:auto 1fr}.top{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem 1rem;background:#383b3f;border-bottom:1px solid #565a60}.title{font-weight:800}.status{color:#c0c3c7;font-size:.85rem}.layout{min-height:0;display:grid;grid-template-columns:1fr 310px}#map{width:100%;height:100%}.maplibregl-map,.maplibregl-canvas{pointer-events:none!important}.side{padding:1rem;background:#383b3f;border-left:1px solid #565a60;overflow:auto}.side label{display:block;color:#c0c3c7;font-size:.8rem;margin-bottom:.3rem}.side select{width:100%;padding:.6rem;background:#2c2e31;color:#f5f5f5;border:1px solid #686d74;border-radius:7px;font-weight:700}.card{margin-top:1rem;padding:1rem;background:#2c2e31;border:1px solid #565a60;border-radius:10px}.plate{font-size:1.2rem;font-weight:900;color:#b5c4d3}.stat{display:flex;justify-content:space-between;gap:1rem;padding:.55rem 0;border-bottom:1px solid #4a4d52}.stat:last-child{border:0}.hint{margin-top:1rem;color:#c0c3c7;font-size:.82rem;line-height:1.5}.marker{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.7);font-size:11px;font-weight:900;cursor:pointer}@media(max-width:760px){.layout{grid-template-columns:1fr}.side{position:absolute;right:8px;top:70px;z-index:1000;width:260px;max-height:55vh;border:1px solid #565a60;border-radius:10px}}</style></head><body>
-        <div class="top"><div><div class="title">🗺️ Valitse keikat autolle</div><div class="status" id="status">Valmistellaan karttaa…</div></div></div><div class="layout"><div id="map"></div><aside class="side"><label for="vehicle">Valittu auto</label><select id="vehicle" onchange="window.opener?.dispatcherMapChangeVehicle(this.value)"></select><div class="card"><div class="plate" id="plate">–</div><div class="stat"><span>Keikkoja</span><strong id="jobs">0</strong></div><div class="stat"><span>EUR-lavoja</span><strong id="eur">0</strong></div><div class="stat"><span>Teho-lavoja</span><strong id="teho">0</strong></div><div class="stat"><span>Rullakoita</span><strong id="rollCages">0</strong></div><div class="stat"><span id="unitsLabel">Lavapaikkoja</span><strong id="units">0</strong></div><div class="stat"><span>Kapasiteetti</span><strong id="capacity">–</strong></div></div><div class="hint">Napsauta kartan palloa lisätäksesi koko fyysisen osoitteen valitulle autolle. Napsauta valitun auton palloa uudelleen poistaaksesi valinnan. Toiselle autolle valittu keikka voidaan siirtää napsauttamalla sitä.</div></aside></div>
-        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script><script src="https://unpkg.com/maplibre-gl@5.23.0/dist/maplibre-gl.js"><\/script><script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js"><\/script><script>let map=null,layer=null,hasFitted=false;const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function addBaseMap(target){const cfg=window.opener?.getLahetejakoMapBaseConfig?.()||{style:"https://tiles.openfreemap.org/styles/positron",attribution:"OpenFreeMap · © OpenStreetMap contributors"};if(typeof L.maplibreGL==="function")L.maplibreGL({...cfg,interactive:false,pane:"tilePane"}).addTo(target)}window.setDispatcherStatus=function(text){document.getElementById("status").textContent=text};window.renderDispatcherAssignments=function(payload){if(!window.L){setTimeout(()=>window.renderDispatcherAssignments(payload),100);return}if(!map){map=L.map("map").setView([60.22,24.9],10);addBaseMap(map)}const center=map.getCenter(),zoom=map.getZoom();if(layer)layer.remove();layer=L.layerGroup().addTo(map);const bounds=[];const select=document.getElementById("vehicle");const old=select.value;select.innerHTML=payload.vehicles.map(v=>'<option value="'+esc(v.plate)+'">'+esc(v.plate)+'</option>').join('');select.value=payload.selectedPlate||old;payload.groups.forEach(g=>{bounds.push([g.lat,g.lon]);const own=g.assignedPlate===payload.selectedPlate;const other=g.assignedPlate&&!own;const color=own?'#3b82f6':(other&&/^#[0-9a-f]{6}$/i.test(g.color||'')?g.color:'#64748b');const label=own?'✓':(other?g.shortPlate:'•');const html='<div class="marker" style="background:'+color+'">'+esc(label)+'</div>';const icon=L.divIcon({className:'',html:html,iconSize:[30,30],iconAnchor:[15,15]});L.marker([g.lat,g.lon],{icon}).bindTooltip(esc(g.assignedPlate?'['+g.assignedPlate+'] ':'')+esc(g.recipient)+'<br>'+esc(g.address)+'<br>EUR '+esc(g.eur)+' · Teho '+esc(g.teho)+' · Rullakko '+esc(g.rollCages)+' · Tilavuus '+esc(g.volumeM3)+' m³ · Paino '+esc(g.weightKg)+' kg').on('click',()=>window.opener?.dispatcherMapToggleGroup(g.key)).addTo(layer)});document.getElementById('plate').textContent=payload.stats.plate;document.getElementById('jobs').textContent=payload.stats.jobs;document.getElementById('eur').textContent=payload.stats.eur;document.getElementById('teho').textContent=payload.stats.teho;document.getElementById('rollCages').textContent=payload.stats.rollCages;document.getElementById('unitsLabel').textContent=payload.stats.unitsLabel;document.getElementById('units').textContent=payload.stats.units;document.getElementById('capacity').textContent=payload.stats.capacity;document.getElementById('status').textContent=payload.groups.length+' kartalle sijoitettua keikkaa · '+payload.unresolved+' ilman karttapistettä';if(!hasFitted&&bounds.length){map.fitBounds(bounds,{padding:[30,30]});hasFitted=true}else{map.setView(center,zoom,{animate:false})}setTimeout(()=>map.invalidateSize(),40)};<\/script></body></html>`);
+        <div class="top"><div><div class="title">🗺️ Valitse keikat autolle</div><div class="status" id="status">Valmistellaan karttaa…</div></div></div><div class="layout"><div id="map"></div><aside class="side"><label for="vehicle">Valittu auto</label><select id="vehicle" onchange="window.opener?.dispatcherMapChangeVehicle(this.value)"></select><div class="card"><div class="plate" id="plate">–</div><div class="stat"><span>Keikkoja</span><strong id="jobs">0</strong></div><div class="stat"><span>EUR-lavoja</span><strong id="eur">0</strong></div><div class="stat"><span>Teho-lavoja</span><strong id="teho">0</strong></div><div class="stat"><span>Rullakoita</span><strong id="rollCages">0</strong></div><div class="stat"><span>Kolleja</span><strong id="packageCount">0</strong></div><div class="stat"><span id="unitsLabel">Lavapaikkoja</span><strong id="units">0</strong></div><div class="stat"><span>Kapasiteetti</span><strong id="capacity">–</strong></div></div><div class="hint">Napsauta kartan palloa lisätäksesi koko fyysisen osoitteen valitulle autolle. Napsauta valitun auton palloa uudelleen poistaaksesi valinnan. Toiselle autolle valittu keikka voidaan siirtää napsauttamalla sitä.</div></aside></div>
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script><script src="https://unpkg.com/maplibre-gl@5.23.0/dist/maplibre-gl.js"><\/script><script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js"><\/script><script>let map=null,layer=null,hasFitted=false;const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function addBaseMap(target){const cfg=window.opener?.getLahetejakoMapBaseConfig?.()||{style:"https://tiles.openfreemap.org/styles/positron",attribution:"OpenFreeMap · © OpenStreetMap contributors"};if(typeof L.maplibreGL==="function")L.maplibreGL({...cfg,interactive:false,pane:"tilePane"}).addTo(target)}window.setDispatcherStatus=function(text){document.getElementById("status").textContent=text};window.renderDispatcherAssignments=function(payload){if(!window.L){setTimeout(()=>window.renderDispatcherAssignments(payload),100);return}if(!map){map=L.map("map").setView([60.22,24.9],10);addBaseMap(map)}const center=map.getCenter(),zoom=map.getZoom();if(layer)layer.remove();layer=L.layerGroup().addTo(map);const bounds=[];const select=document.getElementById("vehicle");const old=select.value;select.innerHTML=payload.vehicles.map(v=>'<option value="'+esc(v.plate)+'">'+esc(v.plate)+'</option>').join('');select.value=payload.selectedPlate||old;payload.groups.forEach(g=>{bounds.push([g.lat,g.lon]);const own=g.assignedPlate===payload.selectedPlate;const other=g.assignedPlate&&!own;const color=own?'#3b82f6':(other&&/^#[0-9a-f]{6}$/i.test(g.color||'')?g.color:'#64748b');const label=own?'✓':(other?g.shortPlate:'•');const html='<div class="marker" style="background:'+color+'">'+esc(label)+'</div>';const icon=L.divIcon({className:'',html:html,iconSize:[30,30],iconAnchor:[15,15]});L.marker([g.lat,g.lon],{icon}).bindTooltip(esc(g.assignedPlate?'['+g.assignedPlate+'] ':'')+esc(g.recipient)+'<br>'+esc(g.address)+'<br>'+esc(g.cargo||'Ei ilmoitettua määrää')+' · Tilavuus '+esc(g.volumeM3)+' m³ · Paino '+esc(g.weightKg)+' kg').on('click',()=>window.opener?.dispatcherMapToggleGroup(g.key)).addTo(layer)});document.getElementById('plate').textContent=payload.stats.plate;document.getElementById('jobs').textContent=payload.stats.jobs;document.getElementById('eur').textContent=payload.stats.eur;document.getElementById('teho').textContent=payload.stats.teho;document.getElementById('rollCages').textContent=payload.stats.rollCages;document.getElementById('packageCount').textContent=payload.stats.packageCount||0;document.getElementById('unitsLabel').textContent=payload.stats.unitsLabel;document.getElementById('units').textContent=payload.stats.units;document.getElementById('capacity').textContent=payload.stats.capacity;document.getElementById('status').textContent=payload.groups.length+' kartalle sijoitettua keikkaa · '+payload.unresolved+' ilman karttapistettä';if(!hasFitted&&bounds.length){map.fitBounds(bounds,{padding:[30,30]});hasFitted=true}else{map.setView(center,zoom,{animate:false})}setTimeout(()=>map.invalidateSize(),40)};<\/script></body></html>`);
       doc.close();
       dispatcherMapWindow.focus();
       return true;
@@ -8216,7 +8227,7 @@
           iconSize: [26, 26], iconAnchor: [13, 13]
         });
         const marker = L.marker([stop.geo.lat, stop.geo.lon], { icon })
-          .bindTooltip(`${selected ? `${selectedIndex + 1}. ` : "Valitse: "}${escapeHtml(stop.recipient)}<br>${escapeHtml(stop.address || stop.postalCode)}<br>EUR ${Number(stop.eur) || 0} · Teho ${Number(stop.teho) || 0} · Rullakko ${Number(stop.rollCages) || 0} · lavapaikat ${driverStopUnits(stop).toFixed(1).replace(".0", "")}`)
+          .bindTooltip(`${selected ? `${selectedIndex + 1}. ` : "Valitse: "}${escapeHtml(stop.recipient)}<br>${escapeHtml(stop.address || stop.postalCode)}<br>${escapeHtml(cargoQuantityLabel(stop))} · lavapaikat ${driverStopUnits(stop).toFixed(1).replace(".0", "")}`)
           .addTo(driverRouteLayer);
         if (!selected) marker.on("click", () => selectDriverMapStop(stop.id));
       });
@@ -11367,7 +11378,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.31");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.32");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
@@ -15733,6 +15744,7 @@
             <td><input class="edit-input" data-id="${s.id}" data-field="eur" type="number" min="0" step="1" value="${s.eur}" style="width:50px" /></td>
             <td><input class="edit-input" data-id="${s.id}" data-field="teho" type="number" min="0" step="1" value="${s.teho || 0}" style="width:50px" /></td>
             <td><input class="edit-input" data-id="${s.id}" data-field="rollCages" type="number" min="0" step="1" value="${s.rollCages || 0}" style="width:58px" /></td>
+            <td><input class="edit-input" data-id="${s.id}" data-field="packageCount" type="number" min="0" step="1" value="${s.packageCount || 0}" style="width:50px" /></td>
             <td>${units}</td>
             <td style="min-width:175px;">
               <select class="job-driver-select" data-id="${s.id}" aria-label="Valitse auto keikalle ${idx + 1}" style="width:100%;min-width:165px;padding:0.42rem 0.5rem;font-size:0.78rem;">
@@ -15792,7 +15804,7 @@
           const field = e.target.dataset.field;
           const stop = stops.find(s => s.id === id);
           if (!stop) return;
-          if (field === "eur" || field === "teho" || field === "rollCages") {
+          if (field === "eur" || field === "teho" || field === "rollCages" || field === "packageCount") {
             stop[field] = parseFloat(e.target.value) || 0;
           } else {
             stop[field] = e.target.value;
@@ -16056,6 +16068,7 @@
           eur: members.reduce((sum, stop) => sum + (Number(stop.eur) || 0), 0),
           teho: members.reduce((sum, stop) => sum + (Number(stop.teho) || 0), 0),
           rollCages: members.reduce((sum, stop) => sum + (Number(stop.rollCages) || 0), 0),
+          packageCount: members.reduce((sum, stop) => sum + (Number(stop.packageCount) || 0), 0),
           weightKg: members.reduce((sum, stop) => sum + (Number(stop.weightKg) || 0), 0),
           volumeM3: members.reduce((sum, stop) => sum + (Number(stop.volumeM3) || 0), 0)
         });
@@ -16076,6 +16089,7 @@
         eur: assignedGroups.reduce((sum, group) => sum + group.eur, 0),
         teho: assignedGroups.reduce((sum, group) => sum + group.teho, 0),
         rollCages: assignedGroups.reduce((sum, group) => sum + group.rollCages, 0),
+        packageCount: assignedGroups.reduce((sum, group) => sum + (group.packageCount || 0), 0),
         unitsLabel: usesVolumeCapacity(selectedVehicle) ? "Tilavuus" : "Lavapaikkoja",
         units: `${formatCapacityAmount(assignedGroups.reduce((sum, group) => sum + (usesVolumeCapacity(selectedVehicle) ? group.volumeM3 : group.eur + (group.teho + group.rollCages) * 0.5), 0))} ${capacityUnitLabel(selectedVehicle)}`,
         capacity: `${formatCapacityAmount(selectedVehicle.capacity)} ${capacityUnitLabel(selectedVehicle)}`
@@ -16091,7 +16105,7 @@
           return {
             key: group.key, lat: group.geo.lat, lon: group.geo.lon,
             recipient: escapeHtml(group.recipient), address: escapeHtml(group.address),
-            eur: group.eur, teho: group.teho, rollCages: group.rollCages, weightKg: group.weightKg.toFixed(0), volumeM3: formatCapacityAmount(group.volumeM3),
+            eur: group.eur, teho: group.teho, rollCages: group.rollCages, packageCount: group.packageCount || 0, cargo: cargoQuantityLabel(group), weightKg: group.weightKg.toFixed(0), volumeM3: formatCapacityAmount(group.volumeM3),
             assignedPlate, shortPlate: assignedPlate ? assignedPlate.slice(0, 3) : "",
             color: vehicleIndex >= 0 ? DRIVER_COLORS[vehicleIndex % DRIVER_COLORS.length] : "#a855f7"
           };
@@ -16926,7 +16940,7 @@
         if (unassignedCount > 0) {
           const lines = stops
             .filter(s => s.status === "unassigned")
-            .map((s, i) => `${i + 1}. ${s.fileName} | ${s.postalCode || "?"} ${s.area} | EUR ${s.eur || 0} | ${s.unassignedReason || "Ei sallittua ja kapasiteettiin sopivaa autoa"}`)
+            .map((s, i) => `${i + 1}. ${s.fileName} | ${s.postalCode || "?"} ${s.area} | ${cargoQuantityLabel(s)} | ${s.unassignedReason || "Ei sallittua ja kapasiteettiin sopivaa autoa"}`)
             .join("\n");
           const msg =
             `${unassignedCount} lähetettä jäi sijoittamatta millekään autolle.\n\n` +
@@ -17265,7 +17279,7 @@
             iconSize: [26, 26], iconAnchor: [13, 13]
           });
           L.marker([s.geo.lat, s.geo.lon], { icon })
-            .bindTooltip(`<strong>${escapeHtml(drv.name)}</strong><br>${escapeHtml(s.streetKey || s.address || "")}, ${escapeHtml(s.postalCode || "")}<br>EUR ${s.eur || 0} · Teho ${s.teho || 0} · Rullakko ${s.rollCages || 0} · Paino ${(parseFloat(s.weightKg) || 0).toFixed(0)} kg${s.locked ? " · 🔒" : ""}`)
+            .bindTooltip(`<strong>${escapeHtml(drv.name)}</strong><br>${escapeHtml(s.streetKey || s.address || "")}, ${escapeHtml(s.postalCode || "")}<br>${escapeHtml(cargoQuantityLabel(s))} · Paino ${(parseFloat(s.weightKg) || 0).toFixed(0)} kg${s.locked ? " · 🔒" : ""}`)
             .addTo(resultMapLayer);
         });
       });
@@ -17337,6 +17351,7 @@
         const eurSum = d.stops.reduce((s, x) => s + (x.eur || 0), 0);
         const tehoSum = d.stops.reduce((s, x) => s + (x.teho || 0), 0);
         const rollCageSum = d.stops.reduce((s, x) => s + (x.rollCages || 0), 0);
+        const packageSum = d.stops.reduce((s, x) => s + (Number(x.packageCount) || 0), 0);
         const weightSum = d.stops.reduce((s, x) => s + (parseFloat(x.weightKg) || 0), 0);
         const volumeSum = d.stops.reduce((s, x) => s + (parseFloat(x.volumeM3) || 0), 0);
         const unloadablePallets = d.stops.reduce((s, x) => s + unloadablePalletCountForStop(x), 0);
@@ -17345,7 +17360,7 @@
         const stopCount = physicalStopCount(d.stops);
         const capacityLine = usesVolumeCapacity(d)
           ? `Tilavuus: <strong>${formatCapacityAmount(d.totalUnits)} m³</strong> / ${formatCapacityAmount(d.capacity)} m³${d.doubleLoad ? " ×2" : ""}`
-          : `EUR: <strong>${eurSum}</strong> · Teho: <strong>${tehoSum}</strong> · Rullakko: <strong>${rollCageSum}</strong> · Yht. <strong>${formatCapacityAmount(d.totalUnits)}</strong> / ${formatCapacityAmount(d.capacity)} lavapaikkaa${d.doubleLoad ? " ×2" : ""}`;
+          : `EUR: <strong>${eurSum}</strong> · Teho: <strong>${tehoSum}</strong> · Rullakko: <strong>${rollCageSum}</strong> · Kollit: <strong>${packageSum}</strong> · Yht. <strong>${formatCapacityAmount(d.totalUnits)}</strong> / ${formatCapacityAmount(d.capacity)} lavapaikkaa${d.doubleLoad ? " ×2" : ""}`;
 
         return `
           <div class="driver-card" style="${over ? "border-color:var(--danger);" : ""}">
@@ -17389,7 +17404,7 @@
                     <span style="color:var(--accent); font-weight:600;">${escapeHtml(pn)}</span>
                     ${street ? " " + escapeHtml(street) : ""}
                     <span style="opacity:0.85;"> · ${escapeHtml(s.area || "")}</span>
-                    <span style="opacity:0.75;"> (EUR ${s.eur || 0}·T ${s.teho || 0})${multi}</span>
+                    <span style="opacity:0.75;"> (${escapeHtml(cargoQuantityLabel(s))})${multi}</span>
                     <span class="workload-chip">työ ${workloadForStops([s]).toFixed(1)}</span>
                   </span>
                   <span class="route-actions" title="Lukitse osoite tälle autolle">
@@ -17717,19 +17732,21 @@
           const eurSum = drv.stops.reduce((s, x) => s + (x.eur || 0), 0);
           const tehoSum = drv.stops.reduce((s, x) => s + (x.teho || 0), 0);
           const rollCageSum = drv.stops.reduce((s, x) => s + (x.rollCages || 0), 0);
+          const packageSum = drv.stops.reduce((s, x) => s + (Number(x.packageCount) || 0), 0);
           const summary = [
             `Ajoneuvo: ${drv.name}`,
             `Keikkoja: ${physicalStopCount(drv.stops)}`,
             `EUR-lavoja: ${eurSum}`,
             `Teho-lavoja: ${tehoSum} (à 0,5)`,
             `Rullakoita: ${rollCageSum} (à 0,5)`,
+            `Kolleja: ${packageSum}`,
             `${usesVolumeCapacity(drv) ? "Tilavuuskapasiteetti" : "Kapasiteetti"}: ${formatCapacityAmount(drv.totalUnits)} / ${formatCapacityAmount(drv.capacity)} ${capacityUnitLabel(drv)}${drv.doubleLoad ? " (2 lastausta)" : ""}`,
             `Työmäärä: ${Number(drv.workload || 0).toFixed(1)} p. · Paino: ${drv.stops.reduce((sum, s) => sum + (parseFloat(s.weightKg) || 0), 0).toFixed(0)} kg`,
             drv.doubleLoad ? "Kuorma ylittää yhden kuorman kapasiteetin" : "Mahtuu yhteen kuormaan",
             "",
             "Autolle jaetut lähetteet (ei ajojärjestys):",
             ...drv.stops.map((s, idx) =>
-              `${idx + 1}. ${s.fileName} | ${s.recipient} | ${s.streetKey || ""} ${s.postalCode} | EUR ${s.eur} · Teho ${s.teho || 0} · Rullakko ${s.rollCages || 0}`
+              `${idx + 1}. ${s.fileName} | ${s.recipient} | ${s.streetKey || ""} ${s.postalCode} | ${cargoQuantityLabel(s)}`
             )
           ].join("\n");
           vehicleZip.file("_yhteenveto.txt", summary);
