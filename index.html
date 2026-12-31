@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.37</title>
+  <title>Lähetejako v2.38</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <style>
@@ -901,7 +901,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.37</div>
+      <div style="font-weight:600; color:var(--text);">v2.38</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1015,10 +1015,10 @@
       </nav>
       <div id="driverCloudActions" style="display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin-bottom:.75rem;padding:.65rem .75rem;background:var(--card);border:1px solid var(--border);border-radius:10px;">
         <button class="btn btn-primary" id="btnSaveDriverToDrive" type="button">☁️ Tallenna Driveen</button>
-        <button class="btn btn-secondary" id="btnImportDriverDaySync" data-driver-day-sync-import type="button">🔄 Hae kuittaukset Drivesta</button>
+        <button class="btn btn-secondary" id="btnImportDriverDaySync" data-driver-day-sync-import type="button">🔄 Synkronoi kuittaukset</button>
         <button class="btn btn-primary" id="btnDriverDriveRetry" type="button" hidden>🔐 Kirjaudu Driveen ja jatka</button>
         <button class="btn btn-secondary" id="btnDriverRouteJsonUpdate" type="button" hidden>🔐 Kirjaudu Driveen ja päivitä reitti-JSON</button>
-        <div id="driverDaySyncStatus" data-driver-day-sync-status class="driver-route-json-status" role="status" aria-live="polite">Päivätila: tabletilla tehty Drive-tallennus vie kuittaukset Driveen. Puhelimessa ne haetaan ”Hae kuittaukset Drivesta” -painikkeella.</div>
+        <div id="driverDaySyncStatus" data-driver-day-sync-status class="driver-route-json-status" role="status" aria-live="polite">Päivätila: Synkronoi-painike yhdistää tämän laitteen ja Driven kuittaukset molempiin suuntiin — kuittauksia ei häviä, vaikka toinen tila olisi vanhempi.</div>
         <div id="driverRouteJsonStatus" class="driver-route-json-status" role="status" aria-live="polite"></div>
         <div id="driverCloudSyncStatus" class="modal-file-meta" role="status" aria-live="polite">PDF tallennetaan työn aikana vain laitteelle. Driveen tallennus tehdään tästä painikkeesta tai Päivän päätös -toiminnolla.</div>
       </div>
@@ -1347,6 +1347,18 @@
   <div class="app-update-notice" id="appUpdateNotice" role="status" aria-live="polite">Päivitys odottaa – otetaan käyttöön, kun avoin lomake suljetaan tai tallennus valmistuu.</div>
   <div class="persistent-notices" id="persistentNotices" aria-live="polite"></div>
 
+  <div class="modal-overlay" id="driverDaySyncChoiceModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="driverDaySyncChoiceTitle">
+      <h3 id="driverDaySyncChoiceTitle">⚠️ Synkronoinnin varmistus</h3>
+      <p id="driverDaySyncChoiceMessage" style="white-space:pre-line;"></p>
+      <div style="display:flex;flex-direction:column;gap:.5rem;margin-top:.75rem;">
+        <button class="btn btn-primary" id="driverDaySyncChoiceSaveFirst" type="button">💾 Tallenna ensin Driveen</button>
+        <button class="btn btn-secondary" id="driverDaySyncChoiceMerge" type="button">🔄 Yhdistä silti</button>
+        <button class="btn btn-secondary" id="driverDaySyncChoiceCancel" type="button">Peruuta</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-overlay whats-new-overlay" id="whatsNewModal">
     <div class="modal whats-new-modal" role="dialog" aria-modal="true" aria-labelledby="whatsNewTitle">
       <h3 id="whatsNewTitle">🆕 Mitä uutta?</h3>
@@ -1544,11 +1556,11 @@
       </div>
       <div style="padding:.75rem;border:1px solid var(--border);border-radius:8px;margin-bottom:.8rem;">
         <strong>Päivätilan synkronointi</strong>
-        <div class="modal-file-meta" style="margin:.35rem 0 .65rem;">Hae toisella laitteella Driveen tallennetut kuittaukset, varaumatekstit, lastausmerkinnät ja ajojärjestys tälle laitteelle. Sama painike löytyy myös kuljetusvaiheen asiakaskortista navigoinnin alta.</div>
-        <button class="btn btn-secondary" id="btnImportDriverDaySyncSettings" data-driver-day-sync-import type="button" style="width:100%;justify-content:center;">🔄 Hae kuittaukset Drivesta</button>
+        <div class="modal-file-meta" style="margin:.35rem 0 .65rem;">Synkronointi yhdistää tämän laitteen ja Driven kuittaukset, varaumatekstit ja lastausmerkinnät molempiin suuntiin ja tallentaa yhdistetyn tilan Driveen. Sama painike löytyy myös kuljetusvaiheen asiakaskortista navigoinnin alta.</div>
+        <button class="btn btn-secondary" id="btnImportDriverDaySyncSettings" data-driver-day-sync-import type="button" style="width:100%;justify-content:center;">🔄 Synkronoi kuittaukset</button>
         <button class="btn btn-secondary" id="btnRestorePreDaySyncBackup" type="button" style="width:100%;justify-content:center;margin-top:.5rem;" hidden>↩️ Palauta työtila ennen viimeistä synkronointia</button>
         <div id="driverPreDaySyncBackupInfo" class="modal-file-meta" style="margin-top:.35rem;"></div>
-        <div id="driverSettingsDaySyncStatus" data-driver-day-sync-status class="modal-file-meta" role="status" aria-live="polite" style="margin-top:.5rem;">Päivätila: tabletilla tehty Drive-tallennus vie kuittaukset Driveen. Puhelimessa ne haetaan ”Hae kuittaukset Drivesta” -painikkeella.</div>
+        <div id="driverSettingsDaySyncStatus" data-driver-day-sync-status class="modal-file-meta" role="status" aria-live="polite" style="margin-top:.5rem;">Päivätila: Synkronoi-painike yhdistää tämän laitteen ja Driven kuittaukset molempiin suuntiin — kuittauksia ei häviä, vaikka toinen tila olisi vanhempi.</div>
       </div>
       <div class="modal-fields">
         <div>
@@ -1804,7 +1816,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.37 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.38 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script>
@@ -2467,7 +2479,7 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
-    const DRIVER_APP_VERSION = "2.37";
+    const DRIVER_APP_VERSION = "2.38";
     // What's new -popup (v2.34): jokainen julkaisu lisää tähän oman
     // merkintänsä selkokielellä. Popup näytetään kerran per versio
     // sovelluksen avautuessa; kuittaus tallentaa nähdyn version
@@ -2476,6 +2488,16 @@
     // funktiossa. Ilman merkintää popupia ei näytetä.
     const WHATS_NEW_SEEN_STORAGE_KEY = "lahetejako_whats_new_seen_version";
     const WHATS_NEW_ENTRIES = [
+      {
+        version: "2.38",
+        intro: "Sovellus päivittyi versioon 2.38. Synkronointi yhdistää nyt molempiin suuntiin — tämä ikkuna näytetään vain kerran.",
+        items: [
+          "Synkronoi-painike yhdistää nyt tämän laitteen ja Driven kuittaukset, varaumat ja lastausmerkinnät molempiin suuntiin yhdellä painalluksella. Kuittaus, joka on jommallakummalla laitteella, säilyy molemmilla — vanhempi tila ei enää korvaa tuoreempia merkintöjä.",
+          "Yhdistetty tila tallennetaan myös Driveen, joten laite ja Drive ovat synkronoinnin jälkeen samat. PDF:ää ei tallenneta synkronoinnissa.",
+          "Jos samassa paikassa on eri merkinnät molemmilla laitteilla, ne yhdistetään niin ettei mitään katoa, ja sovellus kertoo yhdistämisestä. Varaumakuvat jäävät edelleen ottolaitteelle.",
+          "Ennen synkronointia työtila varmuuskopioidaan automaattisesti, ja varmuuskopion voi palauttaa asetuksista Päivätilan synkronointi -kohdasta."
+        ]
+      },
       {
         version: "2.37",
         intro: "Sovellus päivittyi versioon 2.37. Tärkeä varoitus synkronoinnista — tämä ikkuna näytetään vain kerran.",
@@ -5724,7 +5746,7 @@
             <button class="btn btn-primary" type="button" data-transport-action="navigate">🧭 Navigointi</button>
             <button class="btn btn-secondary" type="button" data-transport-action="confirmation">✍️ Kuittaus</button>
             <button class="btn btn-secondary" type="button" data-transport-action="reservations">📝 Varaumat</button>
-            <button class="btn btn-secondary" type="button" data-driver-day-sync-import aria-label="Hae kuittaukset Drivesta" title="Hae kuittaukset Drivesta" ${driverDaySyncImportInProgress ? "disabled" : ""}>🔄 Synkronoi</button>
+            <button class="btn btn-secondary" type="button" data-driver-day-sync-import aria-label="Synkronoi kuittaukset" title="Synkronoi kuittaukset molempiin suuntiin" ${driverDaySyncImportInProgress ? "disabled" : ""}>🔄 Synkronoi</button>
           </div>
           <div class="transport-sync-status" data-driver-day-sync-status="compact" role="status" aria-live="polite">${escapeHtml(driverDaySyncCompactStatusText())}</div>
           <div class="transport-phone-buttons">${phoneItems.length ? phoneItems.map(item => {
@@ -6464,7 +6486,7 @@
         const time = when ? new Intl.DateTimeFormat("fi-FI", { hour:"2-digit", minute:"2-digit" }).format(new Date(when)) : "";
         return `Päivätila synkronoitu${time ? ` klo ${time}` : ""} (versio ${driverDaySyncState.baseRevision}): ${driverDaySyncPath(driverName || "Teemu")}`;
       }
-      return "Päivätila: tabletilla tehty Drive-tallennus vie kuittaukset Driveen. Puhelimessa ne haetaan ”Hae kuittaukset Drivesta” -painikkeella.";
+      return "Päivätila: Synkronoi-painike yhdistää tämän laitteen ja Driven kuittaukset molempiin suuntiin — kuittauksia ei häviä, vaikka toinen tila olisi vanhempi.";
     }
     function driverDaySyncCompactStatusText(message = "") {
       if (message) return message;
@@ -6542,14 +6564,28 @@
       const existing = await readDriverDaySyncRemote(mode);
       const decision = driverDaySyncExportDecision({ existing, localPayload, syncState: driverDaySyncState });
       if (decision.action === "reject") throw new Error(decision.message || "Päivätilan Drive-tallennus estettiin ristiriidan vuoksi.");
-      if (decision.action === "confirm" && !confirm(decision.message)) {
-        throw new Error("Drive-tallennus keskeytettiin päivätilan ristiriidan vuoksi. Hae Driven kuittaukset ensin tai tallenna uudelleen ja vahvista korvaus.");
+      let mergedPayload = null;
+      let mergeSummary = null;
+      if (decision.action === "merge" && existing) {
+        // Yhdistä Driven merkinnät tähän laitteeseen jo ennen
+        // PDF:n rakentamista, jotta yhdistetty PDF ja päivätila
+        // kertovat saman tarinan eikä kenenkään kuittauksia katoa.
+        const merged = mergeDriverDaySyncPayloads(localPayload, existing, {
+          revision: decision.revision,
+          appVersion: DRIVER_APP_VERSION,
+          sourceDeviceId: driverDaySyncDeviceId()
+        });
+        mergedPayload = merged.payload;
+        mergeSummary = merged.summary;
+        const summary = applyDriverDaySyncPayload(driverRouteState, mergedPayload);
+        if (summary.changed || summary.matched) markDriverCombinedPdfDirty();
+        await saveDriverSessionNow().catch(error => console.warn("Yhdistetyn päivätilan paikallinen tallennus epäonnistui:", error));
       }
-      return { existing, decision, localPayload };
+      return { existing, decision, localPayload, mergedPayload, mergeSummary };
     }
     async function exportDriverDaySync(mode, prepared) {
       const decision = prepared.decision;
-      const payload = currentDriverDaySyncPayload(decision.revision || 1);
+      const payload = prepared.mergedPayload || currentDriverDaySyncPayload(decision.revision || 1);
       if (decision.action !== "skip-current") {
         // Tarkista vielä juuri ennen kirjoitusta, ettei toinen laite
         // ehtinyt muuttaa tiedostoa PDF:n rakentamisen aikana.
@@ -6559,7 +6595,7 @@
         if (latestRevision !== preparedRevision
           || String(latest?.serviceDate || "") !== String(prepared.existing?.serviceDate || "")
           || (latest && prepared.existing && driverDaySyncContentHash(latest) !== driverDaySyncContentHash(prepared.existing))) {
-          throw new Error("PDF tallennettiin, mutta päivätila muuttui Drivessa tallennuksen aikana. Päivätilaa ei ylikirjoitettu; hae kuittaukset tai tallenna uudelleen.");
+          throw new Error("PDF tallennettiin, mutta päivätila muuttui Drivessa tallennuksen aikana. Päivätilaa ei ylikirjoitettu; paina Synkronoi tai tallenna uudelleen.");
         }
         await writeDriverDaySyncRemote(mode, payload);
       }
@@ -6575,22 +6611,76 @@
       updateDriverDaySyncStatus(`Päivätila tallennettu Driveen (versio ${payload.revision}, ${payload.confirmedCount}/${payload.stopCount} kuitattu): ${driverDaySyncPath(driverName || "Teemu")}`);
       return payload;
     }
+    // Varoitusikkuna reunatapaukseen (v2.38): Teemun idea —
+    // suora "Tallenna ensin Driveen" -vaihtoehto samassa ikkunassa.
+    function showDriverDaySyncChoice(message) {
+      return new Promise(resolve => {
+        const overlay = document.getElementById("driverDaySyncChoiceModal");
+        const messageElement = document.getElementById("driverDaySyncChoiceMessage");
+        const saveFirstButton = document.getElementById("driverDaySyncChoiceSaveFirst");
+        const mergeButton = document.getElementById("driverDaySyncChoiceMerge");
+        const cancelButton = document.getElementById("driverDaySyncChoiceCancel");
+        if (!overlay || !messageElement || !saveFirstButton || !mergeButton || !cancelButton) {
+          resolve(confirm(message) ? "merge" : "cancel");
+          return;
+        }
+        messageElement.textContent = message;
+        overlay.classList.add("open");
+        const finish = choice => {
+          overlay.classList.remove("open");
+          saveFirstButton.onclick = null;
+          mergeButton.onclick = null;
+          cancelButton.onclick = null;
+          resolve(choice);
+        };
+        saveFirstButton.onclick = () => finish("save-first");
+        mergeButton.onclick = () => finish("merge");
+        cancelButton.onclick = () => finish("cancel");
+      });
+    }
+
+    // Kaksisuuntainen synkronointi (v2.38): Synkronoi yhdistää
+    // tämän laitteen ja Driven päivätilan unionina yhdellä
+    // painalluksella ja tallentaa yhdistetyn tilan Driveen, niin
+    // että molemmat puolet ovat samat. PDF:ää ei tallenneta
+    // synkronoinnissa. Asiakkaat.json-synkronointi on erillinen
+    // kanava eikä koske kuittauksiin.
     async function importDriverDaySyncFromDrive() {
       if (driverDaySyncImportInProgress) return false;
       if (!driverRouteState?.ordered?.length && !driverRouteState?.unresolved?.length) {
-        updateDriverDaySyncStatus("Lataa ensin saman päivän keikat tälle laitteelle ja paina sitten ”Hae kuittaukset Drivesta”.");
+        updateDriverDaySyncStatus("Lataa ensin saman päivän keikat tälle laitteelle ja paina sitten ”Synkronoi kuittaukset”.");
         return false;
       }
       setDriverDaySyncImportBusy(true);
       try {
-        updateDriverDaySyncStatus("Haetaan päivätilaa Drivesta…");
+        updateDriverDaySyncStatus("Synkronoidaan päivätilaa molempiin suuntiin…");
         const mode = await ensureExplicitDriverDriveDestination();
-        const remote = await readDriverDaySyncRemote(mode);
-        if (!remote) throw new Error(`Drivesta ei löytynyt päivätilaa (${driverDaySyncPath(driverName || "Teemu")}). Tallenna ensin tabletilla Driveen.`);
         restoreDriverDaySyncState();
+        let remote = await readDriverDaySyncRemote(mode);
         const localPayload = currentDriverDaySyncPayload(1);
+        if (!localPayload) throw new Error("Muodosta ensin ajojärjestys.");
+        if (!remote) {
+          // Drivessa ei ole päivätilaa: laitteen tila viedään
+          // Driveen sellaisenaan.
+          const payload = currentDriverDaySyncPayload(1);
+          await putDriverSessionRecord(buildDriverSessionRecord("pre-day-sync-import"));
+          await writeDriverDaySyncRemote(mode, payload);
+          driverDaySyncState = {
+            serviceDate: payload.serviceDate,
+            driverName: payload.driver.name,
+            baseRevision: payload.revision,
+            lastSyncedHash: driverDaySyncContentHash(payload),
+            lastExportedAt: payload.updatedAt,
+            lastImportedAt: driverDaySyncState.lastImportedAt || ""
+          };
+          persistDriverDaySyncState();
+          updateDriverDaySyncStatus(`Päivätila tallennettu Driveen (versio ${payload.revision}, ${payload.confirmedCount}/${payload.stopCount} kuitattu): ${driverDaySyncPath(driverName || "Teemu")}`);
+          showDriverSaveNotice("Päivätila synkronoitu Driveen.", "success");
+          void refreshPreDaySyncBackupButton();
+          return true;
+        }
         const decision = driverDaySyncImportDecision({ remote, localPayload, syncState: driverDaySyncState });
-        if (decision.action === "reject") throw new Error(decision.message || "Päivätilan tuonti estettiin.");
+        if (decision.action === "reject") throw new Error(decision.message || "Päivätilan synkronointi estettiin.");
         if (decision.action === "current") {
           driverDaySyncState = {
             serviceDate: remote.serviceDate,
@@ -6601,22 +6691,82 @@
             lastImportedAt: new Date().toISOString()
           };
           persistDriverDaySyncState();
-          updateDriverDaySyncStatus("Päivätila on jo ajan tasalla tällä laitteella.");
+          updateDriverDaySyncStatus("Päivätila on jo ajan tasalla molemmilla puolilla.");
           return true;
         }
-        if (decision.action === "confirm" && !confirm(decision.message)) {
-          updateDriverDaySyncStatus("Päivätilan tuonti keskeytettiin. Paikalliset muutokset säilyivät ennallaan.");
-          return false;
+        if (decision.action === "upload-local") {
+          const payload = currentDriverDaySyncPayload(Math.max(0, Number(remote.revision) || 0) + 1);
+          await putDriverSessionRecord(buildDriverSessionRecord("pre-day-sync-import"));
+          await writeDriverDaySyncRemote(mode, payload);
+          driverDaySyncState = {
+            serviceDate: payload.serviceDate,
+            driverName: payload.driver.name,
+            baseRevision: payload.revision,
+            lastSyncedHash: driverDaySyncContentHash(payload),
+            lastExportedAt: payload.updatedAt,
+            lastImportedAt: driverDaySyncState.lastImportedAt || ""
+          };
+          persistDriverDaySyncState();
+          updateDriverDaySyncStatus(`Driven vanhemman päivän päivätila korvattiin tämän päivän tilalla (versio ${payload.revision}, ${payload.confirmedCount}/${payload.stopCount} kuitattu).`);
+          showDriverSaveNotice("Päivätila synkronoitu Driveen.", "success");
+          void refreshPreDaySyncBackupButton();
+          return true;
         }
-        // v2.37: varmuuskopioi paikallinen työtila ennen tuontia.
-        // Jos varmuuskopio epäonnistuu, tuontia ei tehdä lainkaan,
-        // ettei kuittauksia voi menettää palautusmahdollisuutta.
+        if (decision.action === "confirm-merge") {
+          const choice = await showDriverDaySyncChoice(decision.message);
+          if (choice === "cancel") {
+            updateDriverDaySyncStatus("Synkronointi keskeytettiin. Paikalliset merkinnät säilyivät ennallaan.");
+            return false;
+          }
+          if (choice === "save-first") {
+            const payload = currentDriverDaySyncPayload(Math.max(0, Number(remote.revision) || 0) + 1);
+            await putDriverSessionRecord(buildDriverSessionRecord("pre-day-sync-import"));
+            await writeDriverDaySyncRemote(mode, payload);
+            driverDaySyncState = {
+              serviceDate: payload.serviceDate,
+              driverName: payload.driver.name,
+              baseRevision: payload.revision,
+              lastSyncedHash: driverDaySyncContentHash(payload),
+              lastExportedAt: payload.updatedAt,
+              lastImportedAt: driverDaySyncState.lastImportedAt || ""
+            };
+            persistDriverDaySyncState();
+            updateDriverDaySyncStatus(`Tämän laitteen päivätila tallennettiin ensin Driveen (versio ${payload.revision}, ${payload.confirmedCount}/${payload.stopCount} kuitattu). Driven aiempaa tilaa ei yhdistetty.`);
+            showDriverSaveNotice("Päivätila tallennettu Driveen.", "success");
+            void refreshPreDaySyncBackupButton();
+            return true;
+          }
+        }
+        // Varmuuskopioi paikallinen työtila ennen yhdistämistä.
+        // Jos varmuuskopio epäonnistuu, synkronointia ei tehdä.
         await putDriverSessionRecord(buildDriverSessionRecord("pre-day-sync-import"));
+        // Yhdistä unionina. Jos toinen laite ehti kirjoittaa
+        // Driveen yhdistämisen aikana, yhdistetään uudelleen
+        // tuoreimpaan tilaan (enintään kaksi kierrosta), ettei
+        // kenenkään merkintöjä ylikirjoiteta.
+        let merged = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          merged = mergeDriverDaySyncPayloads(localPayload, remote, {
+            appVersion: DRIVER_APP_VERSION,
+            sourceDeviceId: driverDaySyncDeviceId()
+          });
+          const latest = await readDriverDaySyncRemote(mode);
+          if (!latest || driverDaySyncContentHash(latest) === driverDaySyncContentHash(remote)) break;
+          remote = latest;
+          merged = null;
+        }
+        if (!merged) {
+          merged = mergeDriverDaySyncPayloads(localPayload, remote, {
+            appVersion: DRIVER_APP_VERSION,
+            sourceDeviceId: driverDaySyncDeviceId()
+          });
+        }
+        const mergedPayload = merged.payload;
         const currentStop = driverTransportStops()[driverTransportIndex] || null;
         const currentKey = currentStop ? driverDaySyncStopKey(currentStop) : "";
-        const summary = applyDriverDaySyncPayload(driverRouteState, remote);
-        if (remote.morningStart) {
-          const mergedMorning = driverMorningStartMerge(driverMorningStart, remote.morningStart, remote.serviceDate);
+        const summary = applyDriverDaySyncPayload(driverRouteState, mergedPayload);
+        if (mergedPayload.morningStart) {
+          const mergedMorning = driverMorningStartMerge(driverMorningStart, mergedPayload.morningStart, mergedPayload.serviceDate);
           if (mergedMorning.source === "remote" && mergedMorning.record) {
             driverMorningStart = mergedMorning.record;
             persistDriverMorningStart();
@@ -6632,12 +6782,13 @@
           : Math.max(0, Math.min(transportStops.length - 1, driverTransportIndex));
         if (summary.changed || summary.matched) markDriverCombinedPdfDirty();
         await saveDriverSessionNow();
+        await writeDriverDaySyncRemote(mode, mergedPayload);
         driverDaySyncState = {
-          serviceDate: remote.serviceDate,
-          driverName: remote.driver?.name || driverName || "Teemu",
-          baseRevision: Math.max(0, Number(remote.revision) || 0),
-          lastSyncedHash: decision.remoteHash,
-          lastExportedAt: driverDaySyncState.lastExportedAt || "",
+          serviceDate: mergedPayload.serviceDate,
+          driverName: mergedPayload.driver?.name || driverName || "Teemu",
+          baseRevision: mergedPayload.revision,
+          lastSyncedHash: driverDaySyncContentHash(mergedPayload),
+          lastExportedAt: mergedPayload.updatedAt,
           lastImportedAt: new Date().toISOString()
         };
         persistDriverDaySyncState();
@@ -6645,19 +6796,20 @@
         else if (driverCurrentPhase === "loading") renderDriverLoading();
         else if (driverCurrentPhase === "transport") await renderDriverTransportList();
         const warnings = [
-          summary.remoteOnly ? `${summary.remoteOnly} Driven keikkaa ei löytynyt tältä laitteelta, joten niitä ei luotu ilman PDF:ää` : "",
-          summary.localOnly ? `${summary.localOnly} vain tällä laitteella olevaa keikkaa säilytettiin` : "",
+          merged.summary.conflicts ? `${merged.summary.conflicts} ristiriitaista merkintää yhdistettiin molemmat säilyttäen` : "",
+          summary.remoteOnly ? `${summary.remoteOnly} Driven keikkaa ei löytynyt tältä laitteelta, joten niitä ei luotu ilman PDF:ää, mutta ne säilyivät Drivessa` : "",
+          summary.localOnly ? `${summary.localOnly} vain tällä laitteella olevaa keikkaa säilytettiin ja vietiin Driveen` : "",
           summary.photoStopsNotSynced ? `${summary.photoStopsNotSynced} keikan varaumakuvat jäivät ottolaitteelle` : ""
         ].filter(Boolean);
-        updateDriverDaySyncStatus(`Kuittaukset haettu Drivesta: ${summary.confirmed} kuitattua, ${summary.matched} keikkaa yhdistetty${warnings.length ? `. Huomio: ${warnings.join("; ")}.` : "."}`);
-        showDriverSaveNotice("Kuittaukset haettu Drivesta.", "success");
+        updateDriverDaySyncStatus(`Päivätila synkronoitu molempiin suuntiin (versio ${mergedPayload.revision}): ${mergedPayload.confirmedCount}/${mergedPayload.stopCount} kuitattu, ${merged.summary.matched} keikkaa yhdistetty${warnings.length ? `. Huomio: ${warnings.join("; ")}.` : "."}`);
+        showDriverSaveNotice("Päivätila synkronoitu molempiin suuntiin.", "success");
         void refreshPreDaySyncBackupButton();
         return true;
       } catch (error) {
         if (googlePopupBlockedError(error)) {
           showDriverDriveRetry("drive-save", () => { void importDriverDaySyncFromDrive(); });
         } else {
-          updateDriverDaySyncStatus(`Päivätilan haku epäonnistui: ${error.message || String(error)}`);
+          updateDriverDaySyncStatus(`Päivätilan synkronointi epäonnistui: ${error.message || String(error)}`);
         }
         return false;
       } finally {
@@ -9712,68 +9864,235 @@
       return { lostConfirmations, lostNotes, localConfirmed, remoteConfirmed };
     }
 
+
+    // Kaksisuuntainen synkronointi (v2.38): synkronointi tarkoittaa
+    // yhdistämistä, ei korvaamista. Paikallinen ja Driven päivätila
+    // yhdistetään unionina pysähdyksittäin (syncKey): kuittaus,
+    // varauma tai lastausmerkintä, joka on olemassa jommallakummalla
+    // puolella, säilyy molemmilla. Vanhempi tila ei koskaan korvaa
+    // tuoreempia merkintöjä tyhjällä.
+    function driverDaySyncMergeText(localValue, remoteValue) {
+      const local = String(localValue || "").trim();
+      const remote = String(remoteValue || "").trim();
+      if (!local) return { value: remote, conflict: false };
+      if (!remote || local === remote) return { value: local, conflict: false };
+      // Jo yhdistetty teksti sisältää toisen puolen osan: ei
+      // toisteta sitä uudelleen joka synkronoinnissa.
+      const localParts = local.split(" / ").map(part => part.trim());
+      const remoteParts = remote.split(" / ").map(part => part.trim());
+      if (remoteParts.every(part => localParts.includes(part))) return { value: local, conflict: false };
+      if (localParts.every(part => remoteParts.includes(part))) return { value: remote, conflict: false };
+      // Ristiriita: molemmilla puolilla eri teksti. Kumpaakaan ei
+      // hävitetä hiljaa, vaan tekstit yhdistetään näkyviin molemmat.
+      return { value: `${local} / ${remote}`, conflict: true };
+    }
+
+    function driverDaySyncMergeConfirmationDate(localDate, remoteDate) {
+      const parse = value => {
+        const text = String(value || "").trim();
+        const fi = text.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+        if (fi) return Date.UTC(Number(fi[3]), Number(fi[2]) - 1, Number(fi[1]));
+        const parsed = Date.parse(text);
+        return Number.isNaN(parsed) ? 0 : parsed;
+      };
+      if (!String(localDate || "").trim()) return String(remoteDate || "");
+      if (!String(remoteDate || "").trim()) return String(localDate || "");
+      return parse(remoteDate) > parse(localDate) ? String(remoteDate) : String(localDate);
+    }
+
+    function driverDaySyncMergeProgress(localProgress, remoteProgress) {
+      const local = localProgress || {};
+      const remote = remoteProgress || {};
+      let conflicts = 0;
+      const confirmation = driverDaySyncMergeText(local.confirmation, remote.confirmation);
+      const reservations = driverDaySyncMergeText(local.reservations, remote.reservations);
+      const loadingNote = driverDaySyncMergeText(local.loadingNote, remote.loadingNote);
+      [confirmation, reservations, loadingNote].forEach(result => { if (result.conflict) conflicts++; });
+      const unloadableByTracking = {};
+      const trackingKeys = new Set([
+        ...Object.keys(local.unloadableByTracking || {}),
+        ...Object.keys(remote.unloadableByTracking || {})
+      ]);
+      [...trackingKeys].sort().forEach(trackingNumber => {
+        const localValue = local.unloadableByTracking?.[trackingNumber];
+        const remoteValue = remote.unloadableByTracking?.[trackingNumber];
+        if (!localValue || !remoteValue) {
+          unloadableByTracking[trackingNumber] = JSON.parse(JSON.stringify(localValue || remoteValue));
+          return;
+        }
+        const localAt = Date.parse(localValue.updatedAt || "") || 0;
+        const remoteAt = Date.parse(remoteValue.updatedAt || "") || 0;
+        if (localAt !== remoteAt) {
+          // Tuoreempi aikaleima voittaa.
+          unloadableByTracking[trackingNumber] = JSON.parse(JSON.stringify(remoteAt > localAt ? remoteValue : localValue));
+          return;
+        }
+        unloadableByTracking[trackingNumber] = {
+          unloaded: !!localValue.unloaded || !!remoteValue.unloaded,
+          unloadedPackageCount: Math.max(
+            0,
+            Number(localValue.unloadedPackageCount ?? localValue.unloadedCount) || 0,
+            Number(remoteValue.unloadedPackageCount ?? remoteValue.unloadedCount) || 0
+          ),
+          updatedAt: String(localValue.updatedAt || remoteValue.updatedAt || "")
+        };
+      });
+      return {
+        progress: {
+          confirmation: confirmation.value,
+          confirmationDate: driverDaySyncMergeConfirmationDate(local.confirmationDate, remote.confirmationDate),
+          reservations: reservations.value,
+          loadingNote: loadingNote.value,
+          unloadableByTracking,
+          // Varaumakuvien binääridata jää ottolaitteelle; määrä
+          // yhdistetään suurimpana, jotta puuttuvista kuvista
+          // varoitetaan edelleen Päivän päätöksessä.
+          reservationPhotoCount: Math.max(
+            0,
+            Number(local.reservationPhotoCount) || 0,
+            Number(remote.reservationPhotoCount) || 0
+          )
+        },
+        conflicts
+      };
+    }
+
+    function driverDaySyncPayloadStopMatchScore(remoteStop, localStop) {
+      if (remoteStop?.syncKey && localStop?.syncKey && remoteStop.syncKey === localStop.syncKey) return 100;
+      const remoteIdentity = remoteStop?.identity || {};
+      const localIdentity = localStop?.identity || {};
+      const intersects = (a, b) => a.some(value => b.includes(value));
+      const sameRecipient = driverDaySyncNormalizeText(remoteIdentity.recipient)
+        && driverDaySyncNormalizeText(remoteIdentity.recipient) === driverDaySyncNormalizeText(localIdentity.recipient);
+      if (sameRecipient && intersects(driverDaySyncUniqueStrings(remoteIdentity.trackingNumbers), driverDaySyncUniqueStrings(localIdentity.trackingNumbers))) return 90;
+      if (sameRecipient && intersects(driverDaySyncUniqueStrings(remoteIdentity.returnNumbers), driverDaySyncUniqueStrings(localIdentity.returnNumbers))) return 90;
+      const sameAddress = driverDaySyncNormalizeText(remoteIdentity.address)
+        && driverDaySyncNormalizeText(remoteIdentity.address) === driverDaySyncNormalizeText(localIdentity.address)
+        && String(remoteIdentity.postalCode || "") === String(localIdentity.postalCode || "");
+      if (sameRecipient && sameAddress) return 80;
+      return 0;
+    }
+
+    // Yhdistää paikallisen ja Driven päivätilan unionina. Palauttaa
+    // yhdistetyn payloadin (kirjoitetaan Driveen ja sovelletaan
+    // laitteelle) sekä yhteenvedon. Tyhjä puoli ei pyyhi toista:
+    // jos toinen payload puuttuu, toinen palautetaan sellaisenaan.
+    function mergeDriverDaySyncPayloads(localPayload, remotePayload, options = {}) {
+      const local = localPayload && Array.isArray(localPayload.stops) ? localPayload : null;
+      const remote = remotePayload && Array.isArray(remotePayload.stops) ? remotePayload : null;
+      if (!local && !remote) return { payload: null, summary: { matched: 0, remoteOnly: 0, localOnly: 0, conflicts: 0, confirmed: 0 } };
+      if (!local) return { payload: remote, summary: { matched: 0, remoteOnly: remote.stops.length, localOnly: 0, conflicts: 0, confirmed: remote.confirmedCount || 0 } };
+      if (!remote) return { payload: local, summary: { matched: 0, remoteOnly: 0, localOnly: local.stops.length, conflicts: 0, confirmed: local.confirmedCount || 0 } };
+      const remoteNewer = (Date.parse(remote.updatedAt || "") || 0) > (Date.parse(local.updatedAt || "") || 0);
+      const unmatchedRemote = new Set(remote.stops);
+      let matched = 0;
+      let conflicts = 0;
+      const mergedStops = local.stops.map(localStop => {
+        const candidates = [...unmatchedRemote]
+          .map(stop => ({ stop, score: driverDaySyncPayloadStopMatchScore(stop, localStop) }))
+          .filter(candidate => candidate.score > 0)
+          .sort((a, b) => b.score - a.score);
+        if (!candidates.length || (candidates[1] && candidates[1].score === candidates[0].score)) {
+          return { ...localStop, progress: JSON.parse(JSON.stringify(localStop.progress || {})) };
+        }
+        const remoteStop = candidates[0].stop;
+        unmatchedRemote.delete(remoteStop);
+        matched++;
+        const merged = driverDaySyncMergeProgress(localStop.progress, remoteStop.progress);
+        conflicts += merged.conflicts;
+        return {
+          ...localStop,
+          // Järjestys tuoreemmasta tilasta; paikallinen järjestys
+          // säilyy, jos tämä laite on tuoreempi.
+          order: remoteNewer && !remoteStop.unresolved ? remoteStop.order : localStop.order,
+          unresolved: remoteNewer ? !!remoteStop.unresolved : !!localStop.unresolved,
+          progress: merged.progress
+        };
+      });
+      const remoteOnlyStops = [...unmatchedRemote].map(stop => ({
+        ...stop,
+        progress: JSON.parse(JSON.stringify(stop.progress || {}))
+      }));
+      const ordered = mergedStops.filter(stop => !stop.unresolved)
+        .sort((a, b) => (Number(a.order) || 9999) - (Number(b.order) || 9999));
+      const unresolved = mergedStops.filter(stop => stop.unresolved);
+      const remoteOnlyOrdered = remoteOnlyStops.filter(stop => !stop.unresolved);
+      const remoteOnlyUnresolved = remoteOnlyStops.filter(stop => stop.unresolved);
+      const stops = [...ordered, ...remoteOnlyOrdered, ...unresolved, ...remoteOnlyUnresolved]
+        .map((stop, index, all) => ({
+          ...stop,
+          order: stop.unresolved ? null : all.slice(0, index + 1).filter(item => !item.unresolved).length
+        }));
+      const morningStart = (() => {
+        const localMorning = local.morningStart || null;
+        const remoteMorning = remote.morningStart || null;
+        if (!localMorning) return remoteMorning;
+        if (!remoteMorning) return localMorning;
+        const localAt = Date.parse(localMorning.recordedAt || "") || 0;
+        const remoteAt = Date.parse(remoteMorning.recordedAt || "") || 0;
+        return remoteAt > localAt ? remoteMorning : localMorning;
+      })();
+      const payload = {
+        ...local,
+        revision: Math.max(1, Number(options.revision) || (Math.max(Number(local.revision) || 0, Number(remote.revision) || 0) + 1)),
+        updatedAt: String(options.updatedAt || new Date().toISOString()),
+        appVersion: String(options.appVersion || local.appVersion || DRIVER_APP_VERSION),
+        sourceDeviceId: String(options.sourceDeviceId || local.sourceDeviceId || ""),
+        loadBreaks: remoteNewer ? (remote.loadBreaks || []) : (local.loadBreaks || []),
+        morningStart,
+        stopCount: stops.length,
+        confirmedCount: stops.filter(stop => String(stop.progress?.confirmation || "").trim()).length,
+        stops
+      };
+      return {
+        payload,
+        summary: {
+          matched,
+          remoteOnly: remoteOnlyStops.length,
+          localOnly: local.stops.length - matched,
+          conflicts,
+          confirmed: payload.confirmedCount
+        }
+      };
+    }
+
     function driverDaySyncImportDecision(options = {}) {
       const remote = options.remote || null;
       const localPayload = options.localPayload || {};
-      const syncState = options.syncState || {};
       const validation = driverDaySyncValidateRemote(remote, localPayload.serviceDate, localPayload.driver?.name);
-      if (!validation.ok) return { action: "reject", ...validation };
+      if (!validation.ok) {
+        // Driven tila on vanhemman päivän: paikallinen uusi päivä
+        // voittaa ja kirjoitetaan Driveen, vanhan päivän
+        // kuittauksia ei tuoda uudelle päivälle.
+        if (validation.reason === "wrong-date"
+          && String(remote?.serviceDate || "") < String(localPayload.serviceDate || "")) {
+          return { action: "upload-local", reason: "remote-older-day", message: validation.message };
+        }
+        return { action: "reject", ...validation };
+      }
       const remoteHash = driverDaySyncContentHash(remote);
       const localHash = driverDaySyncContentHash(localPayload);
       if (remoteHash === localHash) return { action: "current", reason: "same-content", remoteHash, localHash };
-      const sameDayState = String(syncState.serviceDate || "") === String(localPayload.serviceDate || "");
-      const baseRevision = sameDayState ? Math.max(0, Number(syncState.baseRevision) || 0) : 0;
-      const lastSyncedHash = sameDayState ? String(syncState.lastSyncedHash || "") : "";
-      const remoteRevision = Math.max(0, Number(remote.revision) || 0);
-      if (baseRevision > remoteRevision) {
+      // v2.38: synkronointi yhdistää molempiin suuntiin unionina,
+      // joten vanhempi Driven tila ei enää vaadi varoitusta eikä
+      // hävitä paikallisia kuittauksia. Varoitus jää turvaverkoksi
+      // vain reunatapaukseen, jossa tilat eivät näytä kuuluvan
+      // samalle reitille (ei yhtään yhteistä pysähdystä, mutta
+      // molemmilla puolilla on merkintöjä).
+      const mergePreview = mergeDriverDaySyncPayloads(localPayload, remote);
+      if (mergePreview.summary.matched === 0
+        && driverDaySyncHasLocalProgress(localPayload)
+        && driverDaySyncHasLocalProgress(remote)) {
         return {
-          action: "reject",
-          reason: "remote-older",
-          message: "Driven päivätila on vanhempi kuin tällä laitteella jo synkronoitu tila. Tuonti estettiin.",
-          remoteHash,
-          localHash
-        };
-      }
-      // v2.37: tuonti ei saa koskaan hiljaa hävittää paikallisia
-      // kuittauksia/merkintöjä, joita Driven (mahdollisesti
-      // vanhemmassa) tilassa ei ole — ei edes silloin, kun
-      // synkronointipiste näyttäisi olevan kunnossa. Oletus on
-      // säilyttää enemmän kuittauksia sisältävä paikallinen tila;
-      // korvaus vaatii nimenomaisen vahvistuksen määrineen.
-      const loss = driverDaySyncProgressLoss(localPayload, remote);
-      if (loss.lostConfirmations > 0 || loss.lostNotes > 0) {
-        const parts = [];
-        if (loss.lostConfirmations > 0) parts.push(`${loss.lostConfirmations} kuittausta`);
-        if (loss.lostNotes > 0) parts.push(`${loss.lostNotes} varauma-/lastausmerkintää`);
-        return {
-          action: "confirm",
-          reason: "local-progress-would-be-lost",
-          message: `VAROITUS: Driven päivätila on vanhempi kuin tämän laitteen tila. Tuonti hävittäisi tältä laitteelta ${parts.join(" ja ")} (tällä laitteella ${loss.localConfirmed} kuitattua, Drivessa ${loss.remoteConfirmed}). Peruuta ja tallenna ensin Driveen tältä laitteelta, jos haluat säilyttää kuittaukset. Korvataanko paikallinen tila silti Driven tilalla?`,
+          action: "confirm-merge",
+          reason: "no-common-stops",
+          message: "VAROITUS: Driven päivätilassa ja tällä laitteella ei ole yhtään yhteistä pysähdystä, mutta molemmissa on kuittauksia tai merkintöjä. Ne eivät ehkä kuulu samalle reitille. Voit tallentaa ensin tämän laitteen tilan Driveen, yhdistää silti tai peruuttaa.",
           remoteHash,
           localHash,
-          loss
+          mergeSummary: mergePreview.summary
         };
       }
-      const localDirty = !!lastSyncedHash && localHash !== lastSyncedHash;
-      if (localDirty) {
-        return {
-          action: "confirm",
-          reason: "local-unsynced-changes",
-          message: "Tällä laitteella on synkronoimattomia muutoksia. Driven päivätilan tuonti korvaa paikallisen ajojärjestyksen ja tekstimerkinnät. Jatketaanko?",
-          remoteHash,
-          localHash
-        };
-      }
-      if (!lastSyncedHash && Array.isArray(localPayload.stops) && localPayload.stops.length) {
-        return {
-          action: "confirm",
-          reason: driverDaySyncHasLocalProgress(localPayload) ? "first-import-with-local-progress" : "first-import",
-          message: "Laitteiden yhteistä synkronointipistettä ei vielä ole. Driven päivätilan tuonti korvaa paikallisen ajojärjestyksen ja tekstimerkinnät. Jatketaanko?",
-          remoteHash,
-          localHash
-        };
-      }
-      return { action: "import", reason: "remote-newer", remoteHash, localHash };
+      return { action: "merge", reason: "two-way-merge", remoteHash, localHash, mergeSummary: mergePreview.summary };
     }
 
     function driverDaySyncExportDecision(options = {}) {
@@ -9803,38 +10122,11 @@
       if (existingDate && localDate && existingDate < localDate) {
         return { action: "write", reason: "new-day", revision: existingRevision + 1, localHash, existingHash };
       }
-      const sameDayState = String(syncState.serviceDate || "") === localDate;
-      const baseRevision = sameDayState ? Math.max(0, Number(syncState.baseRevision) || 0) : 0;
-      const lastSyncedHash = sameDayState ? String(syncState.lastSyncedHash || "") : "";
-      if (baseRevision > existingRevision) {
-        return {
-          action: "reject",
-          reason: "existing-older",
-          message: "Driven päivätila on vanhempi kuin tällä laitteella jo synkronoitu tila. Tallennus estettiin.",
-          localHash,
-          existingHash
-        };
-      }
-      if (existingRevision !== baseRevision) {
-        if (lastSyncedHash && localHash === lastSyncedHash) {
-          return {
-            action: "reject",
-            reason: "remote-newer",
-            message: "Drivessa on toiselta laitteelta uudempi päivätila. Hae kuittaukset ensin tälle laitteelle; vanhempaa paikallista tilaa ei kirjoitettu sen päälle.",
-            localHash,
-            existingHash
-          };
-        }
-        return {
-          action: "confirm",
-          reason: "both-changed",
-          revision: existingRevision + 1,
-          message: "Drivessa on toiselta laitteelta uudempi päivätila ja myös tällä laitteella on synkronoimattomia muutoksia. Korvataanko Driven päivätila tämän laitteen tilalla?",
-          localHash,
-          existingHash
-        };
-      }
-      return { action: "write", reason: "base-current", revision: existingRevision + 1, localHash, existingHash };
+      // v2.38: saman päivän erot yhdistetään unionina myös
+      // Drive-tallennuksessa. Vanhempi tila ei korvaa tuoreempia
+      // merkintöjä kummassakaan suunnassa, eikä käyttäjältä
+      // tarvitse kysyä korvauslupaa.
+      return { action: "merge", reason: "two-way-merge", revision: existingRevision + 1, localHash, existingHash };
     }
 
     function driverDaySyncMatchScore(remoteStop, localStop) {
@@ -9941,13 +10233,13 @@
         "",
         `1. Lue ensin ajantasaiset ohjeet: ${paths.instructions}`,
         `2. Päivän reitti: ${paths.routeJson}`,
-        `3. Päivätila ja kuittaukset Drive-tallennuksen jälkeen: ${paths.dayStateJson}`,
+        `3. Päivätila ja kuittaukset Drive-tallennuksen tai synkronoinnin jälkeen: ${paths.dayStateJson}`,
         `4. Päivän yhdistetty PDF: ${paths.dailyPdfPattern}`,
         `5. Kohdetiedot: ${paths.customersJson}`,
         `6. Kohdekuvat: ${paths.customerPhotos}`,
         "",
         "Reitti-JSON sisältää päivän reitin, pysähdysten järjestyksen ja odotetut kellonajat (stops[].expectedTime, schedule.estimatedReturnTime). Ajat ovat arvioita Suomen ajassa; schedule.basis kertoo perusteen (morning-start = aamukirjaus, default = oletus kuormaus klo 6.00, liikenteeseen klo 7.00). Älä esitä niitä varmoina kellonaikoina, vaan haarukkana peruste kertoen.",
-        "Reitti-JSON sisältää vain päivän reitin ja pysähdysten järjestyksen. Erillinen päivätilatiedosto sisältää kuittaukset ja varaumatekstit vasta, kun kuljettaja painaa Lähetejako-sovelluksessa Tallenna Driveen; se ei ole live-sijainti eikä päivity jokaisesta kuittauksesta automaattisesti.",
+        "Reitti-JSON sisältää vain päivän reitin ja pysähdysten järjestyksen. Erillinen päivätilatiedosto sisältää kuittaukset ja varaumatekstit vasta, kun kuljettaja painaa Lähetejako-sovelluksessa Tallenna Driveen; se ei ole live-sijainti eikä päivity jokaisesta kuittauksesta automaattisesti; Synkronoi-painike yhdistää laitteen ja Driven tilan molempiin suuntiin.",
         "Tarkista aina serviceDate sekä reitti-JSONin generatedAt ja päivätilan updatedAt/revision. Jos tiedosto on vanhan päivän tai vanha, sano se ääneen äläkä esitä sitä ajantasaisena.",
         "Lue tiedostoja vain. Älä muuta Keikkajaon dataa, asiakkaat.jsonia tai reitti-JSONia ilman kuljettajan nimenomaista pyyntöä.",
         "Navigointikohde on toimitusosoite postinumeroineen ja paikkakuntineen, ei pelkkä asiakkaan nimi.",
@@ -9968,7 +10260,7 @@
         "## Tiedostot",
         "",
         `- Päivän reitti-JSON: \`${paths.routeJson}\``,
-        `- Päivätila ja kuittaukset Drive-tallennuksen jälkeen: \`${paths.dayStateJson}\``,
+        `- Päivätila ja kuittaukset Drive-tallennuksen tai synkronoinnin jälkeen: \`${paths.dayStateJson}\``,
         `- Päivän yhdistetty PDF: \`${paths.dailyPdfPattern}\``,
         `- Kohdetiedot: \`${paths.customersJson}\``,
         `- Kohdekuvat: \`${paths.customerPhotos}\``,
@@ -9990,7 +10282,7 @@
         "",
         "## Käyttö",
         "",
-        "- Reitti-JSON ei sisällä kuittauksia. Päivätilatiedosto päivitetään vain Drive-tallennuksella, ei jokaisesta kuittauksesta automaattisesti, eikä kumpikaan tiedosto ole live-GPS.",
+        "- Reitti-JSON ei sisällä kuittauksia. Päivätilatiedosto päivitetään Drive-tallennuksella tai Synkronoi-painikkeella (kaksisuuntainen yhdistäminen), ei jokaisesta kuittauksesta automaattisesti, eikä kumpikaan tiedosto ole live-GPS.",
         "- Päivätilassa `stops[].progress.confirmation` on kuittaus ja `reservations` varaumateksti. Tarkista `serviceDate`, `updatedAt` ja `revision` ennen käyttöä.",
         "- Kuljettaja voi myös kertoa paikkanumeron, esimerkiksi \"paikka 8 hoidettu\" tai \"menossa paikalle 9\". Älä päättele kuittauksia kellonajasta.",
         "- Laske jäljellä olevat paikat, aikataulutilanne ja kotiintulo haarukkana, peruste lyhyesti. Älä esitä näennäisen tarkkaa kellonaikaa.",
@@ -11825,7 +12117,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.37");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.38");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
