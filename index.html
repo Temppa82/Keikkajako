@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.39</title>
+  <title>Lähetejako v2.40</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <style>
@@ -903,7 +903,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.39</div>
+      <div style="font-weight:600; color:var(--text);">v2.40</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1818,7 +1818,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.39 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.40 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script>
@@ -2482,7 +2482,7 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
-    const DRIVER_APP_VERSION = "2.39";
+    const DRIVER_APP_VERSION = "2.40";
     // What's new -popup (v2.34): jokainen julkaisu lisää tähän oman
     // merkintänsä selkokielellä. Popup näytetään kerran per versio
     // sovelluksen avautuessa; kuittaus tallentaa nähdyn version
@@ -2491,6 +2491,16 @@
     // funktiossa. Ilman merkintää popupia ei näytetä.
     const WHATS_NEW_SEEN_STORAGE_KEY = "lahetejako_whats_new_seen_version";
     const WHATS_NEW_ENTRIES = [
+      {
+        version: "2.40",
+        intro: "Sovellus päivittyi versioon 2.40. Varauma lasketaan nyt hoidetuksi ja Seuraava jättää pisteen — tämä ikkuna näytetään vain kerran.",
+        items: [
+          "Etenemisprosentti laskee nyt sekä kuitatut että varaumalla hoidetut paikat. Kun päivästä on hoidettu 25, 50, 75 tai 100 %, muistutus tulee siis oikeaan aikaan, vaikka paikkoja hoidettaisiin varaumilla.",
+          "Jos siirryt Seuraava-painikkeella paikasta, jota ei ole kuitattu eikä varaumaa kirjattu, sovellus jättää lähetteen varaumalaatikkoon pienen pisteen kellonajalla (esim. • 10:42). Näin eteneminen näkyy synkronoinnissa, vaikka kuittaus tehtäisiin myöhemmin.",
+          "Piste ei ole kuittaus: kun teet paikalle oikean kuittauksen tai varauman, piste korvautuu sillä. Piste ei koskaan korvaa olemassa olevaa merkintää.",
+          "Muistutus kehottaa kuten ennenkin: paina Synkronoi neljänneksittäin — eteneminen näkyy Drivessa eriteltyinä lukumäärinä (kuitatut, varaumat, pisteellä ohitetut)."
+        ]
+      },
       {
         version: "2.39",
         intro: "Sovellus päivittyi versioon 2.39. Etenemismuistutus neljänneksittäin — tämä ikkuna näytetään vain kerran.",
@@ -5771,7 +5781,7 @@
             const tel = item.phone.replace(/[^+\d]/g, "").replace(/^00/, "+");
             return `<a class="btn btn-secondary" href="tel:${escapeHtml(tel)}">📞 ${escapeHtml(item.label)}: ${escapeHtml(item.phone)}</a>`;
           }).join("") : `<span class="modal-file-meta">PDF:stä ei löytynyt asiakkaan puhelinnumeroa.</span>`}</div>
-          <div class="transport-status">${stop.confirmation ? `✅ Kuitattu ${escapeHtml(stop.confirmationDate || "")}` : "Kuittaamatta"}${stop.reservations ? ` · 📝 Varaumat kirjattu` : ""}${normalizeReservationPhotos(stop.reservationPhotos).length ? ` · 📷 Varaumakuva (${normalizeReservationPhotos(stop.reservationPhotos).length})` : ""}${stop.pdfSavedAt ? ` · 💾 PDF tallennettu ${escapeHtml(stop.pdfSavedAt)}` : ""}</div>
+          <div class="transport-status">${stop.confirmation ? `✅ Kuitattu ${escapeHtml(stop.confirmationDate || "")}` : "Kuittaamatta"}${driverReservationsIsSkipDot(stop.reservations) ? ` · • Ohitettu ilman kuittausta (${escapeHtml(stop.reservations)})` : stop.reservations ? ` · 📝 Varaumat kirjattu` : ""}${normalizeReservationPhotos(stop.reservationPhotos).length ? ` · 📷 Varaumakuva (${normalizeReservationPhotos(stop.reservationPhotos).length})` : ""}${stop.pdfSavedAt ? ` · 💾 PDF tallennettu ${escapeHtml(stop.pdfSavedAt)}` : ""}</div>
           <div class="transport-step-nav">
             <button class="btn btn-secondary" type="button" data-transport-step="prev" ${driverTransportIndex === 0 ? "disabled" : ""}>← Edellinen</button>
             <strong>${driverTransportIndex + 1} / ${stops.length}</strong>
@@ -5828,7 +5838,7 @@
       driverEntryTitle.textContent = isConfirmation ? "✍️ Vastaanottajan kuittaus" : "📝 Varaumat";
       driverEntryLabel.textContent = isConfirmation ? "Vastaanottajan nimi / kuittaus" : "Kirjaa varaumat";
       driverEntryCustomer.textContent = `${stop.recipient} · ${stop.address || stop.postalCode}`;
-      driverEntryText.value = isConfirmation ? (stop.confirmation || "") : (stop.reservations || "");
+      driverEntryText.value = isConfirmation ? (stop.confirmation || "") : (driverReservationsIsSkipDot(stop.reservations) ? "" : (stop.reservations || ""));
       driverEntryPhotosDraft = isConfirmation ? [] : normalizeReservationPhotos(stop.reservationPhotos);
       driverEntryPhotoSection.hidden = isConfirmation;
       driverEntryPhotoStatus.textContent = "";
@@ -5986,6 +5996,8 @@
           hour: "2-digit", minute: "2-digit", hour12: false
         }).format(confirmationNow);
         stop.confirmationDate = `${confirmationDate} klo ${confirmationTime}`;
+        // Oikea kuittaus korvaa ohituspisteen varaumalaatikossa.
+        if (driverReservationsIsSkipDot(stop.reservations)) stop.reservations = "";
       } else {
         stop.reservations = value;
         stop.reservationPhotos = normalizeReservationPhotos(driverEntryPhotosDraft);
@@ -6024,6 +6036,35 @@
         console.error(error);
         driverEntrySaving = false;
       }
+    }
+
+    // Ohituspiste (v2.40): kirjoittaa pisteen varaumakenttään ja
+    // tallentaa normaalia polkua (työtila heti, PDF-merkintä jonossa).
+    // Päivätila-synkronointi vie pisteen Driveen kuten varauman.
+    // Epäonnistuminen ei estä siirtymistä seuraavaan paikkaan.
+    function markDriverStopSkippedWithDot(stop) {
+      if (!stop) return false;
+      const timeText = new Intl.DateTimeFormat("fi-FI", {
+        hour: "2-digit", minute: "2-digit", hour12: false
+      }).format(new Date());
+      const dot = driverSkipDotDecision(stop, timeText);
+      if (!dot) return false;
+      stop.reservations = dot;
+      stop.pdfDirty = true;
+      void (async () => {
+        try { await saveDriverSessionNow(); } catch (_) {}
+        try {
+          await enqueueDriverPdfSave(async () => {
+            await persistDriverStopPdfChanges(stop);
+            markDriverCombinedPdfDirty();
+            await saveDriverSessionNow();
+          }, "Tallennetaan ohituspistettä", 2,
+          { successMessage: "Ohituspiste tallennettu laitteelle." });
+        } catch (error) {
+          console.warn("Ohituspisteen PDF-tallennus epäonnistui:", error);
+        }
+      })();
+      return true;
     }
 
     function driverLoadingItems() {
@@ -9612,17 +9653,49 @@
       };
     }
 
-    // Etenemisseuranta (v2.39): prosentti kuitatuista pysähdyksistä
-    // koko päivän pysähdyksistä (noudot mukana, varasto ei ole
-    // pysähdys). Sama kuittauskenttä kuin näkymien laskureissa.
+    // Etenemisseuranta (v2.39, laajennettu v2.40): prosentti hoidetuista
+    // pysähdyksistä koko päivän pysähdyksistä (noudot mukana, varasto ei
+    // ole pysähdys). Hoidettu = kuittaus TAI varauma. Seuraava-napilla
+    // kuittaamatta ohitettu paikka saa varaumalaatikkoon pienen pisteen
+    // kellonajalla (esim. "• 10:42"), jotta eteneminen näkyy
+    // synkronoinnissa, vaikka kuittaus tehtäisiin vasta myöhemmin.
+    // Piste lasketaan hoidetuksi, mutta erotellaan omana lukunaan
+    // (skippedStops), ettei ohittaminen naamioidu kuittaukseksi.
+    function driverReservationsIsSkipDot(value) {
+      return /^•\s*\d{1,2}[:.]\d{2}$/.test(String(value || "").trim())
+        || String(value || "").trim() === "•";
+    }
+    function driverStopProgressKind(stop) {
+      if (String(stop?.confirmation || "").trim()) return "confirmed";
+      const reservations = String(stop?.reservations || "").trim();
+      if (!reservations) return "";
+      return driverReservationsIsSkipDot(reservations) ? "skipped" : "reservation";
+    }
+    // Piste kirjoitetaan vain tyhjään paikkaan: olemassa olevaa
+    // kuittausta tai varaumaa ei koskaan ylikirjoiteta.
+    function driverSkipDotDecision(stop, timeText) {
+      if (driverStopProgressKind(stop)) return "";
+      const time = String(timeText || "").trim();
+      return time ? `• ${time}` : "•";
+    }
     function driverProgressSummary(stops, updatedAt = "") {
       const list = Array.isArray(stops) ? stops.filter(Boolean) : [];
       const totalStops = list.length;
-      const doneStops = list.filter(stop => Boolean(stop?.confirmation)).length;
+      let confirmedStops = 0;
+      let reservationStops = 0;
+      let skippedStops = 0;
+      for (const stop of list) {
+        const kind = driverStopProgressKind(stop);
+        if (kind === "confirmed") confirmedStops++;
+        else if (kind === "reservation") reservationStops++;
+        else if (kind === "skipped") skippedStops++;
+      }
+      const doneStops = confirmedStops + reservationStops + skippedStops;
       const percent = totalStops ? Math.floor(doneStops * 100 / totalStops) : 0;
       const threshold = [100, 75, 50, 25]
         .find(value => totalStops > 0 && doneStops * 100 >= value * totalStops) ?? null;
-      return { percent, doneStops, totalStops, threshold, updatedAt: String(updatedAt || "") };
+      return { percent, doneStops, confirmedStops, reservationStops, skippedStops,
+        totalStops, threshold, updatedAt: String(updatedAt || "") };
     }
 
     // Muistutuspäätös puhtaana funktiona: jokainen kynnys muistuttaa
@@ -9654,7 +9727,7 @@
 
     function driverProgressBannerHtml(threshold, progress, busy = false) {
       if (![25, 50, 75, 100].includes(threshold)) return "";
-      const counts = progress?.totalStops ? ` (${progress.doneStops}/${progress.totalStops} kuitattu)` : "";
+      const counts = progress?.totalStops ? ` (${progress.doneStops}/${progress.totalStops} hoidettu)` : "";
       const text = threshold === 100
         ? `100 % valmis${counts} – paina Synkronoi tai tee Päivän päätös`
         : `${threshold} % valmis${counts} – paina Synkronoi`;
@@ -9712,6 +9785,9 @@
         progress: payload?.progress ? {
           percent: payload.progress.percent,
           doneStops: payload.progress.doneStops,
+          confirmedStops: payload.progress.confirmedStops || 0,
+          reservationStops: payload.progress.reservationStops || 0,
+          skippedStops: payload.progress.skippedStops || 0,
           totalStops: payload.progress.totalStops,
           threshold: payload.progress.threshold
         } : null,
@@ -9739,6 +9815,15 @@
         return { action: "skip-newer-day", reason: "existing-newer-day" };
       }
       if (options.force) return { action: "write", reason: "forced" };
+      // Etenemisvienti (v2.40) saa kirjoittaa saman palvelupäivän
+      // tiedoston päälle, vaikka toinen laite olisi kirjoittanut sen
+      // aamulla eikä generatedAt täsmää tämän laitteen pohjaan:
+      // muuten eteneminen ei päivity Driveen lainkaan (todistettu
+      // 31.12.2026). Uudemman päivän tiedosto suojattiin jo yllä, ja
+      // rakenteellisen muutoksen conflict-käytäntö säilyy ennallaan.
+      if (options.reason === "progress" && existingDate && existingDate === payloadDate) {
+        return { action: "write", reason: "progress-same-day" };
+      }
       const baseGeneratedAt = String(options.baseGeneratedAt || "");
       const existingGeneratedAt = String(existing.generatedAt || "");
       // Toinen laite on kirjoittanut uudemman reitin sen jälkeen, kun tämä
@@ -10029,7 +10114,19 @@
       const remote = remoteProgress || {};
       let conflicts = 0;
       const confirmation = driverDaySyncMergeText(local.confirmation, remote.confirmation);
-      const reservations = driverDaySyncMergeText(local.reservations, remote.reservations);
+      // Piste (• HH:MM) on vain ohitusmerkki: oikea varauma voittaa sen
+      // ilman ristiriitaa, ja kuittaus poistaa pisteen kokonaan.
+      const localDot = driverReservationsIsSkipDot(local.reservations);
+      const remoteDot = driverReservationsIsSkipDot(remote.reservations);
+      const reservations = localDot && String(remote.reservations || "").trim() && !remoteDot
+        ? { value: String(remote.reservations).trim(), conflict: false }
+        : remoteDot && String(local.reservations || "").trim() && !localDot
+          ? { value: String(local.reservations).trim(), conflict: false }
+          : confirmation.value && (localDot || remoteDot)
+            && (localDot || !String(local.reservations || "").trim())
+            && (remoteDot || !String(remote.reservations || "").trim())
+            ? { value: "", conflict: false }
+            : driverDaySyncMergeText(local.reservations, remote.reservations);
       const loadingNote = driverDaySyncMergeText(local.loadingNote, remote.loadingNote);
       [confirmation, reservations, loadingNote].forEach(result => { if (result.conflict) conflicts++; });
       const unloadableByTracking = {};
@@ -10363,7 +10460,7 @@
         `6. Kohdekuvat: ${paths.customerPhotos}`,
         "",
         "Reitti-JSON sisältää päivän reitin, pysähdysten järjestyksen ja odotetut kellonajat (stops[].expectedTime, schedule.estimatedReturnTime). Ajat ovat arvioita Suomen ajassa; schedule.basis kertoo perusteen (morning-start = aamukirjaus, default = oletus kuormaus klo 6.00, liikenteeseen klo 7.00). Älä esitä niitä varmoina kellonaikoina, vaan haarukkana peruste kertoen.",
-        "Reitti-JSON sisältää päivän reitin, pysähdysten järjestyksen ja etenemisen lukumäärät (progress.percent, progress.doneStops, progress.totalStops, progress.threshold, progress.updatedAt). Sovellus muistuttaa kuljettajaa painamaan Synkronoi aina 25/50/75/100 %:n valmistuttua, ja eteneminen päivittyy JSONiin synkronoinnin yhteydessä; se ei ole live-seurantaa eikä päivity jokaisesta kuittauksesta automaattisesti. Erillinen päivätilatiedosto sisältää kuittaukset ja varaumatekstit Drive-tallennuksen tai synkronoinnin jälkeen; Synkronoi-painike yhdistää laitteen ja Driven tilan molempiin suuntiin.",
+        "Reitti-JSON sisältää päivän reitin, pysähdysten järjestyksen ja etenemisen lukumäärät (progress.percent, progress.doneStops, progress.confirmedStops, progress.reservationStops, progress.skippedStops, progress.totalStops, progress.threshold, progress.updatedAt). Hoidettu paikka on kuitattu, varaumalla hoidettu tai pisteellä (• HH:MM varaumalaatikossa) kuittaamatta ohitettu; skippedStops erottelee pisteellä ohitetut, jotta etenemisen tahti näkyy eikä ohittaminen naamioidu kuittaukseksi. Sovellus muistuttaa kuljettajaa painamaan Synkronoi aina 25/50/75/100 %:n valmistuttua, ja eteneminen päivittyy JSONiin synkronoinnin yhteydessä; se ei ole live-seurantaa eikä päivity jokaisesta kuittauksesta automaattisesti. Erillinen päivätilatiedosto sisältää kuittaukset ja varaumatekstit (myös pisteet) Drive-tallennuksen tai synkronoinnin jälkeen; Synkronoi-painike yhdistää laitteen ja Driven tilan molempiin suuntiin.",
         "Tarkista aina serviceDate sekä reitti-JSONin generatedAt ja päivätilan updatedAt/revision. Jos tiedosto on vanhan päivän tai vanha, sano se ääneen äläkä esitä sitä ajantasaisena.",
         "Lue tiedostoja vain. Älä muuta Keikkajaon dataa, asiakkaat.jsonia tai reitti-JSONia ilman kuljettajan nimenomaista pyyntöä.",
         "Navigointikohde on toimitusosoite postinumeroineen ja paikkakuntineen, ei pelkkä asiakkaan nimi.",
@@ -10393,7 +10490,7 @@
         "## Reitti-JSONin tulkinta",
         "",
         "- `kind` on `keikkajako-driver-route` ja `routeOnly` on `true`: tiedosto on reitti ja etenemisen lukumäärät, ei kuittaajia tai varaumia.",
-        "- `progress` kertoo etenemisen: `percent` (kuitatut pysähdykset prosentteina, alaspäin pyöristettynä), `doneStops`, `totalStops`, `threshold` (viimeisin saavutettu 25/50/75/100 tai `null`) ja `updatedAt`. Sovellus muistuttaa kuljettajaa synkronoimaan aina neljänneksen valmistuttua, ja eteneminen päivittyy synkronoinnin yhteydessä. Tarkista `progress.updatedAt` ja `serviceDate`: vanha eteneminen ei ole ajantasainen, eikä tiedosto ole live-GPS.",
+        "- `progress` kertoo etenemisen: `percent` (hoidetut pysähdykset prosentteina, alaspäin pyöristettynä), `doneStops`, `confirmedStops` (kuitatut), `reservationStops` (varaumalla hoidetut), `skippedStops` (pisteellä • HH:MM kuittaamatta ohitetut), `totalStops`, `threshold` (viimeisin saavutettu 25/50/75/100 tai `null`) ja `updatedAt`. Piste varaumalaatikossa tarkoittaa, että kuljettaja siirtyi paikasta Seuraava-painikkeella ilman kuittausta; se lasketaan hoidetuksi tahdin näkemiseksi, mutta ei ole kuittaus. Sovellus muistuttaa kuljettajaa synkronoimaan aina neljänneksen valmistuttua, ja eteneminen päivittyy synkronoinnin yhteydessä. Tarkista `progress.updatedAt` ja `serviceDate`: vanha eteneminen ei ole ajantasainen, eikä tiedosto ole live-GPS.",
         "- `serviceDate` on ajopäivä ja `generatedAt` tiedoston muodostusaika. Tarkista molemmat ennen käyttöä ja kerro vanhentunut tieto ääneen.",
         "- `sequence` kasvaa, kun reitti kirjoitetaan uudelleen. Suurempi sequence samalle päivälle on uudempi versio.",
         "- `stops[].order` on paikkanumero ajojärjestyksessä. `order: null` ja `unresolved: true` tarkoittavat keikkaa, jota ei ole sijoitettu järjestykseen.",
@@ -10408,7 +10505,7 @@
         "## Käyttö",
         "",
         "- Reitti-JSON ei sisällä kuittaajan nimeä tai varaumia, vain etenemisen lukumäärät `progress`-osiossa. Päivätilatiedosto päivitetään Drive-tallennuksella tai Synkronoi-painikkeella (kaksisuuntainen yhdistäminen), ei jokaisesta kuittauksesta automaattisesti, eikä kumpikaan tiedosto ole live-GPS.",
-        "- Päivätilassa `stops[].progress.confirmation` on kuittaus ja `reservations` varaumateksti. Tarkista `serviceDate`, `updatedAt` ja `revision` ennen käyttöä.",
+        "- Päivätilassa `stops[].progress.confirmation` on kuittaus ja `reservations` varaumateksti; pelkkä piste kellonajalla (esim. `• 10:42`) varaumatekstinä tarkoittaa kuittaamatta ohitettua paikkaa. Tarkista `serviceDate`, `updatedAt` ja `revision` ennen käyttöä.",
         "- Kuljettaja voi myös kertoa paikkanumeron, esimerkiksi \"paikka 8 hoidettu\" tai \"menossa paikalle 9\". Älä päättele kuittauksia kellonajasta.",
         "- Laske jäljellä olevat paikat, aikataulutilanne ja kotiintulo haarukkana, peruste lyhyesti. Älä esitä näennäisen tarkkaa kellonaikaa.",
         "- Kohteen lisätiedot haetaan tarvittaessa `asiakkaat.json`-tiedostosta ja kuvat kohdekuvakansiosta.",
@@ -11645,6 +11742,14 @@
       }
       const stepButton = event.target.closest("[data-transport-step]");
       if (stepButton && driverRouteState) {
+        // Seuraava kuittaamattomasta paikasta jättää varaumalaatikkoon
+        // pisteen kellonajalla (v2.40), jotta eteneminen näkyy
+        // synkronoinnissa. Edellinen ei kirjoita pistettä, eikä pisteen
+        // tallennus saa estää siirtymistä.
+        if (stepButton.dataset.transportStep === "next") {
+          try { markDriverStopSkippedWithDot(driverTransportStops()[driverTransportIndex]); }
+          catch (error) { console.warn("Ohituspisteen kirjoitus epäonnistui:", error); }
+        }
         driverTransportIndex += stepButton.dataset.transportStep === "next" ? 1 : -1;
         renderDriverTransportList();
         queueDriverSessionSave();
@@ -12242,7 +12347,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.39");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.40");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
