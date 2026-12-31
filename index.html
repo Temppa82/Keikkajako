@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.40</title>
+  <title>Lähetejako v2.41</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <style>
@@ -903,7 +903,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.40</div>
+      <div style="font-weight:600; color:var(--text);">v2.41</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1818,7 +1818,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.40 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.41 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script>
@@ -2424,7 +2424,7 @@
     let driverDeleteUndo = null;
     let driverRouteJsonTimer = null;
     let driverRouteJsonWritePromise = Promise.resolve();
-    let driverRouteJsonState = { pending:false, pendingReason:"", conflict:false, lastExportedAt:"", lastHash:"", baseGeneratedAt:"", sequence:0, serviceDate:"", driverName:"" };
+    let driverRouteJsonState = { pending:false, pendingReason:"", conflict:false, lastExportedAt:"", lastHash:"", baseGeneratedAt:"", sequence:0, serviceDate:"", driverName:"", lastError:"" };
     // Synkronoinnin avaimet ja tila alustetaan ennen ensimmäisiä
     // top-level-palautuskutsuja. Aiemmin const/let-määrittelyt olivat
     // tuhansia rivejä kutsujen jälkeen, joten moduuli kaatui
@@ -2434,7 +2434,12 @@
     const DRIVER_DAY_SYNC_DEVICE_KEY = "lahetejako_day_sync_device_id_v1";
     let driverDaySyncState = { serviceDate:"", driverName:"", baseRevision:0, lastSyncedHash:"", lastExportedAt:"", lastImportedAt:"" };
     const DRIVER_PROGRESS_REMINDER_STORAGE_KEY = "lahetejako_progress_reminder_v1";
+    const DRIVER_AUTO_SYNC_STATE_KEY = "lahetejako_auto_sync_v1";
     let driverDaySyncImportInProgress = false;
+    // Automaattisynkka (v2.41): bannerin tila "" | "syncing" | "failed"
+    // ja rajoitetun taustasynkan debounce-ajastin.
+    let driverProgressBannerState = "";
+    let driverAutoSyncTimer = null;
     let driverGeometryRequestId = 0;
     let driverMapWindow = null;
     let driverMapRenderRevision = 0;
@@ -2482,7 +2487,7 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
-    const DRIVER_APP_VERSION = "2.40";
+    const DRIVER_APP_VERSION = "2.41";
     // What's new -popup (v2.34): jokainen julkaisu lisää tähän oman
     // merkintänsä selkokielellä. Popup näytetään kerran per versio
     // sovelluksen avautuessa; kuittaus tallentaa nähdyn version
@@ -2491,6 +2496,16 @@
     // funktiossa. Ilman merkintää popupia ei näytetä.
     const WHATS_NEW_SEEN_STORAGE_KEY = "lahetejako_whats_new_seen_version";
     const WHATS_NEW_ENTRIES = [
+      {
+        version: "2.41",
+        intro: "Sovellus päivittyi versioon 2.41. Synkronointi tapahtuu nyt automaattisesti neljänneksittäin — tämä ikkuna näytetään vain kerran.",
+        items: [
+          "Kun päivästä on hoidettu 25, 50, 75 tai 100 %, sovellus synkronoi päivätilan Driveen automaattisesti taustalla. Sinun ei tarvitse enää painaa Synkronoi-painiketta muistutuksesta, vaan banneri kertoo synkronoinnin olevan käynnissä.",
+          "Jos automaattinen synkronointi ei onnistu (esim. ei kenttää tai Drive-kirjautuminen on vanhentunut), banneri jää näkyviin ja siinä on edelleen Synkronoi-painike käsin painettavaksi. Automaattinen synkronointi ei koskaan avaa kirjautumisikkunaa kesken ajon.",
+          "Lisäksi sovellus synkronoi taustalla enintään viiden minuutin välein, jos merkintöjä on muuttunut edellisen synkronoinnin jälkeen. Seuraava-painike ja merkinnän tallennus eivät koskaan odota synkronointia.",
+          "Manuaalinen Synkronoi-painike säilyy ennallaan, ja synkronointi yhdistää edelleen molempiin suuntiin niin ettei kuittauksia häviä."
+        ]
+      },
       {
         version: "2.40",
         intro: "Sovellus päivittyi versioon 2.40. Varauma lasketaan nyt hoidetuksi ja Seuraava jättää pisteen — tämä ikkuna näytetään vain kerran.",
@@ -6023,6 +6038,7 @@
         driverEntrySaveStatus.textContent = "Merkintä tallennettu laitteelle. Yhdistetty PDF päivittyy Drive-tallennuksessa.";
         closeDriverEntry();
         renderDriverTransportList();
+        scheduleDriverAutoSyncCheck();
       } catch (error) {
         console.error(error);
         driverEntrySaveStatus.innerHTML = `<span style="color:var(--danger)">Tallennus epäonnistui: ${escapeHtml(error.message || String(error))}. Yritä uudelleen.</span>`;
@@ -6318,11 +6334,11 @@
       if (driverStorageMode === "device-only") {
         driverRouteJsonStatus.textContent = "Reitti-JSON: Drive-vienti ei ole käytössä tällä laitteella.";
       } else if (state.conflict) {
-        driverRouteJsonStatus.textContent = "Reitti-JSON: Drivessa on toiselta laitteelta uudempi reitti. Tätä laitetta ei kirjoitettu sen päälle ilman vahvistusta.";
+        driverRouteJsonStatus.textContent = state.lastError || "Reitti-JSON: Drivessa on toiselta laitteelta uudempi reitti. Tätä laitetta ei kirjoitettu sen päälle ilman vahvistusta.";
       } else if (state.pending) {
-        driverRouteJsonStatus.textContent = driverStorageMode === "local-folder"
+        driverRouteJsonStatus.textContent = state.lastError || (driverStorageMode === "local-folder"
           ? "Reitti-JSON odottaa paikallisen Rahtikirjat-kansion vahvistusta."
-          : "Reitti-JSON odottaa Drive-kirjautumista. Kuittaukset eivät pyydä kirjautumista.";
+          : "Reitti-JSON odottaa Drive-kirjautumista. Kuittaukset eivät pyydä kirjautumista.");
       } else if (state.lastExportedAt) {
         const time = new Intl.DateTimeFormat("fi-FI", { hour:"2-digit", minute:"2-digit" }).format(new Date(state.lastExportedAt));
         driverRouteJsonStatus.textContent = `Reitti-JSON päivitetty klo ${time}: ${driverRouteJsonPaths(driverName || "Teemu").routeJson}`;
@@ -6335,20 +6351,28 @@
       const payload = driverRouteJsonPayload();
       if (!payload || !payload.stopCount) return false;
       const hash = driverRouteJsonContentHash(payload);
-      if (!options.force && !driverRouteJsonState.pending && hash === driverRouteJsonState.lastHash &&
+      // Etenemisvientiä ei ohiteta hash-tarkistuksella: Driven tiedosto
+      // voi olla vanhan version kirjoittama ilman progress-osiota,
+      // vaikka tämän laitteen viimeisin hash täsmäisi (31.12.2026
+      // tiedosto jäi aamun v2.33-versioon kahdessa synkkauksessa).
+      // Päätösfunktio ohittaa viennin, jos tiedosto on jo ajan tasalla.
+      if (reason !== "progress" && !options.force && !driverRouteJsonState.pending && hash === driverRouteJsonState.lastHash &&
           payload.serviceDate === driverRouteJsonState.serviceDate) {
         updateDriverRouteJsonStatus();
         return false;
       }
       driverRouteJsonState.pending = true;
-      if (reason === "structural" || !driverRouteJsonState.pendingReason) driverRouteJsonState.pendingReason = reason;
+      // Tuorein nimenomainen syy voittaa vanhan pendingReasonin yli:
+      // aiemmin aamulla jäänyt "initial"/"structural" esti
+      // etenemisviennin, koska vain "structural" ylikirjoitti syyn.
+      driverRouteJsonState.pendingReason = driverRouteJsonPendingReason(driverRouteJsonState.pendingReason, reason);
       if (options.force) driverRouteJsonState.conflict = false;
       persistDriverRouteJsonState();
       updateDriverRouteJsonStatus();
       clearTimeout(driverRouteJsonTimer);
       driverRouteJsonTimer = setTimeout(() => {
         driverRouteJsonTimer = null;
-        void exportDriverRouteJson({ force: !!options.force });
+        void exportDriverRouteJson({ force: !!options.force, reason });
       }, reason === "structural" ? 700 : 250);
       return true;
     }
@@ -6381,7 +6405,7 @@
         throw error;
       }
     }
-    async function performDriverRouteJsonExport({ force = false, mode = "", trigger = "" } = {}) {
+    async function performDriverRouteJsonExport({ force = false, mode = "", trigger = "", reason = "" } = {}) {
       restoreDriverRouteJsonState();
       const preliminary = driverRouteJsonPayload();
       if (!preliminary || !preliminary.stopCount) return false;
@@ -6435,7 +6459,7 @@
         existing,
         payload,
         baseGeneratedAt: driverRouteJsonState.baseGeneratedAt,
-        reason: driverRouteJsonState.pendingReason || "initial",
+        reason: reason || driverRouteJsonState.pendingReason || "initial",
         force
       });
       if (decision.action === "skip-current" || decision.action === "skip-newer" || decision.action === "skip-newer-day") {
@@ -6450,6 +6474,8 @@
           driverRouteJsonState.serviceDate = payload.serviceDate;
           driverRouteJsonState.driverName = payload.driver.name;
         }
+        driverRouteJsonState.lastError = decision.action === "skip-current" ? "" :
+          "Reitti-JSONin etenemisvienti ohitettiin: Drivessa on uudempi reitti. Paina Synkronoi tai päivitä reitti-JSON asetuksista.";
         persistDriverRouteJsonState();
         await writeInstructions().catch(error => console.warn("MUSE-OHJEET.md-päivitys epäonnistui:", error));
         updateDriverRouteJsonStatus(decision.action === "skip-current"
@@ -6464,6 +6490,7 @@
       if (decision.action === "conflict") {
         driverRouteJsonState.pending = true;
         driverRouteJsonState.conflict = true;
+        driverRouteJsonState.lastError = "Reitti-JSONin vienti estyi ristiriidan vuoksi: Drivessa on toiselta laitteelta uudempi reitti.";
         persistDriverRouteJsonState();
         updateDriverRouteJsonStatus();
         return false;
@@ -6479,7 +6506,8 @@
         baseGeneratedAt: payload.generatedAt,
         sequence: payload.sequence,
         serviceDate: payload.serviceDate,
-        driverName: payload.driver.name
+        driverName: payload.driver.name,
+        lastError: ""
       };
       persistDriverRouteJsonState();
       updateDriverRouteJsonStatus();
@@ -6489,6 +6517,7 @@
       const operation = () => performDriverRouteJsonExport(options).catch(error => {
         console.warn("Reitti-JSONin vienti epäonnistui:", error);
         driverRouteJsonState.pending = true;
+        driverRouteJsonState.lastError = `Reitti-JSONin päivitys epäonnistui: ${error?.message || error}. Yritä painikkeella uudelleen.`;
         persistDriverRouteJsonState();
         updateDriverRouteJsonStatus(`Reitti-JSONin päivitys epäonnistui: ${error?.message || error}. Yritä painikkeella uudelleen.`);
         return false;
@@ -6586,14 +6615,129 @@
         const progress = driverProgressSummary(dayStops);
         const decision = driverProgressReminderDecision(progress, loadDriverProgressReminderState(), serviceDate);
         saveDriverProgressReminderState(decision.state);
+        // Automaattisynkka neljänneksillä (v2.41): kynnyksen täyttyessä
+        // ensimmäisen kerran synkronoidaan taustalla ilman painallusta.
+        // Renderöinti ei odota synkkausta; laukaisu ajastetaan ja
+        // jokainen kynnys yritetään automaattisesti vain kerran päivässä.
+        if (decision.newlyReachedThresholds?.length) {
+          const threshold = Math.max(...decision.newlyReachedThresholds);
+          setTimeout(() => { void maybeAutoSyncDriverDay("threshold", threshold); }, 0);
+        }
         return decision.bannerThreshold
-          ? driverProgressBannerHtml(decision.bannerThreshold, progress, driverDaySyncImportInProgress)
+          ? driverProgressBannerHtml(decision.bannerThreshold, progress, driverDaySyncImportInProgress, driverProgressBannerState)
           : "";
       } catch (_) {
         return "";
       }
     }
+    // Automaattisynkan tila laitteella päiväkohtaisena: viimeisin
+    // automaattisynkkaus (rajoitus) ja automaattisesti yritetyt
+    // kynnykset (ei silmukkaa eikä toistoa renderöinneissä).
+    function loadDriverAutoSyncState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(DRIVER_AUTO_SYNC_STATE_KEY) || "null");
+        if (saved && typeof saved === "object") return saved;
+      } catch (_) {}
+      return { serviceDate: "", lastAutoSyncAt: 0, attemptedThresholds: [] };
+    }
+    function saveDriverAutoSyncState(state) {
+      try { localStorage.setItem(DRIVER_AUTO_SYNC_STATE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+    function driverDaySyncHasUnsyncedChanges() {
+      try {
+        restoreDriverDaySyncState();
+        const payload = currentDriverDaySyncPayload(1);
+        if (!payload) return false;
+        if (driverDaySyncState.serviceDate !== payload.serviceDate) return true;
+        return driverDaySyncContentHash(payload) !== driverDaySyncState.lastSyncedHash;
+      } catch (_) {
+        return false;
+      }
+    }
+    async function maybeAutoSyncDriverDay(trigger, threshold = null) {
+      try {
+        if (!driverRouteState?.ordered?.length && !driverRouteState?.unresolved?.length) return false;
+        const serviceDate = driverServiceDate || localIsoDate();
+        let autoState = loadDriverAutoSyncState();
+        if (autoState.serviceDate !== serviceDate) {
+          autoState = { serviceDate, lastAutoSyncAt: 0, attemptedThresholds: [] };
+        }
+        if (trigger === "threshold" && threshold) {
+          if ((autoState.attemptedThresholds || []).includes(threshold)) return false;
+          autoState.attemptedThresholds = [...(autoState.attemptedThresholds || []), threshold];
+          saveDriverAutoSyncState(autoState);
+        }
+        const decision = driverAutoSyncDecision({
+          trigger,
+          hasChanges: driverDaySyncHasUnsyncedChanges(),
+          lastAutoSyncAt: autoState.lastAutoSyncAt,
+          now: Date.now(),
+          tokenValid: googleDriveTokenIsValid(),
+          storageMode: driverStorageMode,
+          localPermission,
+          hasRootFolder: !!googleDriveFolderId,
+          syncInProgress: driverDaySyncImportInProgress
+        });
+        if (decision.action !== "sync") {
+          // Pending (token/kansio) tai ohitus: banneri jää manuaaliseksi
+          // eikä kirjautumisikkunaa avata. Rajoitettu synkka yrittää
+          // uudelleen seuraavalla laukaisimella.
+          if (trigger === "threshold" && decision.action === "pending") {
+            driverProgressBannerState = "failed";
+            if (driverCurrentPhase === "transport") void renderDriverTransportList();
+          }
+          return false;
+        }
+        if (trigger === "threshold") {
+          driverProgressBannerState = "syncing";
+          if (driverCurrentPhase === "transport") void renderDriverTransportList();
+        }
+        const ok = await importDriverDaySyncFromDrive({ auto: true });
+        autoState = loadDriverAutoSyncState();
+        if (autoState.serviceDate !== serviceDate) {
+          autoState = { serviceDate, lastAutoSyncAt: 0, attemptedThresholds: [] };
+        }
+        if (ok) {
+          autoState.lastAutoSyncAt = Date.now();
+          driverProgressBannerState = "";
+        } else if (trigger === "threshold") {
+          // Epäonnistunut automaattisynkka: banneri jää näkyviin
+          // manuaalisella Synkronoi-painikkeella.
+          driverProgressBannerState = "failed";
+        }
+        saveDriverAutoSyncState(autoState);
+        if (!ok && driverCurrentPhase === "transport") void renderDriverTransportList();
+        return ok;
+      } catch (error) {
+        console.warn("Automaattisynkka epäonnistui:", error);
+        if (trigger === "threshold") {
+          driverProgressBannerState = "failed";
+          if (driverCurrentPhase === "transport") void renderDriverTransportList();
+        }
+        return false;
+      }
+    }
+    // Rajoitetun taustasynkan laukaisin merkinnän tallennuksen ja
+    // Seuraava-siirtymän jälkeen: debounce, ei jokaisella painalluksella
+    // eikä koskaan siirtymisen/tallennuksen tiellä.
+    function scheduleDriverAutoSyncCheck() {
+      clearTimeout(driverAutoSyncTimer);
+      driverAutoSyncTimer = setTimeout(() => {
+        driverAutoSyncTimer = null;
+        void maybeAutoSyncDriverDay("throttled");
+      }, 1500);
+    }
     function markDriverProgressReminderSynced(exportRouteJson = true) {
+      driverProgressBannerState = "";
+      try {
+        const autoState = loadDriverAutoSyncState();
+        const serviceDate = driverServiceDate || localIsoDate();
+        saveDriverAutoSyncState({
+          serviceDate,
+          lastAutoSyncAt: Date.now(),
+          attemptedThresholds: autoState.serviceDate === serviceDate ? (autoState.attemptedThresholds || []) : []
+        });
+      } catch (_) {}
       try {
         const state = loadDriverProgressReminderState();
         if (state.pendingThreshold) {
@@ -6747,16 +6891,32 @@
     // että molemmat puolet ovat samat. PDF:ää ei tallenneta
     // synkronoinnissa. Asiakkaat.json-synkronointi on erillinen
     // kanava eikä koske kuittauksiin.
-    async function importDriverDaySyncFromDrive() {
+    async function importDriverDaySyncFromDrive(options = {}) {
+      const auto = !!options.auto;
       if (driverDaySyncImportInProgress) return false;
       if (!driverRouteState?.ordered?.length && !driverRouteState?.unresolved?.length) {
-        updateDriverDaySyncStatus("Lataa ensin saman päivän keikat tälle laitteelle ja paina sitten ”Synkronoi kuittaukset”.");
+        if (!auto) updateDriverDaySyncStatus("Lataa ensin saman päivän keikat tälle laitteelle ja paina sitten ”Synkronoi kuittaukset”.");
         return false;
       }
       setDriverDaySyncImportBusy(true);
       try {
-        updateDriverDaySyncStatus("Synkronoidaan päivätilaa molempiin suuntiin…");
-        const mode = await ensureExplicitDriverDriveDestination();
+        updateDriverDaySyncStatus(auto
+          ? "Synkronoidaan päivätilaa automaattisesti taustalla…"
+          : "Synkronoidaan päivätilaa molempiin suuntiin…");
+        // Automaattisynkka ei koskaan avaa kirjautumis- tai
+        // kansionvalintaikkunaa: se ajetaan vain valmiilla
+        // käyttöoikeudella, muuten jäädään pending-tilaan.
+        let mode;
+        if (auto) {
+          if (driverStorageMode === "local-folder" && localFolderPermission === "granted") mode = "local-folder";
+          else if (driverStorageMode === "drive-api" && googleDriveTokenIsValid() && googleDriveFolderId) mode = "drive-api";
+          else {
+            updateDriverDaySyncStatus("Automaattisynkka odottaa Drive-kirjautumista. Paina Synkronoi, kun voit kirjautua.");
+            return false;
+          }
+        } else {
+          mode = await ensureExplicitDriverDriveDestination();
+        }
         restoreDriverDaySyncState();
         let remote = await readDriverDaySyncRemote(mode);
         const localPayload = currentDriverDaySyncPayload(1);
@@ -6777,7 +6937,7 @@
           };
           persistDriverDaySyncState();
           updateDriverDaySyncStatus(`Päivätila tallennettu Driveen (versio ${payload.revision}, ${payload.confirmedCount}/${payload.stopCount} kuitattu): ${driverDaySyncPath(driverName || "Teemu")}`);
-          showDriverSaveNotice("Päivätila synkronoitu Driveen.", "success");
+          if (!auto) showDriverSaveNotice("Päivätila synkronoitu Driveen.", "success");
           void refreshPreDaySyncBackupButton();
           markDriverProgressReminderSynced();
           return true;
@@ -6812,12 +6972,12 @@
           };
           persistDriverDaySyncState();
           updateDriverDaySyncStatus(`Driven vanhemman päivän päivätila korvattiin tämän päivän tilalla (versio ${payload.revision}, ${payload.confirmedCount}/${payload.stopCount} kuitattu).`);
-          showDriverSaveNotice("Päivätila synkronoitu Driveen.", "success");
+          if (!auto) showDriverSaveNotice("Päivätila synkronoitu Driveen.", "success");
           void refreshPreDaySyncBackupButton();
           markDriverProgressReminderSynced();
           return true;
         }
-        if (decision.action === "confirm-merge") {
+        if (decision.action === "confirm-merge" && !auto) {
           const choice = await showDriverDaySyncChoice(decision.message);
           if (choice === "cancel") {
             updateDriverDaySyncStatus("Synkronointi keskeytettiin. Paikalliset merkinnät säilyivät ennallaan.");
@@ -6837,7 +6997,7 @@
             };
             persistDriverDaySyncState();
             updateDriverDaySyncStatus(`Tämän laitteen päivätila tallennettiin ensin Driveen (versio ${payload.revision}, ${payload.confirmedCount}/${payload.stopCount} kuitattu). Driven aiempaa tilaa ei yhdistetty.`);
-            showDriverSaveNotice("Päivätila tallennettu Driveen.", "success");
+            if (!auto) showDriverSaveNotice("Päivätila tallennettu Driveen.", "success");
             void refreshPreDaySyncBackupButton();
             markDriverProgressReminderSynced();
             return true;
@@ -6909,14 +7069,16 @@
           summary.photoStopsNotSynced ? `${summary.photoStopsNotSynced} keikan varaumakuvat jäivät ottolaitteelle` : ""
         ].filter(Boolean);
         updateDriverDaySyncStatus(`Päivätila synkronoitu molempiin suuntiin (versio ${mergedPayload.revision}): ${mergedPayload.confirmedCount}/${mergedPayload.stopCount} kuitattu, ${merged.summary.matched} keikkaa yhdistetty${warnings.length ? `. Huomio: ${warnings.join("; ")}.` : "."}`);
-        showDriverSaveNotice("Päivätila synkronoitu molempiin suuntiin.", "success");
+        if (!auto) showDriverSaveNotice("Päivätila synkronoitu molempiin suuntiin.", "success");
         void refreshPreDaySyncBackupButton();
         return true;
       } catch (error) {
-        if (googlePopupBlockedError(error)) {
+        if (!auto && googlePopupBlockedError(error)) {
           showDriverDriveRetry("drive-save", () => { void importDriverDaySyncFromDrive(); });
         } else {
-          updateDriverDaySyncStatus(`Päivätilan synkronointi epäonnistui: ${error.message || String(error)}`);
+          updateDriverDaySyncStatus(auto
+            ? `Automaattisynkka epäonnistui: ${error.message || String(error)} Paina Synkronoi käsin.`
+            : `Päivätilan synkronointi epäonnistui: ${error.message || String(error)}`);
         }
         return false;
       } finally {
@@ -9721,17 +9883,69 @@
       }
       return {
         bannerThreshold: pending,
+        newlyReachedThresholds: newlyReached,
         state: { serviceDate: date, remindedThresholds: reminded, pendingThreshold: pending }
       };
     }
 
-    function driverProgressBannerHtml(threshold, progress, busy = false) {
+    function driverProgressBannerHtml(threshold, progress, busy = false, state = "") {
       if (![25, 50, 75, 100].includes(threshold)) return "";
       const counts = progress?.totalStops ? ` (${progress.doneStops}/${progress.totalStops} hoidettu)` : "";
+      // Automaattisynkka (v2.41): banneri on tilailmoitus synkronoinnin
+      // aikana. Jos automaattisynkka epäonnistuu, banneri palaa
+      // manuaaliseen muotoon Synkronoi-painikkeella, ettei kuljettaja
+      // jää ilman reittiä.
+      if (state === "syncing") {
+        const syncingText = `${threshold} % valmis${counts} – synkronoidaan…`;
+        return `<div class="driver-progress-banner" role="status"><span>📊 ${escapeHtml(syncingText)}</span><button class="btn btn-secondary" type="button" data-driver-day-sync-import aria-label="Synkronoidaan" disabled>🔄 Synkronoidaan…</button></div>`;
+      }
       const text = threshold === 100
         ? `100 % valmis${counts} – paina Synkronoi tai tee Päivän päätös`
         : `${threshold} % valmis${counts} – paina Synkronoi`;
       return `<div class="driver-progress-banner" role="status"><span>📊 ${escapeHtml(text)}</span><button class="btn btn-secondary" type="button" data-driver-day-sync-import aria-label="Synkronoi kuittaukset" title="Synkronoi kuittaukset molempiin suuntiin" ${busy ? "disabled" : ""}>🔄 Synkronoi</button></div>`;
+    }
+
+    // Automaattisynkan päätös puhtaana funktiona (v2.41).
+    // trigger: "threshold" = neljännes täyttyi, "throttled" = rajoitettu
+    // taustasynkka merkinnän/Seuraava-siirtymän jälkeen. Automaattisynkka
+    // ei koskaan avaa kirjautumisikkunaa: ilman voimassa olevaa tokenia
+    // tai kansiolupaa se jää pending-tilaan seuraavaa laukaisinta
+    // odottamaan. Rajoitettu synkka vaatii muutoksia ja vähintään
+    // 5 minuuttia edellisestä automaattisynkkauksesta.
+    function driverAutoSyncDecision(options = {}) {
+      const trigger = options.trigger || "throttled";
+      if (options.syncInProgress) return { action: "skip", reason: "in-progress" };
+      if (options.storageMode === "device-only") return { action: "skip", reason: "disabled" };
+      if (options.storageMode === "local-folder" && options.localPermission !== "granted") {
+        return { action: "pending", reason: "pending-local" };
+      }
+      if (options.storageMode === "drive-api" && !options.tokenValid) {
+        return { action: "pending", reason: "pending-login" };
+      }
+      if (options.storageMode === "drive-api" && !options.hasRootFolder) {
+        return { action: "pending", reason: "pending-folder" };
+      }
+      if (trigger === "throttled") {
+        if (!options.hasChanges) return { action: "skip", reason: "no-changes" };
+        const now = Number(options.now) || 0;
+        const last = Number(options.lastAutoSyncAt) || 0;
+        const intervalMs = 5 * 60 * 1000;
+        if (last && now - last < intervalMs) {
+          return { action: "skip", reason: "throttled", retryAfterMs: intervalMs - (now - last) };
+        }
+      }
+      return { action: "sync", reason: trigger };
+    }
+
+    // Reitti-JSON-viennin syy: tuorein nimenomainen syy voittaa vanhan
+    // pendingReasonin yli, mutta "initial" ei korvaa nimenomaista syytä.
+    // Aiemmin vain "structural" ylikirjoitti syyn, joten aamulla jäänyt
+    // "initial"/"structural" esti etenemisviennin (31.12.2026).
+    function driverRouteJsonPendingReason(current, next) {
+      const nextReason = String(next || "");
+      const currentReason = String(current || "");
+      if (!nextReason || nextReason === "initial") return currentReason || nextReason || "initial";
+      return nextReason;
     }
 
     function buildDriverRouteJson(options = {}) {
@@ -10460,7 +10674,7 @@
         `6. Kohdekuvat: ${paths.customerPhotos}`,
         "",
         "Reitti-JSON sisältää päivän reitin, pysähdysten järjestyksen ja odotetut kellonajat (stops[].expectedTime, schedule.estimatedReturnTime). Ajat ovat arvioita Suomen ajassa; schedule.basis kertoo perusteen (morning-start = aamukirjaus, default = oletus kuormaus klo 6.00, liikenteeseen klo 7.00). Älä esitä niitä varmoina kellonaikoina, vaan haarukkana peruste kertoen.",
-        "Reitti-JSON sisältää päivän reitin, pysähdysten järjestyksen ja etenemisen lukumäärät (progress.percent, progress.doneStops, progress.confirmedStops, progress.reservationStops, progress.skippedStops, progress.totalStops, progress.threshold, progress.updatedAt). Hoidettu paikka on kuitattu, varaumalla hoidettu tai pisteellä (• HH:MM varaumalaatikossa) kuittaamatta ohitettu; skippedStops erottelee pisteellä ohitetut, jotta etenemisen tahti näkyy eikä ohittaminen naamioidu kuittaukseksi. Sovellus muistuttaa kuljettajaa painamaan Synkronoi aina 25/50/75/100 %:n valmistuttua, ja eteneminen päivittyy JSONiin synkronoinnin yhteydessä; se ei ole live-seurantaa eikä päivity jokaisesta kuittauksesta automaattisesti. Erillinen päivätilatiedosto sisältää kuittaukset ja varaumatekstit (myös pisteet) Drive-tallennuksen tai synkronoinnin jälkeen; Synkronoi-painike yhdistää laitteen ja Driven tilan molempiin suuntiin.",
+        "Reitti-JSON sisältää päivän reitin, pysähdysten järjestyksen ja etenemisen lukumäärät (progress.percent, progress.doneStops, progress.confirmedStops, progress.reservationStops, progress.skippedStops, progress.totalStops, progress.threshold, progress.updatedAt). Hoidettu paikka on kuitattu, varaumalla hoidettu tai pisteellä (• HH:MM varaumalaatikossa) kuittaamatta ohitettu; skippedStops erottelee pisteellä ohitetut, jotta etenemisen tahti näkyy eikä ohittaminen naamioidu kuittaukseksi. Sovellus synkronoi automaattisesti taustalla aina 25/50/75/100 %:n valmistuttua (kuljettaja voi myös painaa Synkronoi käsin), ja eteneminen päivittyy JSONiin synkronoinnin yhteydessä; se ei ole live-seurantaa eikä päivity jokaisesta kuittauksesta automaattisesti. Erillinen päivätilatiedosto sisältää kuittaukset ja varaumatekstit (myös pisteet) Drive-tallennuksen tai synkronoinnin jälkeen; Synkronoi-painike yhdistää laitteen ja Driven tilan molempiin suuntiin.",
         "Tarkista aina serviceDate sekä reitti-JSONin generatedAt ja päivätilan updatedAt/revision. Jos tiedosto on vanhan päivän tai vanha, sano se ääneen äläkä esitä sitä ajantasaisena.",
         "Lue tiedostoja vain. Älä muuta Keikkajaon dataa, asiakkaat.jsonia tai reitti-JSONia ilman kuljettajan nimenomaista pyyntöä.",
         "Navigointikohde on toimitusosoite postinumeroineen ja paikkakuntineen, ei pelkkä asiakkaan nimi.",
@@ -10490,7 +10704,7 @@
         "## Reitti-JSONin tulkinta",
         "",
         "- `kind` on `keikkajako-driver-route` ja `routeOnly` on `true`: tiedosto on reitti ja etenemisen lukumäärät, ei kuittaajia tai varaumia.",
-        "- `progress` kertoo etenemisen: `percent` (hoidetut pysähdykset prosentteina, alaspäin pyöristettynä), `doneStops`, `confirmedStops` (kuitatut), `reservationStops` (varaumalla hoidetut), `skippedStops` (pisteellä • HH:MM kuittaamatta ohitetut), `totalStops`, `threshold` (viimeisin saavutettu 25/50/75/100 tai `null`) ja `updatedAt`. Piste varaumalaatikossa tarkoittaa, että kuljettaja siirtyi paikasta Seuraava-painikkeella ilman kuittausta; se lasketaan hoidetuksi tahdin näkemiseksi, mutta ei ole kuittaus. Sovellus muistuttaa kuljettajaa synkronoimaan aina neljänneksen valmistuttua, ja eteneminen päivittyy synkronoinnin yhteydessä. Tarkista `progress.updatedAt` ja `serviceDate`: vanha eteneminen ei ole ajantasainen, eikä tiedosto ole live-GPS.",
+        "- `progress` kertoo etenemisen: `percent` (hoidetut pysähdykset prosentteina, alaspäin pyöristettynä), `doneStops`, `confirmedStops` (kuitatut), `reservationStops` (varaumalla hoidetut), `skippedStops` (pisteellä • HH:MM kuittaamatta ohitetut), `totalStops`, `threshold` (viimeisin saavutettu 25/50/75/100 tai `null`) ja `updatedAt`. Piste varaumalaatikossa tarkoittaa, että kuljettaja siirtyi paikasta Seuraava-painikkeella ilman kuittausta; se lasketaan hoidetuksi tahdin näkemiseksi, mutta ei ole kuittaus. Sovellus synkronoi automaattisesti taustalla aina neljänneksen valmistuttua (manuaalinen Synkronoi-painike säilyy), ja eteneminen päivittyy synkronoinnin yhteydessä. Tarkista `progress.updatedAt` ja `serviceDate`: vanha eteneminen ei ole ajantasainen, eikä tiedosto ole live-GPS.",
         "- `serviceDate` on ajopäivä ja `generatedAt` tiedoston muodostusaika. Tarkista molemmat ennen käyttöä ja kerro vanhentunut tieto ääneen.",
         "- `sequence` kasvaa, kun reitti kirjoitetaan uudelleen. Suurempi sequence samalle päivälle on uudempi versio.",
         "- `stops[].order` on paikkanumero ajojärjestyksessä. `order: null` ja `unresolved: true` tarkoittavat keikkaa, jota ei ole sijoitettu järjestykseen.",
@@ -11753,6 +11967,7 @@
         driverTransportIndex += stepButton.dataset.transportStep === "next" ? 1 : -1;
         renderDriverTransportList();
         queueDriverSessionSave();
+        if (stepButton.dataset.transportStep === "next") scheduleDriverAutoSyncCheck();
         return;
       }
       const button = event.target.closest("[data-transport-action]");
@@ -12347,7 +12562,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.40");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.41");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
