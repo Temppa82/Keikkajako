@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.41</title>
+  <title>Lähetejako v2.42</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <style>
@@ -903,7 +903,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.41</div>
+      <div style="font-weight:600; color:var(--text);">v2.42</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1818,7 +1818,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.41 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.42 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script>
@@ -2356,6 +2356,16 @@
     let googleDriveFolderId = "";
     let googleDriveFolderName = "";
     let googleDriveTokenClient = null;
+    // Kirjautumiskorjaus (v2.42): token elää edelleen vain muistissa,
+    // mutta annettu lupa ja tilivihje tallennetaan, jotta token
+    // voidaan hakea hiljaa (prompt: "") ilman suostumusnäkymää
+    // jokaisella avauksella. Tokenia ei tallenneta pysyvästi.
+    let googleDriveConsentGranted = false;
+    let gmailConsentGranted = false;
+    let googleLoginHint = "";
+    let googleDriveTokenRenewalTimer = null;
+    let googleDriveTokenRenewalPromise = null;
+    let gmailTokenRenewalPromise = null;
     let googleDriveFileIds = {};
     let googleDriveFolderIds = {};
     let googleDriveLastSavedAt = "";
@@ -2487,7 +2497,7 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
-    const DRIVER_APP_VERSION = "2.41";
+    const DRIVER_APP_VERSION = "2.42";
     // What's new -popup (v2.34): jokainen julkaisu lisää tähän oman
     // merkintänsä selkokielellä. Popup näytetään kerran per versio
     // sovelluksen avautuessa; kuittaus tallentaa nähdyn version
@@ -2496,6 +2506,16 @@
     // funktiossa. Ilman merkintää popupia ei näytetä.
     const WHATS_NEW_SEEN_STORAGE_KEY = "lahetejako_whats_new_seen_version";
     const WHATS_NEW_ENTRIES = [
+      {
+        version: "2.42",
+        intro: "Sovellus päivittyi versioon 2.42. Drive-kirjautuminen ei enää vaadi suostumusta joka avauksella — tämä ikkuna näytetään vain kerran.",
+        items: [
+          "Aiemmin Google Drive vaati kirjautumisen ja suostumuksen lähes joka kerta, kun sovellus avattiin. Nyt sovellus hakee Drive-yhteyden ensin hiljaa taustalla ilman suostumusnäkymää, kun lupa on kerran annettu.",
+          "Drive-yhteys uusitaan automaattisesti taustalla ennen vanhenemista ja sovellukseen palattaessa. Automaattinen synkronointi ei avaa kirjautumisikkunaa kesken ajon.",
+          "Suostumusnäkymä tulee enää, jos Google sitä oikeasti vaatii — esimerkiksi kun lupa on vanhentunut tai tili vaihdetaan. Silloinkin se aukeaa vain omasta painalluksestasi, ei kesken ajon.",
+          "Sinun ei tarvitse tehdä mitään. Jos kirjautuminen silti tulee usein, kerro Teemulle, milloin se tulee ja mitä ikkunassa näkyy."
+        ]
+      },
       {
         version: "2.41",
         intro: "Sovellus päivittyi versioon 2.41. Synkronointi tapahtuu nyt automaattisesti neljänneksittäin — tämä ikkuna näytetään vain kerran.",
@@ -3147,6 +3167,9 @@
       googleDriveApiKey = localStorage.getItem("lahetejako_google_drive_api_key") || "";
       googleDriveFolderId = localStorage.getItem("lahetejako_google_drive_folder_id") || "";
       googleDriveFolderName = localStorage.getItem("lahetejako_google_drive_folder_name") || "";
+      googleDriveConsentGranted = localStorage.getItem("lahetejako_google_drive_consent_granted") === "1";
+      gmailConsentGranted = localStorage.getItem("lahetejako_gmail_consent_granted") === "1";
+      googleLoginHint = localStorage.getItem("lahetejako_google_login_hint") || "";
       const savedStorageMode = localStorage.getItem("lahetejako_driver_storage_mode_v1");
       if (["local-folder", "drive-api", "device-only"].includes(savedStorageMode)) driverStorageMode = savedStorageMode;
       try {
@@ -3320,6 +3343,9 @@
         localStorage.setItem("lahetejako_google_drive_folder_name", googleDriveFolderName);
         localStorage.setItem("lahetejako_google_drive_file_ids_v1", JSON.stringify(googleDriveFileIds));
         localStorage.setItem("lahetejako_google_drive_folder_ids_v1", JSON.stringify(googleDriveFolderIds));
+        localStorage.setItem("lahetejako_google_drive_consent_granted", googleDriveConsentGranted ? "1" : "");
+        localStorage.setItem("lahetejako_gmail_consent_granted", gmailConsentGranted ? "1" : "");
+        localStorage.setItem("lahetejako_google_login_hint", googleLoginHint);
       } catch (_) { /* Asetukset toimivat istunnon ajan. */ }
     }
 
@@ -3349,6 +3375,53 @@
         return `${service} -kirjautumisikkuna suljettiin ennen kirjautumisen valmistumista. Yritä uudelleen.`;
       }
       return error?.message || type || `${service} -kirjautuminen keskeytyi.`;
+    }
+
+    // Kirjautumiskorjauksen (v2.42) päätökset puhtaina funktioina.
+    // Juurisyy jatkuvaan kirjautumiseen oli, että tyhjä token pakotti
+    // aina prompt: "consent" -suostumusnäkymän jokaisella avauksella.
+    // Nyt token pyydetään ensin hiljaa (prompt: "") tilivihjeellä, ja
+    // suostumus näytetään vain vuorovaikutusta vaativassa virheessä
+    // käyttäjän käynnistämässä toiminnossa. Taustauusinnassa ei
+    // koskaan avata suostumusikkunaa.
+    function googleTokenLoginHint(value) {
+      const hint = String(value || "").trim();
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hint) ? hint : "";
+    }
+    function googleTokenErrorNeedsConsent(error) {
+      const code = String(error?.code || error?.error || error?.type || error?.googleErrorType || "").toLowerCase();
+      return ["interaction_required", "consent_required", "login_required", "account_selection_required"].includes(code);
+    }
+    function googleTokenRequestPlan(options = {}) {
+      const userGesture = !!options.userGesture;
+      const background = !!options.background;
+      return {
+        firstPrompt: "",
+        allowConsentFallback: userGesture && !background,
+        loginHint: googleTokenLoginHint(options.loginHint)
+      };
+    }
+    function googleTokenConsentFallbackAllowed(options = {}) {
+      const plan = googleTokenRequestPlan(options);
+      return plan.allowConsentFallback && googleTokenErrorNeedsConsent(options.error);
+    }
+    // Hiljaisen uusimisen ajastus: noin 5 min ennen vanhenemista.
+    // Lyhyellä tokenilla uusitaan puolivälissä, ettei synny silmukkaa.
+    function googleTokenRenewalDelayMs(expiresAt, now) {
+      const remaining = (Number(expiresAt) || 0) - (Number(now) || 0);
+      if (remaining <= 0) return 0;
+      const leadMs = 5 * 60 * 1000;
+      if (remaining > leadMs + 60 * 1000) return remaining - leadMs;
+      return Math.max(1000, Math.floor(remaining / 2));
+    }
+    // 401-vastaus tarkoittaa, ettei pyyntöä käsitelty: yksi hiljainen
+    // uudelleenyritys uudella tokenilla on turvallinen, kunhan runko
+    // on uudelleen lähetettävissä (ei streamia).
+    function googleDriveFetchRetryDecision(options = {}) {
+      if (Number(options.status) !== 401) return { retry: false, reason: "not-401" };
+      if (options.alreadyRetried) return { retry: false, reason: "already-retried" };
+      if (options.hasStreamBody) return { retry: false, reason: "stream-body" };
+      return { retry: true, reason: "unauthorized" };
     }
 
     // Mitä käyttäjälle kerrotaan ja mitä painike tekee, kun kirjautumisen
@@ -3468,7 +3541,7 @@
       if (!googleDriveStatus) return;
       let text = message;
       if (!text && googleDriveFolderId) {
-        text = `${googleDriveTokenIsValid() ? "✅ Google Drive yhdistetty" : "Rahtikirjat-juurikansio valittu – yhdistä tili uudelleen"}: ${googleDriveFolderName || googleDriveFolderId}`;
+        text = `${googleDriveTokenIsValid() ? "✅ Google Drive yhdistetty" : googleDriveConsentGranted ? "Rahtikirjat-juurikansio valittu – Drive-yhteys uusitaan automaattisesti" : "Rahtikirjat-juurikansio valittu – yhdistä tili uudelleen"}: ${googleDriveFolderName || googleDriveFolderId}`;
         if (googleDriveLastSavedAt) text += ` · PDF päivitetty ${googleDriveLastSavedAt}`;
       } else if (!text && googleDriveTokenIsValid()) {
         text = "✅ Google Drive yhdistetty. Valitse tallennuskansio.";
@@ -3489,6 +3562,154 @@
       }
     }
 
+    // Yksi tokenpyyntö annetulla promptilla. login_hint ohjaa
+    // Googlea oikeaan tiliin, jos laitteessa on useita tilejä.
+    function requestGoogleTokenOnce({ scope, service, includeGrantedScopes, prompt, loginHint, setClient }) {
+      return new Promise((resolve, reject) => {
+        const client = google.accounts.oauth2.initTokenClient({
+          client_id: googleDriveClientId,
+          scope,
+          ...(includeGrantedScopes === undefined ? {} : { include_granted_scopes: includeGrantedScopes }),
+          callback: response => {
+            if (response?.error || !response?.access_token) {
+              reject(Object.assign(
+                new Error(response?.error_description || response?.error || `${service} -käyttöoikeutta ei saatu.`),
+                { code: response?.error || "GOOGLE_TOKEN_FAILED" }
+              ));
+              return;
+            }
+            resolve(response);
+          },
+          error_callback: error => reject(Object.assign(
+            new Error(googleSignInErrorText(error, service)),
+            { code: error?.type || "GOOGLE_SIGN_IN_FAILED", googleErrorType: error?.type || "" }
+          ))
+        });
+        if (setClient) setClient(client);
+        const request = { prompt };
+        const hint = googleTokenLoginHint(loginHint);
+        if (hint) request.login_hint = hint;
+        client.requestAccessToken(request);
+      });
+    }
+
+    // Hiljainen pyyntö ensisijaiseksi (v2.42): ensin prompt: "".
+    // Suostumusnäkymä (prompt: "consent") vain, jos hiljainen
+    // pyyntö epäonnistuu vuorovaikutusta vaativaan virheeseen JA
+    // toiminto on käyttäjän käynnistämä. Taustauusinta ei koskaan
+    // avaa suostumusikkunaa; epäonnistuminen jää pending-tilaan.
+    async function requestGoogleAccessToken({ scope, service, includeGrantedScopes, userGesture = false, background = false, setClient, applyToken, markConsentGranted }) {
+      await waitForGoogleGlobal(() => !!window.google?.accounts?.oauth2, "Google-kirjautuminen");
+      const plan = googleTokenRequestPlan({ userGesture, background, loginHint: googleLoginHint });
+      let response;
+      try {
+        response = await requestGoogleTokenOnce({
+          scope, service, includeGrantedScopes,
+          prompt: plan.firstPrompt, loginHint: plan.loginHint, setClient
+        });
+      } catch (error) {
+        if (!googleTokenConsentFallbackAllowed({ userGesture, background, error })) throw error;
+        response = await requestGoogleTokenOnce({
+          scope, service, includeGrantedScopes,
+          prompt: "consent", loginHint: plan.loginHint, setClient
+        });
+      }
+      applyToken(response);
+      if (markConsentGranted) markConsentGranted(response);
+      return response;
+    }
+
+    function rememberGoogleConsent(service, response) {
+      if (service === "gmail") gmailConsentGranted = true;
+      else googleDriveConsentGranted = true;
+      const hint = googleTokenLoginHint(response?.login_hint || response?.email || googleLoginHint);
+      if (hint) googleLoginHint = hint;
+      saveGoogleDriveSettings();
+      // Ensimmäisellä yhdistämisellä lupamerkintä syntyy vasta
+      // tokenin jälkeen, joten uusimisajastin asetetaan tässäkin.
+      if (service !== "gmail") scheduleGoogleDriveTokenRenewal();
+    }
+
+    function applyGoogleDriveToken(response) {
+      googleDriveAccessToken = response.access_token;
+      googleDriveTokenExpiresAt = Date.now() + Math.max(60, Number(response.expires_in) || 3600) * 1000;
+      scheduleGoogleDriveTokenRenewal();
+    }
+
+    // Hiljainen uusiminen noin 5 min ennen vanhenemista. Ajastin
+    // nollataan joka tokenilla; uusinta ei laukaise silmukkaa, koska
+    // se ajetaan vain annetulla luvalla ja epäonnistuminen ei
+    // ajasta uutta yritystä (seuraava laukaisin on näkyviin paluu,
+    // automaattisynkka tai käyttäjän toiminto).
+    function scheduleGoogleDriveTokenRenewal() {
+      clearTimeout(googleDriveTokenRenewalTimer);
+      googleDriveTokenRenewalTimer = null;
+      if (!googleDriveConsentGranted || !googleDriveAccessToken) return;
+      const delay = googleTokenRenewalDelayMs(googleDriveTokenExpiresAt, Date.now());
+      googleDriveTokenRenewalTimer = setTimeout(() => {
+        googleDriveTokenRenewalTimer = null;
+        void renewGoogleDriveTokenSilently("timer");
+      }, delay);
+    }
+
+    async function renewGoogleDriveTokenSilently(reason = "background") {
+      if (googleDriveTokenIsValid() && reason !== "unauthorized") return true;
+      if (!googleDriveConsentGranted || !googleDriveClientId) return false;
+      if (!/^https:$/i.test(location.protocol) && !/^http:$/.test(location.protocol)) return false;
+      if (googleDriveTokenRenewalPromise) return googleDriveTokenRenewalPromise;
+      googleDriveTokenRenewalPromise = (async () => {
+        try {
+          await requestGoogleAccessToken({
+            scope: "https://www.googleapis.com/auth/drive",
+            service: "Google Drive",
+            background: true,
+            setClient: client => { googleDriveTokenClient = client; },
+            applyToken: applyGoogleDriveToken,
+            markConsentGranted: response => rememberGoogleConsent("drive", response)
+          });
+          updateGoogleDriveStatus();
+          return true;
+        } catch (error) {
+          console.warn("Drive-tokenin hiljainen uusiminen odottaa:", error?.message || error);
+          updateGoogleDriveStatus();
+          return false;
+        } finally {
+          googleDriveTokenRenewalPromise = null;
+        }
+      })();
+      return googleDriveTokenRenewalPromise;
+    }
+
+    async function renewGmailTokenSilently() {
+      if (gmailTokenIsValid()) return true;
+      if (!gmailConsentGranted || !googleDriveClientId) return false;
+      if (!/^https:$/i.test(location.protocol) && !/^http:$/.test(location.protocol)) return false;
+      if (gmailTokenRenewalPromise) return gmailTokenRenewalPromise;
+      gmailTokenRenewalPromise = (async () => {
+        try {
+          await requestGoogleAccessToken({
+            scope: "https://www.googleapis.com/auth/gmail.readonly",
+            service: "Gmail",
+            includeGrantedScopes: false,
+            background: true,
+            setClient: client => { gmailTokenClient = client; },
+            applyToken: response => {
+              gmailAccessToken = response.access_token;
+              gmailTokenExpiresAt = Date.now() + Math.max(60, Number(response.expires_in) || 3600) * 1000;
+            },
+            markConsentGranted: response => rememberGoogleConsent("gmail", response)
+          });
+          return true;
+        } catch (error) {
+          console.warn("Gmail-tokenin hiljainen uusiminen odottaa:", error?.message || error);
+          return false;
+        } finally {
+          gmailTokenRenewalPromise = null;
+        }
+      })();
+      return gmailTokenRenewalPromise;
+    }
+
     async function connectGoogleDrive() {
       captureGoogleDriveConfigFromInputs();
       if (!googleDriveClientId || !googleDriveClientId.endsWith(".apps.googleusercontent.com")) {
@@ -3497,24 +3718,17 @@
       if (!/^https:$/i.test(location.protocol) && !/^http:$/.test(location.protocol)) {
         throw new Error("Google Drive -kirjautuminen toimii julkaistulla HTTPS-sivulla, ei suoraan tiedostosta avatussa versiossa.");
       }
-      await waitForGoogleGlobal(() => !!window.google?.accounts?.oauth2, "Google-kirjautuminen");
-      updateGoogleDriveStatus("Avataan Google-tilin valinta…");
-      await new Promise((resolve, reject) => {
-        googleDriveTokenClient = google.accounts.oauth2.initTokenClient({
-          client_id: googleDriveClientId,
-          scope: "https://www.googleapis.com/auth/drive",
-          callback: response => {
-            if (response?.error || !response?.access_token) {
-              reject(new Error(response?.error_description || response?.error || "Google Drive -käyttöoikeutta ei saatu."));
-              return;
-            }
-            googleDriveAccessToken = response.access_token;
-            googleDriveTokenExpiresAt = Date.now() + Math.max(60, Number(response.expires_in) || 3600) * 1000;
-            resolve();
-          },
-          error_callback: error => reject(Object.assign(new Error(googleSignInErrorText(error, "Google Drive")), { code: error?.type || "GOOGLE_SIGN_IN_FAILED", googleErrorType: error?.type || "" }))
-        });
-        googleDriveTokenClient.requestAccessToken({ prompt: googleDriveAccessToken ? "" : "consent" });
+      // Käyttäjän käynnistämä toiminto: token haetaan ensin hiljaa
+      // ilman suostumusnäkymää; suostumus vain, jos Google vaatii
+      // vuorovaikutusta (esim. lupa vanhentunut testitilassa).
+      updateGoogleDriveStatus("Yhdistetään Google Driveen…");
+      await requestGoogleAccessToken({
+        scope: "https://www.googleapis.com/auth/drive",
+        service: "Google Drive",
+        userGesture: true,
+        setClient: client => { googleDriveTokenClient = client; },
+        applyToken: applyGoogleDriveToken,
+        markConsentGranted: response => rememberGoogleConsent("drive", response)
       });
       const rootFolder = await autoAttachGoogleDriveRoot();
       if (rootFolder) {
@@ -3581,14 +3795,31 @@
       return String(value).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
     }
 
-    async function googleDriveFetch(url, options = {}) {
-      if (!googleDriveTokenIsValid()) throw new Error("Google Drive -istunto on vanhentunut. Avaa asetukset ja yhdistä tili uudelleen.");
+    async function googleDriveFetch(url, options = {}, alreadyRetried = false) {
+      if (!googleDriveTokenIsValid()) {
+        // Vanhentunut token uusitaan ensin hiljaa taustalla; vain
+        // jos se ei onnistu, pyydetään käyttäjää yhdistämään tili.
+        const renewed = await renewGoogleDriveTokenSilently("expired");
+        if (!renewed || !googleDriveTokenIsValid()) {
+          throw new Error("Google Drive -istunto on vanhentunut. Avaa asetukset ja yhdistä tili uudelleen.");
+        }
+      }
       const headers = new Headers(options.headers || {});
       headers.set("Authorization", `Bearer ${googleDriveAccessToken}`);
       const response = await fetch(url, { ...options, headers });
       if (response.status === 401) {
         googleDriveAccessToken = "";
         googleDriveTokenExpiresAt = 0;
+        clearTimeout(googleDriveTokenRenewalTimer);
+        googleDriveTokenRenewalTimer = null;
+        const decision = googleDriveFetchRetryDecision({
+          status: response.status,
+          alreadyRetried,
+          hasStreamBody: typeof ReadableStream !== "undefined" && options.body instanceof ReadableStream
+        });
+        if (decision.retry && await renewGoogleDriveTokenSilently("unauthorized")) {
+          return googleDriveFetch(url, options, true);
+        }
         updateGoogleDriveStatus();
       }
       return response;
@@ -3991,28 +4222,31 @@
       if (!/^https:$/i.test(location.protocol) && !/^http:$/.test(location.protocol)) {
         throw new Error("Gmail-kirjautuminen toimii julkaistulla HTTPS-sivulla, ei suoraan tiedostosta avattuna.");
       }
-      await waitForGoogleGlobal(() => !!window.google?.accounts?.oauth2, "Google-kirjautuminen");
-      await new Promise((resolve, reject) => {
-        gmailTokenClient = google.accounts.oauth2.initTokenClient({
-          client_id:googleDriveClientId,
-          scope:"https://www.googleapis.com/auth/gmail.readonly",
-          include_granted_scopes:false,
-          callback:response => {
-            if (response?.error || !response?.access_token) return reject(new Error(response?.error_description || response?.error || "Gmail-lukuoikeutta ei saatu."));
-            gmailAccessToken = response.access_token;
-            gmailTokenExpiresAt = Date.now() + Math.max(60, Number(response.expires_in) || 3600) * 1000;
-            resolve();
-          },
-          error_callback:error => reject(Object.assign(new Error(googleSignInErrorText(error, "Gmail")), { code: error?.type || "GOOGLE_SIGN_IN_FAILED", googleErrorType: error?.type || "" }))
-        });
-        gmailTokenClient.requestAccessToken({ prompt:gmailAccessToken ? "" : "consent" });
+      // Sama malli kuin Drivessa: ensin hiljaa, suostumus vain
+      // vuorovaikutusta vaativassa virheessä käyttäjän toiminnossa.
+      await requestGoogleAccessToken({
+        scope: "https://www.googleapis.com/auth/gmail.readonly",
+        service: "Gmail",
+        includeGrantedScopes: false,
+        userGesture: true,
+        setClient: client => { gmailTokenClient = client; },
+        applyToken: response => {
+          gmailAccessToken = response.access_token;
+          gmailTokenExpiresAt = Date.now() + Math.max(60, Number(response.expires_in) || 3600) * 1000;
+        },
+        markConsentGranted: response => rememberGoogleConsent("gmail", response)
       });
     }
 
-    async function gmailApi(path) {
-      if (!gmailTokenIsValid()) await connectGmail();
+    async function gmailApi(path, alreadyRetried = false) {
+      if (!gmailTokenIsValid() && !await renewGmailTokenSilently()) await connectGmail();
       const response = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/${path}`, { headers:{ Authorization:`Bearer ${gmailAccessToken}` } });
-      if (response.status === 401) { gmailAccessToken = ""; gmailTokenExpiresAt = 0; }
+      if (response.status === 401) {
+        gmailAccessToken = "";
+        gmailTokenExpiresAt = 0;
+        const decision = googleDriveFetchRetryDecision({ status: response.status, alreadyRetried });
+        if (decision.retry && await renewGmailTokenSilently()) return gmailApi(path, true);
+      }
       if (!response.ok) throw new Error(`Gmail-haku epäonnistui (${response.status}): ${await response.text()}`);
       return await response.json();
     }
@@ -5088,12 +5322,29 @@
       googleDriveFolderId = "";
       googleDriveFolderName = "";
       googleDriveLastSavedAt = "";
+      googleDriveConsentGranted = false;
+      gmailConsentGranted = false;
+      googleLoginHint = "";
+      clearTimeout(googleDriveTokenRenewalTimer);
+      googleDriveTokenRenewalTimer = null;
       loadAppInfoLocalState("");
       saveGoogleDriveSettings();
       if (token && window.google?.accounts?.oauth2?.revoke) google.accounts.oauth2.revoke(token, () => {});
       if (gmailToken && gmailToken !== token && window.google?.accounts?.oauth2?.revoke) google.accounts.oauth2.revoke(gmailToken, () => {});
       updateGoogleDriveStatus();
     }
+
+    // Näkyviin palattaessa vanheneva/vanhentunut token uusitaan
+    // hiljaa, jos lupa on annettu. Epäonnistuminen jää pending-
+    // tilaan tilatekstiin; suostumusikkunaa ei avata taustalla.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible") return;
+      if (driverStorageMode !== "drive-api" || !googleDriveConsentGranted || !googleDriveFolderId) return;
+      if (googleDriveTokenIsValid() && googleDriveTokenExpiresAt - Date.now() > 10 * 60 * 1000) return;
+      void renewGoogleDriveTokenSilently("visibility").then(renewed => {
+        if (renewed) scheduleDriverAutoSyncCheck();
+      });
+    });
 
     window.addEventListener("online", () => {
       if (driverStorageMode === "local-folder") {
@@ -6666,6 +6917,13 @@
           if ((autoState.attemptedThresholds || []).includes(threshold)) return false;
           autoState.attemptedThresholds = [...(autoState.attemptedThresholds || []), threshold];
           saveDriverAutoSyncState(autoState);
+        }
+        // Automaattisynkan yhteydessä vanhentunut token uusitaan
+        // ensin hiljaa taustalla (v2.42); suostumusikkunaa ei
+        // avata. Jos uusinta ei onnistu, päätös jää pending-tilaan
+        // kuten ennenkin ja banneri jää manuaaliseksi.
+        if (driverStorageMode === "drive-api" && !googleDriveTokenIsValid() && googleDriveConsentGranted) {
+          await renewGoogleDriveTokenSilently("auto-sync");
         }
         const decision = driverAutoSyncDecision({
           trigger,
@@ -12562,7 +12820,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.41");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.42");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
