@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.36</title>
+  <title>Lähetejako v2.37</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <style>
@@ -901,7 +901,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.36</div>
+      <div style="font-weight:600; color:var(--text);">v2.37</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1546,6 +1546,8 @@
         <strong>Päivätilan synkronointi</strong>
         <div class="modal-file-meta" style="margin:.35rem 0 .65rem;">Hae toisella laitteella Driveen tallennetut kuittaukset, varaumatekstit, lastausmerkinnät ja ajojärjestys tälle laitteelle. Sama painike löytyy myös kuljetusvaiheen asiakaskortista navigoinnin alta.</div>
         <button class="btn btn-secondary" id="btnImportDriverDaySyncSettings" data-driver-day-sync-import type="button" style="width:100%;justify-content:center;">🔄 Hae kuittaukset Drivesta</button>
+        <button class="btn btn-secondary" id="btnRestorePreDaySyncBackup" type="button" style="width:100%;justify-content:center;margin-top:.5rem;" hidden>↩️ Palauta työtila ennen viimeistä synkronointia</button>
+        <div id="driverPreDaySyncBackupInfo" class="modal-file-meta" style="margin-top:.35rem;"></div>
         <div id="driverSettingsDaySyncStatus" data-driver-day-sync-status class="modal-file-meta" role="status" aria-live="polite" style="margin-top:.5rem;">Päivätila: tabletilla tehty Drive-tallennus vie kuittaukset Driveen. Puhelimessa ne haetaan ”Hae kuittaukset Drivesta” -painikkeella.</div>
       </div>
       <div class="modal-fields">
@@ -1802,7 +1804,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.36 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.37 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script>
@@ -2465,7 +2467,7 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
-    const DRIVER_APP_VERSION = "2.36";
+    const DRIVER_APP_VERSION = "2.37";
     // What's new -popup (v2.34): jokainen julkaisu lisää tähän oman
     // merkintänsä selkokielellä. Popup näytetään kerran per versio
     // sovelluksen avautuessa; kuittaus tallentaa nähdyn version
@@ -2474,6 +2476,15 @@
     // funktiossa. Ilman merkintää popupia ei näytetä.
     const WHATS_NEW_SEEN_STORAGE_KEY = "lahetejako_whats_new_seen_version";
     const WHATS_NEW_ENTRIES = [
+      {
+        version: "2.37",
+        intro: "Sovellus päivittyi versioon 2.37. Tärkeä varoitus synkronoinnista — tämä ikkuna näytetään vain kerran.",
+        items: [
+          "Älä paina Synkronoi-painiketta vanhalla päivätilalla: jos Driven päivätila on vanhempi kuin tämän laitteen kuittaukset, sovellus varoittaa nyt selkeästi, kuinka monta kuittausta katoaisi. Peruuta silloin ja tallenna ensin Driveen tältä laitteelta.",
+          "Ennen päivätilan tuontia tämän laitteen työtila varmuuskopioidaan automaattisesti. Varmuuskopion voi palauttaa asetuksista Päivätilan synkronointi -kohdasta.",
+          "Jos kuittauksia on jo kadonnut synkronoinnissa, älä paina Synkronoi, Tallenna Driveen tai Päivän päätös uudelleen, vaan ota yhteys Teemuun/Jeevesiin."
+        ]
+      },
       {
         version: "2.36",
         intro: "Sovellus päivittyi versioon 2.36. Tässä tärkein muutos selkokielellä — tämä ikkuna näytetään vain kerran.",
@@ -6597,6 +6608,10 @@
           updateDriverDaySyncStatus("Päivätilan tuonti keskeytettiin. Paikalliset muutokset säilyivät ennallaan.");
           return false;
         }
+        // v2.37: varmuuskopioi paikallinen työtila ennen tuontia.
+        // Jos varmuuskopio epäonnistuu, tuontia ei tehdä lainkaan,
+        // ettei kuittauksia voi menettää palautusmahdollisuutta.
+        await putDriverSessionRecord(buildDriverSessionRecord("pre-day-sync-import"));
         const currentStop = driverTransportStops()[driverTransportIndex] || null;
         const currentKey = currentStop ? driverDaySyncStopKey(currentStop) : "";
         const summary = applyDriverDaySyncPayload(driverRouteState, remote);
@@ -6636,6 +6651,7 @@
         ].filter(Boolean);
         updateDriverDaySyncStatus(`Kuittaukset haettu Drivesta: ${summary.confirmed} kuitattua, ${summary.matched} keikkaa yhdistetty${warnings.length ? `. Huomio: ${warnings.join("; ")}.` : "."}`);
         showDriverSaveNotice("Kuittaukset haettu Drivesta.", "success");
+        void refreshPreDaySyncBackupButton();
         return true;
       } catch (error) {
         if (googlePopupBlockedError(error)) {
@@ -6647,6 +6663,38 @@
       } finally {
         setDriverDaySyncImportBusy(false);
       }
+    }
+
+    async function refreshPreDaySyncBackupButton() {
+      const button = document.getElementById("btnRestorePreDaySyncBackup");
+      const info = document.getElementById("driverPreDaySyncBackupInfo");
+      if (!button) return;
+      const snapshot = await readDriverSessionRecord("pre-day-sync-import");
+      const hasSnapshot = !!(snapshot?.files?.length || snapshot?.routeState);
+      button.hidden = !hasSnapshot;
+      if (info) {
+        if (hasSnapshot) {
+          const stops = snapshot.routeState?.ordered || [];
+          const confirmed = stops.filter(stop => stop.confirmation).length;
+          const when = snapshot.updatedAt
+            ? new Intl.DateTimeFormat("fi-FI", { hour: "2-digit", minute: "2-digit" }).format(new Date(snapshot.updatedAt))
+            : "";
+          info.textContent = `Varmuuskopio ennen viimeistä synkronointia${when ? ` klo ${when}` : ""}: ${stops.length} keikkaa, kuitattu ${confirmed}. Palautus korvaa nykyisen työtilan.`;
+        } else {
+          info.textContent = "";
+        }
+      }
+    }
+    async function restorePreDaySyncBackup() {
+      const snapshot = await readDriverSessionRecord("pre-day-sync-import");
+      if (!snapshot?.files?.length && !snapshot?.routeState) {
+        await refreshPreDaySyncBackupButton();
+        return;
+      }
+      if (!confirm("Palautetaanko työtila ennen viimeistä synkronointia nykyisen työtilan tilalle? Nykyiset merkinnät korvautuvat varmuuskopion tilalla.")) return;
+      await applyDriverSessionRecord(snapshot, "Työtila ennen synkronointia palautettiin.");
+      await saveDriverSessionNow().catch(error => console.warn("Palautetun työtilan tallennus epäonnistui:", error));
+      updateDriverDaySyncStatus("Työtila ennen viimeistä synkronointia palautettu. Tallenna Driveen, kun haluat viedä kuittaukset Driveen.");
     }
 
     async function maintainClaudeInstructionsFile() {
@@ -9637,6 +9685,33 @@
       });
     }
 
+    // Kuinka paljon paikallista etenemistä Driven tilan tuonti
+    // hävittäisi (v2.37). Vertailu syncKey-avaimella pysähdyksittäin:
+    // paikallinen kuittaus/varauma/lastausmerkintä, jota Driven
+    // tilassa ei ole (tai joka on siellä tyhjä), katoaisi tuonnissa.
+    function driverDaySyncProgressLoss(localPayload, remote) {
+      const remoteByKey = new Map((Array.isArray(remote?.stops) ? remote.stops : [])
+        .map(stop => [String(stop?.syncKey || ""), stop]));
+      let lostConfirmations = 0;
+      let lostNotes = 0;
+      let localConfirmed = 0;
+      let remoteConfirmed = 0;
+      (Array.isArray(remote?.stops) ? remote.stops : []).forEach(stop => {
+        if (String(stop?.progress?.confirmation || "").trim()) remoteConfirmed++;
+      });
+      (Array.isArray(localPayload?.stops) ? localPayload.stops : []).forEach(stop => {
+        const local = stop?.progress || {};
+        const remoteProgress = remoteByKey.get(String(stop?.syncKey || ""))?.progress || {};
+        if (String(local.confirmation || "").trim()) {
+          localConfirmed++;
+          if (!String(remoteProgress.confirmation || "").trim()) lostConfirmations++;
+        }
+        if (String(local.reservations || "").trim() && !String(remoteProgress.reservations || "").trim()) lostNotes++;
+        if (String(local.loadingNote || "").trim() && !String(remoteProgress.loadingNote || "").trim()) lostNotes++;
+      });
+      return { lostConfirmations, lostNotes, localConfirmed, remoteConfirmed };
+    }
+
     function driverDaySyncImportDecision(options = {}) {
       const remote = options.remote || null;
       const localPayload = options.localPayload || {};
@@ -9657,6 +9732,26 @@
           message: "Driven päivätila on vanhempi kuin tällä laitteella jo synkronoitu tila. Tuonti estettiin.",
           remoteHash,
           localHash
+        };
+      }
+      // v2.37: tuonti ei saa koskaan hiljaa hävittää paikallisia
+      // kuittauksia/merkintöjä, joita Driven (mahdollisesti
+      // vanhemmassa) tilassa ei ole — ei edes silloin, kun
+      // synkronointipiste näyttäisi olevan kunnossa. Oletus on
+      // säilyttää enemmän kuittauksia sisältävä paikallinen tila;
+      // korvaus vaatii nimenomaisen vahvistuksen määrineen.
+      const loss = driverDaySyncProgressLoss(localPayload, remote);
+      if (loss.lostConfirmations > 0 || loss.lostNotes > 0) {
+        const parts = [];
+        if (loss.lostConfirmations > 0) parts.push(`${loss.lostConfirmations} kuittausta`);
+        if (loss.lostNotes > 0) parts.push(`${loss.lostNotes} varauma-/lastausmerkintää`);
+        return {
+          action: "confirm",
+          reason: "local-progress-would-be-lost",
+          message: `VAROITUS: Driven päivätila on vanhempi kuin tämän laitteen tila. Tuonti hävittäisi tältä laitteelta ${parts.join(" ja ")} (tällä laitteella ${loss.localConfirmed} kuitattua, Drivessa ${loss.remoteConfirmed}). Peruuta ja tallenna ensin Driveen tältä laitteelta, jos haluat säilyttää kuittaukset. Korvataanko paikallinen tila silti Driven tilalla?`,
+          remoteHash,
+          localHash,
+          loss
         };
       }
       const localDirty = !!lastSyncedHash && localHash !== lastSyncedHash;
@@ -10709,6 +10804,8 @@
     driverOrderUndoButton.addEventListener("click", undoDriverMove);
     btnDriverRouteJsonUpdate?.addEventListener("click", () => { void updateDriverRouteJsonFromButton(); });
     btnImportDriverDaySync?.addEventListener("click", () => { void importDriverDaySyncFromDrive(); });
+    document.getElementById("btnRestorePreDaySyncBackup")?.addEventListener("click", () => { void restorePreDaySyncBackup(); });
+    void refreshPreDaySyncBackupButton();
     document.getElementById("btnImportDriverDaySyncSettings")?.addEventListener("click", () => { void importDriverDaySyncFromDrive(); });
     document.getElementById("btnCopyClaudeInstructions")?.addEventListener("click", () => { void copyClaudeInstructions(); });
     driverDeleteUndoButton.addEventListener("click", undoDriverDelete);
@@ -11633,7 +11730,7 @@
     }
 
     function driverCleanupSessionKeysToDelete(keys) {
-      return (keys || []).filter(key => key && key !== "previous-day");
+      return (keys || []).filter(key => key && key !== "previous-day" && key !== "pre-day-sync-import");
     }
 
     function driverCleanupGeoKeysToDelete(keys, geocoderVersion) {
@@ -11728,7 +11825,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.36");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.37");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
