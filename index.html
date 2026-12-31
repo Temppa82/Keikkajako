@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.35</title>
+  <title>Lähetejako v2.36</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <style>
@@ -901,7 +901,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.35</div>
+      <div style="font-weight:600; color:var(--text);">v2.36</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1802,7 +1802,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.35 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.36 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script>
@@ -2465,7 +2465,7 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
-    const DRIVER_APP_VERSION = "2.35";
+    const DRIVER_APP_VERSION = "2.36";
     // What's new -popup (v2.34): jokainen julkaisu lisää tähän oman
     // merkintänsä selkokielellä. Popup näytetään kerran per versio
     // sovelluksen avautuessa; kuittaus tallentaa nähdyn version
@@ -2474,6 +2474,15 @@
     // funktiossa. Ilman merkintää popupia ei näytetä.
     const WHATS_NEW_SEEN_STORAGE_KEY = "lahetejako_whats_new_seen_version";
     const WHATS_NEW_ENTRIES = [
+      {
+        version: "2.36",
+        intro: "Sovellus päivittyi versioon 2.36. Tässä tärkein muutos selkokielellä — tämä ikkuna näytetään vain kerran.",
+        items: [
+          "Kauppakeskuksen yleinen pääsyohje näkyy nyt myös liikekohtaisessa kohteessa, jos kohteella ei ole omaa ohjetta. Esimerkiksi Kaaren yleisohje näkyy Kaaren liikkeiden kohdalla.",
+          "Kohteen oma ohje menee aina edelle — yleisohje näytetään vain, kun omaa ei ole, ja se on merkitty erikseen yleisohjeeksi.",
+          "Sinun ei tarvitse tehdä mitään — muutos on vain näytössä."
+        ]
+      },
       {
         version: "2.35",
         intro: "Sovellus päivittyi versioon 2.35. Tässä tärkein muutos selkokielellä — tämä ikkuna näytetään vain kerran.",
@@ -4251,6 +4260,37 @@
       return bestScore >= 650 ? best : null;
     }
 
+    // Saman osoitteen yleisohje (v2.36): kauppakeskuksen yleinen
+    // merkintä (esim. "Kauppakeskus Kaari", Kantelettarentie 1) ei
+    // täsmää liikekohtaiseen kohteeseen nimen/asiakasnumeron perusteella,
+    // koska osoitealias antaa pisteitä vain samalla yritysnimellä.
+    // Yleisohje haetaan erikseen pelkällä tarkalla katuosoitteella +
+    // postinumerolla ja näytetään vain, kun kohteella ei ole omaa
+    // ohjetta. Pelkkä postinumero tai kadunnimi ilman numeroa ei riitä.
+    function findAppInfoGeneralAddressInfo(data, identity, ownCustomerId = "") {
+      const customers = normalizeAppInfoDatabase(data).customers;
+      const addressAliases = (identity?.aliases || []).filter(alias => {
+        if (!String(alias).startsWith("address:")) return false;
+        const street = String(alias).slice("address:".length).split("|")[0] || "";
+        const postal = String(alias).split("|")[1] || "";
+        return /\d/.test(street) && /^\d{5}$/.test(postal);
+      });
+      if (!addressAliases.length) return null;
+      const incomingCompany = normalizedCustomerText(identity?.company || "");
+      for (const customer of Object.values(customers)) {
+        if (!customer || customer.id === ownCustomerId) continue;
+        if (normalizedCustomerText(customer.company || "") === incomingCompany) continue;
+        const stored = new Set(Array.isArray(customer.identityAliases) ? customer.identityAliases : []);
+        if (!addressAliases.some(alias => stored.has(alias))) continue;
+        const entries = Array.isArray(customer.infoEntries) ? customer.infoEntries.filter(entry => entry && (entry.note || entry.doorCode || entry.phone)) : [];
+        if (!entries.length && (customer.info || customer.unloadingInstructions)) {
+          entries.push({ id:`general-${customer.id}`, contactName:"", phone:customer.phone || "", doorCode:customer.doorCode || "", note:customer.unloadingInstructions || customer.info || "", createdBy:"", createdAt:customer.updatedAt || "" });
+        }
+        if (entries.length) return { company:customer.company || "", entries };
+      }
+      return null;
+    }
+
     function ensureAppInfoCustomer(data, identity) {
       const database = normalizeAppInfoDatabase(data);
       let customer = findAppInfoCustomer(database, identity);
@@ -4867,13 +4907,18 @@
 
     function renderCustomerInfo(data) {
       const entries = Array.isArray(data?.entries) ? data.entries : [];
-      customerInfoList.innerHTML = entries.length ? entries.slice().reverse().map(entry => `<div class="customer-info-group">
+      const general = !entries.length && data?.generalInfo?.entries?.length ? data.generalInfo : null;
+      const generalHtml = general ? `<div class="customer-info-group"><h4>🏬 Saman osoitteen yleisohje${general.company ? `: ${escapeHtml(general.company)}` : ""}</h4>${general.entries.slice().reverse().map(entry => `
+        ${entry.phone ? `<div class="customer-info-entry"><strong>Puhelin:</strong> <a href="tel:${escapeHtml(String(entry.phone).replace(/[^+\d]/g, ""))}">${escapeHtml(entry.phone)}</a></div>` : ""}
+        ${entry.doorCode ? `<div class="customer-info-entry"><strong>Ovikoodi / kulku:</strong> ${escapeHtml(entry.doorCode)}</div>` : ""}
+        ${entry.note ? `<div class="customer-info-entry"><strong>Lisätieto:</strong> ${escapeHtml(entry.note)}</div>` : ""}`).join("")}</div>` : "";
+      customerInfoList.innerHTML = (entries.length ? entries.slice().reverse().map(entry => `<div class="customer-info-group">
         ${entry.contactName ? `<h4>${escapeHtml(entry.contactName)}</h4>` : ""}
         ${entry.phone ? `<div class="customer-info-entry"><strong>Puhelin:</strong> <a href="tel:${escapeHtml(String(entry.phone).replace(/[^+\d]/g, ""))}">${escapeHtml(entry.phone)}</a></div>` : ""}
         ${entry.doorCode ? `<div class="customer-info-entry"><strong>Ovikoodi / kulku:</strong> ${escapeHtml(entry.doorCode)}</div>` : ""}
         ${entry.note ? `<div class="customer-info-entry"><strong>Lisätieto:</strong> ${escapeHtml(entry.note)}</div>` : ""}
         <small>${escapeHtml(entry.createdBy || "Käyttäjä")} · ${escapeHtml(entry.createdAt ? new Date(entry.createdAt).toLocaleString("fi-FI") : "")}</small>
-      </div>`).join("") : `<div class="modal-file-meta">Tälle kohteelle ei ole vielä lisätietoja.</div>`;
+      </div>`).join("") : (generalHtml || `<div class="modal-file-meta">Tälle kohteelle ei ole vielä lisätietoja.</div>`));
     }
 
     async function openCustomerInfo(stop) {
@@ -4931,7 +4976,11 @@
       const customer = findAppInfoCustomer(appInfoDatabase, identity);
       const entries = Array.isArray(customer?.infoEntries) ? customer.infoEntries : [];
       const unique = new Map(entries.map(entry => [entry.id || JSON.stringify(entry), entry]));
-      return {version:2, key:identity.key, address:identity.address, recipient:identity.recipient, entries:[...unique.values()].sort((a,b) => String(a.createdAt).localeCompare(String(b.createdAt))), photos:normalizeCustomerPhotos(customer?.photos)};
+      const ownEntries = [...unique.values()].sort((a,b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+      // Kohteen oma ohje menee aina edelle; saman osoitteen yleisohje
+      // (esim. kauppakeskus) näytetään vain ilman omaa ohjetta (v2.36).
+      const generalInfo = ownEntries.length ? null : findAppInfoGeneralAddressInfo(appInfoDatabase, identity, customer?.id || "");
+      return {version:2, key:identity.key, address:identity.address, recipient:identity.recipient, entries:ownEntries, generalInfo, photos:normalizeCustomerPhotos(customer?.photos)};
     }
 
     async function saveCustomerInfo() {
@@ -11679,7 +11728,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.35");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.36");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
