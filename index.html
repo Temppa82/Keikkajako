@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.33</title>
+  <title>Lähetejako v2.34</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <style>
@@ -313,7 +313,7 @@
       font-size: 0.95rem;
     }
     .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; flex-wrap: wrap; }
-    /* What's new -popup (v2.33): näytetään kerran per versio. */
+    /* What's new -popup (v2.34): näytetään kerran per versio. */
     .whats-new-overlay { z-index: 1100; }
     .whats-new-modal { max-width: min(620px, 96vw); }
     .whats-new-intro { color: var(--muted); margin-bottom: 0.9rem; line-height: 1.45; }
@@ -900,7 +900,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.33</div>
+      <div style="font-weight:600; color:var(--text);">v2.34</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1360,6 +1360,18 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="weeklyFeedbackModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="weeklyFeedbackTitle">
+      <h3 id="weeklyFeedbackTitle">🎧 Viikkopalaute</h3>
+      <p class="modal-file-meta">Jeevesin viikkopalaute on valmis. <strong>Palaute kuunnellaan ainoastaan kerran</strong> — kun toisto alkaa, sitä ei voi kuunnella uudelleen. Kuuntele rauhassa loppuun.</p>
+      <div class="whats-new-actions">
+        <button class="btn btn-secondary" id="weeklyFeedbackClose" type="button">Sulje kuuntelematta</button>
+        <button class="btn btn-primary" id="weeklyFeedbackPlay" type="button">🎧 Kuuntele palaute (kerran)</button>
+      </div>
+      <div id="weeklyFeedbackStatus" class="modal-file-meta" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="dispatcherSettingsModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dispatcherSettingsTitle" style="max-width:min(1040px,97vw);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;">
@@ -1789,7 +1801,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.33 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.34 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script>
@@ -2452,8 +2464,8 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
-    const DRIVER_APP_VERSION = "2.33";
-    // What's new -popup (v2.33): jokainen julkaisu lisää tähän oman
+    const DRIVER_APP_VERSION = "2.34";
+    // What's new -popup (v2.34): jokainen julkaisu lisää tähän oman
     // merkintänsä selkokielellä. Popup näytetään kerran per versio
     // sovelluksen avautuessa; kuittaus tallentaa nähdyn version
     // laitteelle. Jos päivitys vaatii kuljettajan toimenpiteen, lisää
@@ -2462,12 +2474,12 @@
     const WHATS_NEW_SEEN_STORAGE_KEY = "lahetejako_whats_new_seen_version";
     const WHATS_NEW_ENTRIES = [
       {
-        version: "2.33",
-        intro: "Sovellus päivittyi versioon 2.33. Tässä tärkein muutos selkokielellä — tämä ikkuna näytetään vain kerran.",
+        version: "2.34",
+        intro: "Sovellus päivittyi versioon 2.34. Tässä tärkein muutos selkokielellä — tämä ikkuna näytetään vain kerran.",
         items: [
-          "Muselle vietävä reitti-JSON sisältää nyt jokaiselle pysähdykselle odotetun kellonajan ja arvion paluuajasta.",
-          "Arvio perustuu aamun aloituskirjaukseesi, jos teit sen; muuten oletukseen kuormaus klo 6.00 ja liikenteeseen klo 7.00. Peruste näkyy JSONissa.",
-          "Sinun ei tarvitse tehdä mitään — ajat lasketaan automaattisesti reitin latauksessa ja muutoksissa."
+          "Viikon viimeisen työpäivän Päivän päätöksen jälkeen sovellus voi tarjota Jeevesin viikkopalautteen ääniviestinä (kokeilu ensin Teemulla ja Petrillä).",
+          "Palaute kuunnellaan ainoastaan kerran: kun toisto alkaa, sitä ei voi kuunnella uudelleen. Kuuntele siis rauhassa loppuun.",
+          "Jos palautetta ei löydy tai yhteys ei toimi, päivä päätetään silti normaalisti — sinun ei tarvitse tehdä mitään."
         ]
       }
     ];
@@ -2478,6 +2490,79 @@
       // Ensimmäisellä asennuskerralla seenVersion on tyhjä: nykyiset
       // uutuudet näytetään kerran, kuittaus tallentaa version.
       return seenVersion !== currentVersion && !!whatsNewEntryForVersion(currentVersion, entries);
+    }
+    // Viikkopalaute (v2.34): Jeeves tallentaa äänipalautteen Driveen
+    // Rahtikirjat/AppInfo/viikkopalaute/<Kuljettaja>-<vuosi>-W<viikko>.mp3
+    // ja sovellus tarjoaa sen Päivän päätöksen jälkeen viikon viimeisenä
+    // työpäivänä. Kokeilu vain Teemulla ja Petrillä, kuuntelu kerran.
+    const WEEKLY_FEEDBACK_LISTENED_STORAGE_KEY = "lahetejako_weekly_feedback_listened_v1";
+    function weeklyFeedbackDriverAllowed(driverName) {
+      return ["teemu", "petri", "pete"].includes(String(driverName || "").trim().toLocaleLowerCase("fi"));
+    }
+    function weeklyFeedbackIsoWeekKey(isoDate) {
+      const date = new Date(`${isoDate}T00:00:00Z`);
+      if (Number.isNaN(date.getTime())) return "";
+      const day = date.getUTCDay() || 7;
+      date.setUTCDate(date.getUTCDate() + 4 - day);
+      const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+      const week = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+      return `${date.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+    }
+    function weeklyFeedbackFileName(driverName, isoDate) {
+      const name = String(driverName || "").trim();
+      const weekKey = weeklyFeedbackIsoWeekKey(isoDate);
+      return name && weekKey ? `${name}-${weekKey}.mp3` : "";
+    }
+    function weeklyFeedbackListenedKey(driverName, isoDate) {
+      const name = String(driverName || "").trim().toLocaleLowerCase("fi");
+      const weekKey = weeklyFeedbackIsoWeekKey(isoDate);
+      return name && weekKey ? `${name}|${weekKey}` : "";
+    }
+    function finnishHolidayIsoDates(year) {
+      const iso = (month, day) => `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const holidays = new Set([iso(1,1), iso(1,6), iso(5,1), iso(12,6), iso(12,24), iso(12,25), iso(12,26)]);
+      // Pääsiäinen (Gaussin algoritmi): pitkäperjantai ja 2. pääsiäispäivä.
+      const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+      const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const easterMonth = Math.floor((h + l - 7 * m + 114) / 31);
+      const easterDay = ((h + l - 7 * m + 114) % 31) + 1;
+      const easter = new Date(Date.UTC(year, easterMonth - 1, easterDay));
+      const addDays = (base, days) => new Date(base.getTime() + days * 86400000).toISOString().slice(0, 10);
+      holidays.add(addDays(easter, -2));
+      holidays.add(addDays(easter, 1));
+      holidays.add(addDays(easter, 39));
+      // Juhannusaatto (perjantai 19.–25.6.) ja juhannuspäivä (lauantai 20.–26.6.).
+      for (let day = 19; day <= 25; day++) {
+        if (new Date(Date.UTC(year, 5, day)).getUTCDay() === 5) { holidays.add(iso(6, day)); holidays.add(iso(6, day + 1)); }
+      }
+      // Pyhäinpäivä (lauantai 31.10.–6.11.).
+      for (let offset = 0; offset <= 6; offset++) {
+        const date = new Date(Date.UTC(year, 9, 31 + offset));
+        if (date.getUTCDay() === 6) holidays.add(date.toISOString().slice(0, 10));
+      }
+      return holidays;
+    }
+    function weeklyFeedbackIsLastWorkday(isoDate) {
+      const date = new Date(`${isoDate}T12:00:00Z`);
+      if (Number.isNaN(date.getTime())) return false;
+      const weekday = date.getUTCDay();
+      if (weekday < 1 || weekday > 5) return false;
+      const holidays = new Set([...finnishHolidayIsoDates(date.getUTCFullYear()), ...finnishHolidayIsoDates(date.getUTCFullYear() + 1)]);
+      if (holidays.has(isoDate)) return false;
+      for (let day = weekday + 1; day <= 5; day++) {
+        const later = new Date(date.getTime() + (day - weekday) * 86400000).toISOString().slice(0, 10);
+        if (!holidays.has(later)) return false;
+      }
+      return true;
+    }
+    function weeklyFeedbackShouldOffer(driverName, isoDate, listenedKeys) {
+      if (!weeklyFeedbackDriverAllowed(driverName)) return false;
+      if (!weeklyFeedbackIsLastWorkday(isoDate)) return false;
+      const key = weeklyFeedbackListenedKey(driverName, isoDate);
+      return !!key && !(Array.isArray(listenedKeys) && listenedKeys.includes(key));
     }
     const MAX_DRIVER_PHOTO_BYTES = 25 * 1024 * 1024;
     const MAX_RESERVATION_PHOTOS = 4;
@@ -11123,6 +11208,7 @@
         return;
       }
       const pamarkDraft = pamarkDraftFromWorkspace(driverArchiveDate || driverServiceDate);
+      weeklyFeedbackPendingServiceDate = driverArchiveDate || driverServiceDate;
       await finishDriverDayAndOpenNewDay();
       driverDayEndInProgress = false;
       btnFinishDriverLoad.disabled = false;
@@ -11490,7 +11576,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.33");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.34");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
@@ -12459,9 +12545,82 @@
       } catch (_) { /* Esitäyttö on valinnainen. */ }
     }
 
+    // Viikkopalaute (v2.34): eristetty tarkistus Päivän päätöksen ja
+    // Pamark-lomakkeen jälkeen. Mikään virhe ei estä päivän päätöstä
+    // eikä näy käyttäjälle; puuttuva tiedosto tai vanhentunut token
+    // ohitetaan hiljaa ilman kirjautumisikkunaa.
+    let weeklyFeedbackPendingServiceDate = "";
+    let weeklyFeedbackOffer = null;
+    function weeklyFeedbackListenedKeys() {
+      try {
+        const stored = JSON.parse(localStorage.getItem(WEEKLY_FEEDBACK_LISTENED_STORAGE_KEY) || "[]");
+        return Array.isArray(stored) ? stored.filter(key => typeof key === "string") : [];
+      } catch (_) { return []; }
+    }
+    function weeklyFeedbackMarkListened(key) {
+      try {
+        const keys = weeklyFeedbackListenedKeys();
+        if (!keys.includes(key)) keys.push(key);
+        localStorage.setItem(WEEKLY_FEEDBACK_LISTENED_STORAGE_KEY, JSON.stringify(keys.slice(-60)));
+      } catch (_) { /* Merkintä on silti tehty muistissa tälle istunnolle. */ }
+    }
+    async function maybeOfferWeeklyFeedback(serviceDate) {
+      try {
+        if (!weeklyFeedbackShouldOffer(driverName, serviceDate, weeklyFeedbackListenedKeys())) return;
+        if (!googleDriveFolderId || !googleDriveTokenIsValid()) return;
+        const appInfo = await findGoogleDriveItem(googleDriveFolderId, "AppInfo", "application/vnd.google-apps.folder");
+        if (!appInfo?.id) return;
+        const folder = await findGoogleDriveItem(appInfo.id, "viikkopalaute", "application/vnd.google-apps.folder");
+        if (!folder?.id) return;
+        const fileName = weeklyFeedbackFileName(driverName, serviceDate);
+        const file = fileName ? await findGoogleDriveItem(folder.id, fileName) : null;
+        if (!file?.id) return;
+        weeklyFeedbackOffer = { fileId:file.id, listenedKey:weeklyFeedbackListenedKey(driverName, serviceDate) };
+        document.getElementById("weeklyFeedbackStatus").textContent = "";
+        document.getElementById("weeklyFeedbackPlay").disabled = false;
+        document.getElementById("weeklyFeedbackModal").classList.add("open");
+      } catch (_) { /* Palaute ohitetaan hiljaa. */ }
+    }
+    async function playWeeklyFeedbackOnce() {
+      const offer = weeklyFeedbackOffer;
+      if (!offer) return;
+      const playButton = document.getElementById("weeklyFeedbackPlay");
+      const status = document.getElementById("weeklyFeedbackStatus");
+      playButton.disabled = true;
+      try {
+        const response = await googleDriveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(offer.fileId)}?alt=media&supportsAllDrives=true`);
+        if (!response.ok) throw new Error(`Drive-haku epäonnistui (${response.status}).`);
+        const blob = await response.blob();
+        // Kertakuuntelu merkitään heti toiston alkaessa, ennen äänen
+        // käynnistystä, ettei uudelleenlataus anna toista kuuntelua.
+        weeklyFeedbackMarkListened(offer.listenedKey);
+        weeklyFeedbackOffer = null;
+        const audio = new Audio(URL.createObjectURL(blob));
+        status.textContent = "🎧 Palaute soi — tämä on ainoa kuuntelukerta.";
+        await audio.play();
+        audio.addEventListener("ended", () => {
+          status.textContent = "Palaute kuunneltu. Hyvää viikonloppua!";
+          document.getElementById("weeklyFeedbackClose").textContent = "Sulje";
+        }, { once:true });
+      } catch (_) {
+        status.textContent = "Palautetta ei voitu toistaa. Päivä on silti päätetty normaalisti.";
+        document.getElementById("weeklyFeedbackClose").textContent = "Sulje";
+      }
+    }
+    document.getElementById("weeklyFeedbackPlay").addEventListener("click", () => { void playWeeklyFeedbackOnce(); });
+    document.getElementById("weeklyFeedbackClose").addEventListener("click", () => {
+      document.getElementById("weeklyFeedbackModal").classList.remove("open");
+      weeklyFeedbackOffer = null;
+    });
+
     function closePamarkEntryModal() {
       document.getElementById("pamarkEntryModal").classList.remove("open");
       window.__lahetejakoMaybeApplyUpdate?.();
+      if (weeklyFeedbackPendingServiceDate) {
+        const serviceDate = weeklyFeedbackPendingServiceDate;
+        weeklyFeedbackPendingServiceDate = "";
+        void maybeOfferWeeklyFeedback(serviceDate);
+      }
     }
 
     async function submitPamarkEntry() {
