@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#3f4246" />
-  <title>Lähetejako v2.42</title>
+  <title>Lähetejako v2.43</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <style>
@@ -791,6 +791,17 @@
     .customer-info-entry { padding:.45rem 0; border-top:1px solid var(--border); white-space:pre-wrap; overflow-wrap:anywhere; }
     .customer-info-entry:first-of-type { border-top:0; }
     .customer-info-entry small { display:block; color:var(--muted); margin-top:.2rem; }
+    .general-info-tabs { display:grid; grid-template-columns:1fr 1fr; gap:.45rem; margin:.7rem 0; }
+    .general-info-tabs .btn[aria-selected="true"] { background:var(--primary); color:#fff; border-color:var(--primary); }
+    .general-info-card { padding:.7rem .75rem; border:1px solid var(--border); border-radius:8px; background:var(--bg); margin-bottom:.6rem; }
+    .general-info-card-head { display:flex; align-items:center; gap:.5rem; width:100%; background:none; border:0; color:var(--text); font:inherit; font-weight:800; text-align:left; padding:.2rem 0; cursor:pointer; }
+    .general-info-card-head .general-info-meta { margin-left:auto; color:var(--muted); font-weight:600; font-size:.8rem; white-space:nowrap; }
+    .general-info-actions { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.55rem; }
+    .general-info-actions .btn { min-height:38px; padding:.35rem .6rem; font-size:.85rem; }
+    .general-info-item { margin:.55rem 0 0 .7rem; padding:.55rem .65rem; border-left:3px solid var(--border); }
+    .general-info-entry { padding:.45rem 0; border-top:1px solid var(--border); white-space:pre-wrap; overflow-wrap:anywhere; }
+    .general-info-entry small { display:block; color:var(--muted); margin-top:.2rem; }
+    .general-info-form { margin-top:.8rem; padding:.75rem; border:1px solid var(--border); border-radius:8px; background:var(--bg); }
     .photo-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:.6rem; margin:.6rem 0; }
     .photo-card { border:1px solid var(--border); border-radius:8px; padding:.45rem; background:var(--bg); }
     .photo-card img { width:100%; height:110px; object-fit:cover; border-radius:6px; display:block; background:rgba(100,127,159,.18); }
@@ -903,7 +914,7 @@
     </div>
     <div id="version" style="text-align:right; font-size:0.85rem; color:var(--muted);">
       <button class="btn btn-primary" id="btnInstallApp" type="button" style="display:none; margin-bottom:0.45rem;">📲 Asenna Lähetejako</button>
-      <div style="font-weight:600; color:var(--text);">v2.42</div>
+      <div style="font-weight:600; color:var(--text);">v2.43</div>
       <div>Teemu H. Fingerroos</div>
     </div>
   </header>
@@ -1018,6 +1029,7 @@
       <div id="driverCloudActions" style="display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin-bottom:.75rem;padding:.65rem .75rem;background:var(--card);border:1px solid var(--border);border-radius:10px;">
         <button class="btn btn-primary" id="btnSaveDriverToDrive" type="button">☁️ Tallenna Driveen</button>
         <button class="btn btn-secondary" id="btnImportDriverDaySync" data-driver-day-sync-import type="button">🔄 Synkronoi kuittaukset</button>
+        <button class="btn btn-secondary" id="btnGeneralInfo" type="button" title="Yleisohjeet ja kauppakeskukset">ℹ️ Yleisohjeet</button>
         <button class="btn btn-primary" id="btnDriverDriveRetry" type="button" hidden>🔐 Kirjaudu Driveen ja jatka</button>
         <button class="btn btn-secondary" id="btnDriverRouteJsonUpdate" type="button" hidden>🔐 Kirjaudu Driveen ja päivitä reitti-JSON</button>
         <div id="driverDaySyncStatus" data-driver-day-sync-status class="driver-route-json-status" role="status" aria-live="polite">Päivätila: Synkronoi-painike yhdistää tämän laitteen ja Driven kuittaukset molempiin suuntiin — kuittauksia ei häviä, vaikka toinen tila olisi vanhempi.</div>
@@ -1722,6 +1734,37 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="generalInfoModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="generalInfoTitle" style="max-width:min(700px,96vw);">
+      <h3 id="generalInfoTitle">ℹ️ Yleisohjeet</h3>
+      <p class="driver-upload-intro">Yhteiset ohjeet kaikille kuljettajille. Muutokset tallentuvat laitteelle heti ja synkronoituvat jaettuun Driveen taustalla.</p>
+      <div class="status-bar" id="generalInfoStatus" style="display:flex;">Ladataan yleisohjeita…</div>
+      <div class="general-info-tabs" role="tablist" aria-label="Yleisohjeiden osiot">
+        <button class="btn btn-secondary" type="button" role="tab" data-general-tab="folders" aria-selected="true">📁 Kansiot</button>
+        <button class="btn btn-secondary" type="button" role="tab" data-general-tab="centres" aria-selected="false">🏬 Kauppakeskukset</button>
+      </div>
+      <div id="generalInfoContent"></div>
+      <div class="general-info-form" id="generalInfoForm" hidden>
+        <h4 id="generalInfoFormTitle" style="margin:0 0 .6rem;">Lisää</h4>
+        <div class="modal-fields" id="generalInfoNameFields">
+          <div><label for="generalInfoName">Nimi</label><input type="text" id="generalInfoName" enterkeyhint="done" placeholder="Esimerkiksi Huoltokäytävät" /></div>
+          <div id="generalInfoAddressField"><label for="generalInfoAddress">Osoite (valinnainen)</label><input type="text" id="generalInfoAddress" enterkeyhint="done" placeholder="Esimerkiksi Esimerkkikatu 1, 00100 Helsinki" /></div>
+        </div>
+        <div class="modal-fields" id="generalInfoEntryFields">
+          <div><label for="generalInfoContactName">Selite / yhteyshenkilö</label><input type="text" id="generalInfoContactName" enterkeyhint="done" placeholder="Esimerkiksi Huoltokäytävä" /></div>
+          <div><label for="generalInfoPhone">Puhelinnumero</label><input type="tel" id="generalInfoPhone" enterkeyhint="done" placeholder="Esimerkiksi 040 123 4567" /></div>
+          <div><label for="generalInfoDoorCode">Ovikoodi tai kulkuohje</label><input type="text" id="generalInfoDoorCode" enterkeyhint="done" placeholder="Esimerkiksi takaovi, koodi 1234" /></div>
+          <div><label for="generalInfoNote">Muu tarpeellinen tieto</label><textarea id="generalInfoNote" rows="4" style="width:100%;resize:vertical;padding:.65rem .7rem;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font:inherit;"></textarea></div>
+        </div>
+        <div class="general-info-actions">
+          <button class="btn btn-success" id="btnGeneralInfoSave" type="button">Tallenna</button>
+          <button class="btn btn-secondary" id="btnGeneralInfoCancel" type="button">Peruuta</button>
+        </div>
+      </div>
+      <div class="modal-actions"><button class="btn btn-secondary" id="btnGeneralInfoClose" type="button">Sulje</button></div>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="addressDiagnosticsModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="addressDiagnosticsTitle" style="max-width:min(850px,96vw);">
       <h3 id="addressDiagnosticsTitle">🛠️ Osoitehaun diagnostiikka</h3>
@@ -1818,7 +1861,7 @@
   </div>
 
   <footer>
-    Lähetejako v2.42 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
+    Lähetejako v2.43 · Teemu H. Fingerroos · <a href="privacy.html">Tietosuojaseloste</a> · <a href="terms.html">Käyttöehdot</a> · Kuljettajan kartta-, osoite- ja lastauskorjaukset
   </footer>
 
   <script>
@@ -2497,7 +2540,7 @@
     const APP_INFO_CACHE_STORAGE_KEY = "lahetejako_appinfo_customers_cache_v1";
     const APP_INFO_PENDING_STORAGE_KEY = "lahetejako_appinfo_pending_mutations_v1";
     const APP_INFO_FILE_NAME = "asiakkaat.json";
-    const DRIVER_APP_VERSION = "2.42";
+    const DRIVER_APP_VERSION = "2.43";
     // What's new -popup (v2.34): jokainen julkaisu lisää tähän oman
     // merkintänsä selkokielellä. Popup näytetään kerran per versio
     // sovelluksen avautuessa; kuittaus tallentaa nähdyn version
@@ -2506,6 +2549,16 @@
     // funktiossa. Ilman merkintää popupia ei näytetä.
     const WHATS_NEW_SEEN_STORAGE_KEY = "lahetejako_whats_new_seen_version";
     const WHATS_NEW_ENTRIES = [
+      {
+        version: "2.43",
+        intro: "Sovellus päivittyi versioon 2.43. Yleisohjeet ovat nyt info-painikkeen alla — tämä ikkuna näytetään vain kerran.",
+        items: [
+          "Kohteen tietoihin ei enää tule automaattisesti toisen yrityksen tai kauppakeskuksen yleisohjetta. Kohteen oma info näkyy ennallaan.",
+          "Uusi ℹ️ Yleisohjeet -painike avaa yleisohjeet: voit luoda plus-painikkeella omia kansioita, niiden alle kohteita ja kohteiden alle tietoja. Kaikki kuljettajat näkevät ja voivat täydentää ohjeita, ja muutokset synkronoituvat jaettuun Driveen.",
+          "Kauppakeskuksille on oma kiinteä välilehti: jokainen lähetteissä esiintyvä kauppakeskus (esim. Kaari, Sello, Iso Omena, Ainoa, Lippulaiva, Redi) on omana välilehtenään, jonne voi lisätä ovikoodit, puhelinnumerot ja huoltokäytävätiedot.",
+          "Palautusnumero korjattu: pakettiin kirjoitettava numero otetaan nyt lähetteen oikeasta yläkulmasta, ei seurantanumerosta. Jo ladattu päivä korjaantuu reitin uudelleenlatauksella."
+        ]
+      },
       {
         version: "2.42",
         intro: "Sovellus päivittyi versioon 2.42. Drive-kirjautuminen ei enää vaadi suostumusta joka avauksella — tämä ikkuna näytetään vain kerran.",
@@ -4564,37 +4617,6 @@
       return bestScore >= 650 ? best : null;
     }
 
-    // Saman osoitteen yleisohje (v2.36): kauppakeskuksen yleinen
-    // merkintä (esim. "Kauppakeskus Kaari", Kantelettarentie 1) ei
-    // täsmää liikekohtaiseen kohteeseen nimen/asiakasnumeron perusteella,
-    // koska osoitealias antaa pisteitä vain samalla yritysnimellä.
-    // Yleisohje haetaan erikseen pelkällä tarkalla katuosoitteella +
-    // postinumerolla ja näytetään vain, kun kohteella ei ole omaa
-    // ohjetta. Pelkkä postinumero tai kadunnimi ilman numeroa ei riitä.
-    function findAppInfoGeneralAddressInfo(data, identity, ownCustomerId = "") {
-      const customers = normalizeAppInfoDatabase(data).customers;
-      const addressAliases = (identity?.aliases || []).filter(alias => {
-        if (!String(alias).startsWith("address:")) return false;
-        const street = String(alias).slice("address:".length).split("|")[0] || "";
-        const postal = String(alias).split("|")[1] || "";
-        return /\d/.test(street) && /^\d{5}$/.test(postal);
-      });
-      if (!addressAliases.length) return null;
-      const incomingCompany = normalizedCustomerText(identity?.company || "");
-      for (const customer of Object.values(customers)) {
-        if (!customer || customer.id === ownCustomerId) continue;
-        if (normalizedCustomerText(customer.company || "") === incomingCompany) continue;
-        const stored = new Set(Array.isArray(customer.identityAliases) ? customer.identityAliases : []);
-        if (!addressAliases.some(alias => stored.has(alias))) continue;
-        const entries = Array.isArray(customer.infoEntries) ? customer.infoEntries.filter(entry => entry && (entry.note || entry.doorCode || entry.phone)) : [];
-        if (!entries.length && (customer.info || customer.unloadingInstructions)) {
-          entries.push({ id:`general-${customer.id}`, contactName:"", phone:customer.phone || "", doorCode:customer.doorCode || "", note:customer.unloadingInstructions || customer.info || "", createdBy:"", createdAt:customer.updatedAt || "" });
-        }
-        if (entries.length) return { company:customer.company || "", entries };
-      }
-      return null;
-    }
-
     function ensureAppInfoCustomer(data, identity) {
       const database = normalizeAppInfoDatabase(data);
       let customer = findAppInfoCustomer(database, identity);
@@ -5211,18 +5233,17 @@
 
     function renderCustomerInfo(data) {
       const entries = Array.isArray(data?.entries) ? data.entries : [];
-      const general = !entries.length && data?.generalInfo?.entries?.length ? data.generalInfo : null;
-      const generalHtml = general ? `<div class="customer-info-group"><h4>🏬 Saman osoitteen yleisohje${general.company ? `: ${escapeHtml(general.company)}` : ""}</h4>${general.entries.slice().reverse().map(entry => `
-        ${entry.phone ? `<div class="customer-info-entry"><strong>Puhelin:</strong> <a href="tel:${escapeHtml(String(entry.phone).replace(/[^+\d]/g, ""))}">${escapeHtml(entry.phone)}</a></div>` : ""}
-        ${entry.doorCode ? `<div class="customer-info-entry"><strong>Ovikoodi / kulku:</strong> ${escapeHtml(entry.doorCode)}</div>` : ""}
-        ${entry.note ? `<div class="customer-info-entry"><strong>Lisätieto:</strong> ${escapeHtml(entry.note)}</div>` : ""}`).join("")}</div>` : "";
+      // Yleisohjeita ei näytetä enää automaattisesti kohteen tiedoissa
+      // (v2.43, Peten palaute): toisen yrityksen ohje samassa osoitteessa
+      // vuoti väärille kohteille. Yleisohjeet ovat ℹ️ Yleisohjeet
+      // -painikkeen alla kansioina ja kauppakeskuksina.
       customerInfoList.innerHTML = (entries.length ? entries.slice().reverse().map(entry => `<div class="customer-info-group">
         ${entry.contactName ? `<h4>${escapeHtml(entry.contactName)}</h4>` : ""}
         ${entry.phone ? `<div class="customer-info-entry"><strong>Puhelin:</strong> <a href="tel:${escapeHtml(String(entry.phone).replace(/[^+\d]/g, ""))}">${escapeHtml(entry.phone)}</a></div>` : ""}
         ${entry.doorCode ? `<div class="customer-info-entry"><strong>Ovikoodi / kulku:</strong> ${escapeHtml(entry.doorCode)}</div>` : ""}
         ${entry.note ? `<div class="customer-info-entry"><strong>Lisätieto:</strong> ${escapeHtml(entry.note)}</div>` : ""}
         <small>${escapeHtml(entry.createdBy || "Käyttäjä")} · ${escapeHtml(entry.createdAt ? new Date(entry.createdAt).toLocaleString("fi-FI") : "")}</small>
-      </div>`).join("") : (generalHtml || `<div class="modal-file-meta">Tälle kohteelle ei ole vielä lisätietoja.</div>`));
+      </div>`).join("") : `<div class="modal-file-meta">Tälle kohteelle ei ole vielä lisätietoja.</div>`);
     }
 
     async function openCustomerInfo(stop) {
@@ -5281,10 +5302,624 @@
       const entries = Array.isArray(customer?.infoEntries) ? customer.infoEntries : [];
       const unique = new Map(entries.map(entry => [entry.id || JSON.stringify(entry), entry]));
       const ownEntries = [...unique.values()].sort((a,b) => String(a.createdAt).localeCompare(String(b.createdAt)));
-      // Kohteen oma ohje menee aina edelle; saman osoitteen yleisohje
-      // (esim. kauppakeskus) näytetään vain ilman omaa ohjetta (v2.36).
-      const generalInfo = ownEntries.length ? null : findAppInfoGeneralAddressInfo(appInfoDatabase, identity, customer?.id || "");
-      return {version:2, key:identity.key, address:identity.address, recipient:identity.recipient, entries:ownEntries, generalInfo, photos:normalizeCustomerPhotos(customer?.photos)};
+      return {version:2, key:identity.key, address:identity.address, recipient:identity.recipient, entries:ownEntries, photos:normalizeCustomerPhotos(customer?.photos)};
+    }
+
+    // Yleisohjeet (v2.43): yhteiset ohjeet kansioina ja kauppakeskuksina
+    // ℹ️ Yleisohjeet -painikkeen alla. Data jaetussa tiedostossa
+    // Rahtikirjat/AppInfo/yleisohjeet.json, yhdistävä synkronointi:
+    // lisäykset yhdistetään, ristiriidassa uudempi updatedAt voittaa
+    // merkintätasolla ja poisto on tombstone (deletedAt), ettei se
+    // herää henkiin toiselta laitteelta. Asiakkaat.jsonia ei muuteta.
+    const GENERAL_INFO_FILE_NAME = "yleisohjeet.json";
+    // Tunnetut kauppakeskukset osoitteineen asiakkaat.json-rekisteristä
+    // varmistettuna 31.12.2026. Tunnistus osoitteen tai kohteen nimen
+    // perusteella; listaa voi täydentää käsin sovelluksessa.
+    const SHOPPING_CENTRES = [
+      { key:"kaari", name:"Kauppakeskus Kaari", addresses:["Kantelettarentie 1"], postalCodes:["00420"], city:"Helsinki" },
+      { key:"sello", name:"Sello", addresses:["Leppävaarankatu 3", "Hevosenkenkä 4"], postalCodes:["02600"], city:"Espoo" },
+      { key:"iso-omena", name:"Iso Omena", addresses:["Piispansilta 9", "Piispansilta 11", "Suomenlahdentie 1"], postalCodes:["02230"], city:"Espoo" },
+      { key:"ainoa", name:"Ainoa", addresses:["Länsituuli 5", "Länsituulentie 7", "Länsituulentie 12", "Länsituuli 10"], postalCodes:["02100"], city:"Espoo" },
+      { key:"lippulaiva", name:"Lippulaiva", addresses:["Espoonlahdenkatu 4", "Espoonlahdenkatu 8"], postalCodes:["02320"], city:"Espoo" },
+      { key:"redi", name:"Redi", addresses:["Hermannin rantatie 5", "Työpajankatu 21"], postalCodes:["00580"], city:"Helsinki" },
+      { key:"tripla", name:"Tripla", addresses:["Fredrikanterassi 1", "Veturitie 11"], postalCodes:["00520"], city:"Helsinki" },
+      { key:"itis", name:"Itis", addresses:["Itäkatu 1"], postalCodes:["00930"], city:"Helsinki" },
+      { key:"kamppi", name:"Kamppi", addresses:["Narinkka 1"], postalCodes:["00100"], city:"Helsinki" }
+    ];
+
+    function emptyGeneralInfoDatabase() {
+      return { version:1, updatedAt:"", folders:[], items:[], entries:[] };
+    }
+
+    function normalizeGeneralInfoEntity(entity) {
+      if (!entity || typeof entity !== "object" || !entity.id) return null;
+      return {
+        id:String(entity.id),
+        folderId:String(entity.folderId || ""),
+        itemId:String(entity.itemId || ""),
+        kind:String(entity.kind || ""),
+        centreKey:String(entity.centreKey || ""),
+        name:String(entity.name || ""),
+        address:String(entity.address || ""),
+        contactName:String(entity.contactName || ""),
+        phone:String(entity.phone || ""),
+        doorCode:String(entity.doorCode || ""),
+        note:String(entity.note || ""),
+        createdAt:String(entity.createdAt || ""),
+        createdBy:String(entity.createdBy || ""),
+        updatedAt:String(entity.updatedAt || entity.createdAt || ""),
+        updatedBy:String(entity.updatedBy || ""),
+        deletedAt:String(entity.deletedAt || "")
+      };
+    }
+
+    function normalizeGeneralInfoDatabase(data) {
+      const source = data && typeof data === "object" && !Array.isArray(data) ? data : {};
+      const normalizeList = value => {
+        const byId = new Map();
+        (Array.isArray(value) ? value : []).forEach(entity => {
+          const normalized = normalizeGeneralInfoEntity(entity);
+          if (normalized) byId.set(normalized.id, normalized);
+        });
+        return [...byId.values()];
+      };
+      return {
+        version:1,
+        updatedAt:String(source.updatedAt || ""),
+        folders:normalizeList(source.folders),
+        items:normalizeList(source.items),
+        entries:normalizeList(source.entries)
+      };
+    }
+
+    function mergeGeneralInfoEntityLists(localList, remoteList) {
+      const byId = new Map();
+      [...(Array.isArray(remoteList) ? remoteList : []), ...(Array.isArray(localList) ? localList : [])].forEach(entity => {
+        const normalized = normalizeGeneralInfoEntity(entity);
+        if (!normalized) return;
+        const existing = byId.get(normalized.id);
+        if (!existing || String(normalized.updatedAt) >= String(existing.updatedAt)) byId.set(normalized.id, normalized);
+      });
+      return [...byId.values()].sort((a, b) =>
+        String(a.createdAt).localeCompare(String(b.createdAt)) || String(a.id).localeCompare(String(b.id)));
+    }
+
+    function mergeGeneralInfoDatabases(local, remote) {
+      const localDb = normalizeGeneralInfoDatabase(local);
+      const remoteDb = normalizeGeneralInfoDatabase(remote);
+      const merged = {
+        version:1,
+        updatedAt:[localDb.updatedAt, remoteDb.updatedAt].filter(Boolean).sort().pop() || "",
+        folders:mergeGeneralInfoEntityLists(localDb.folders, remoteDb.folders),
+        items:mergeGeneralInfoEntityLists(localDb.items, remoteDb.items),
+        entries:mergeGeneralInfoEntityLists(localDb.entries, remoteDb.entries)
+      };
+      return merged;
+    }
+
+    function generalInfoVisible(list) {
+      return (Array.isArray(list) ? list : []).filter(entity => entity && !entity.deletedAt);
+    }
+
+    function shoppingCentreForStop(stop, centres = SHOPPING_CENTRES) {
+      const address = normalizedCustomerText(stop?.address || "");
+      const postal = String(stop?.postalCode || stop?.address || "").match(/\b\d{5}\b/)?.[0] || "";
+      const recipient = ` ${normalizedCustomerText(stop?.recipient || stop?.company || "")} `;
+      for (const centre of centres || []) {
+        const addressHit = (centre.addresses || []).some(value => {
+          const needle = normalizedCustomerText(value);
+          return needle && address.includes(needle) &&
+            (!(centre.postalCodes || []).length || !postal || centre.postalCodes.includes(postal));
+        });
+        if (addressHit) return centre;
+        const nameNeedle = normalizedCustomerText(String(centre.name || "").replace(/^kauppakeskus\s+/i, ""));
+        if (nameNeedle.length >= 4 && recipient.includes(` ${nameNeedle} `)) return centre;
+      }
+      return null;
+    }
+
+    function shoppingCentresInStops(stops, centres = SHOPPING_CENTRES) {
+      const found = new Map();
+      (Array.isArray(stops) ? stops : []).forEach(stop => {
+        const centre = shoppingCentreForStop(stop, centres);
+        if (centre && !found.has(centre.key)) found.set(centre.key, centre);
+      });
+      return [...found.values()];
+    }
+
+    // Kaaren (ja muiden keskusten) nykyinen yleismerkintä asiakkaat.jsonista
+    // siirretään pohjaksi keskuksen välilehdelle. Deterministiset id:t:
+    // siemennys ei toistu eikä herätä poistettua merkintää henkiin.
+    function generalInfoSeedFromCustomers(customersData, centres = SHOPPING_CENTRES) {
+      const customers = normalizeAppInfoDatabase(customersData).customers;
+      const seed = emptyGeneralInfoDatabase();
+      Object.values(customers).forEach(customer => {
+        const company = normalizedCustomerText(customer.company || "");
+        const centre = (centres || []).find(item =>
+          company === normalizedCustomerText(item.name) ||
+          company === `kauppakeskus ${normalizedCustomerText(item.name)}`);
+        if (!centre) return;
+        const entries = Array.isArray(customer.infoEntries)
+          ? customer.infoEntries.filter(entry => entry && (entry.note || entry.doorCode || entry.phone))
+          : [];
+        if (!entries.length && (customer.info || customer.unloadingInstructions)) {
+          entries.push({ id:"legacy", contactName:"", phone:customer.phone || "", doorCode:customer.doorCode || "", note:customer.unloadingInstructions || customer.info || "", createdBy:"", createdAt:customer.updatedAt || "" });
+        }
+        if (!entries.length) return;
+        const folderId = `centre-${centre.key}`;
+        if (!seed.folders.some(folder => folder.id === folderId)) {
+          seed.folders.push({
+            id:folderId, folderId:"", itemId:"", kind:"centre", centreKey:centre.key,
+            name:centre.name, address:(centre.addresses || [])[0] || "",
+            contactName:"", phone:"", doorCode:"", note:"",
+            createdAt:customer.updatedAt || "", createdBy:"", updatedAt:customer.updatedAt || "", updatedBy:"", deletedAt:""
+          });
+        }
+        entries.forEach(entry => {
+          seed.entries.push({
+            id:`seed-${centre.key}-${entry.id || "legacy"}`, folderId, itemId:"",
+            kind:"", centreKey:"", name:"", address:"",
+            contactName:String(entry.contactName || ""), phone:String(entry.phone || ""),
+            doorCode:String(entry.doorCode || ""), note:String(entry.note || ""),
+            createdAt:String(entry.createdAt || ""), createdBy:String(entry.createdBy || ""),
+            updatedAt:String(entry.createdAt || customer.updatedAt || ""), updatedBy:"", deletedAt:""
+          });
+        });
+      });
+      return seed;
+    }
+
+    function generalInfoWithSeed(database, seed) {
+      const db = normalizeGeneralInfoDatabase(database);
+      const seedDb = normalizeGeneralInfoDatabase(seed);
+      let changed = false;
+      const addMissing = (list, seedList) => {
+        seedList.forEach(entity => {
+          if (!list.some(item => item.id === entity.id)) { list.push(entity); changed = true; }
+        });
+      };
+      addMissing(db.folders, seedDb.folders);
+      addMissing(db.entries, seedDb.entries);
+      return { database:db, changed };
+    }
+
+    let generalInfoDatabase = emptyGeneralInfoDatabase();
+    let generalInfoDirty = false;
+    let generalInfoLoaded = false;
+    let generalInfoSyncPromise = null;
+    let generalInfoSyncedOnce = false;
+    let generalInfoTab = "folders";
+    let generalInfoOpenFolderId = "";
+    let generalInfoOpenItemId = "";
+    let generalInfoFormState = null;
+
+    function generalInfoAuthor() {
+      return [driverName, driverPlate].filter(Boolean).join(" / ") || "Kuljettaja";
+    }
+
+    async function persistGeneralInfoLocalState() {
+      try {
+        await writeDriverPersistentValue("yleisohjeet-local-state-v1", {
+          rootId:activeAppInfoRootId(),
+          data:generalInfoDatabase,
+          dirty:generalInfoDirty,
+          savedAt:new Date().toISOString()
+        });
+      } catch (error) {
+        console.warn("Yleisohjeiden paikallinen tallennus epäonnistui:", error);
+      }
+    }
+
+    async function loadGeneralInfoLocalState() {
+      if (generalInfoLoaded) return generalInfoDatabase;
+      generalInfoLoaded = true;
+      try {
+        const stored = await readDriverPersistentValue("yleisohjeet-local-state-v1");
+        if (stored?.data) {
+          generalInfoDatabase = normalizeGeneralInfoDatabase(stored.data);
+          generalInfoDirty = !!stored.dirty;
+        }
+      } catch (_) { /* tyhjä pohja */ }
+      const seeded = generalInfoWithSeed(generalInfoDatabase, generalInfoSeedFromCustomers(appInfoDatabase));
+      if (seeded.changed) {
+        generalInfoDatabase = seeded.database;
+        generalInfoDirty = true;
+        void persistGeneralInfoLocalState();
+      }
+      return generalInfoDatabase;
+    }
+
+    async function readGeneralInfoSnapshot(fileId) {
+      const before = await getAppInfoFileMetadata(fileId);
+      const response = await googleDriveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`);
+      if (!response.ok) throw new Error(`yleisohjeet.json-tiedoston lataus epäonnistui (${response.status}).`);
+      const data = normalizeGeneralInfoDatabase(await response.json());
+      const after = await getAppInfoFileMetadata(fileId);
+      if (String(before.version || "") !== String(after.version || "")) {
+        throw Object.assign(new Error("yleisohjeet.json muuttui lukemisen aikana."), {code:"GENERALINFO_CONFLICT"});
+      }
+      return { data, fileId, version:String(after.version || ""), etag:response.headers.get("ETag") || after.etag || before.etag || "" };
+    }
+
+    async function writeGeneralInfoFile(parentId, data, snapshot = null) {
+      const bytes = new TextEncoder().encode(JSON.stringify(normalizeGeneralInfoDatabase(data), null, 2));
+      if (snapshot?.fileId) {
+        const current = await getAppInfoFileMetadata(snapshot.fileId);
+        if (snapshot.version && String(current.version || "") !== String(snapshot.version)) {
+          throw Object.assign(new Error("Yleisohjeet muuttuivat toisella käyttäjällä."), {code:"GENERALINFO_CONFLICT"});
+        }
+        const headers = {"Content-Type":"application/json; charset=UTF-8"};
+        if (snapshot.etag) headers["If-Match"] = snapshot.etag;
+        const response = await googleDriveFetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(snapshot.fileId)}?uploadType=media&supportsAllDrives=true&fields=id,name,version,modifiedTime`, {method:"PATCH", headers, body:bytes});
+        if (response.status === 409 || response.status === 412) throw Object.assign(new Error("Yleisohjeet muuttuivat toisella käyttäjällä."), {code:"GENERALINFO_CONFLICT"});
+        if (!response.ok) throw new Error(`yleisohjeet.json-tiedoston päivitys epäonnistui (${response.status}).`);
+        const saved = await response.json();
+        return {fileId:saved.id || snapshot.fileId, version:String(saved.version || "")};
+      }
+      const boundary = `yleisohjeet_${crypto.randomUUID().replace(/-/g, "")}`;
+      const metadata = JSON.stringify({name:GENERAL_INFO_FILE_NAME, mimeType:"application/json", parents:[parentId]});
+      const body = new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n`,`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`,bytes,`\r\n--${boundary}--`], {type:`multipart/related; boundary=${boundary}`});
+      const response = await googleDriveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,version,modifiedTime", {method:"POST", headers:{"Content-Type":`multipart/related; boundary=${boundary}`}, body});
+      if (!response.ok) throw new Error(`yleisohjeet.json-tiedoston luonti epäonnistui (${response.status}).`);
+      const saved = await response.json();
+      return {fileId:saved.id, version:String(saved.version || "")};
+    }
+
+    // Yhdistävä synkronointi: paikallinen ja Drive-versio yhdistetään
+    // merkintätasolla, yhdistetty kirjoitetaan takaisin vain jos se
+    // eroaa Drive-versiosta. Ei kirjautumisikkunaa taustalla: ilman
+    // voimassa olevaa tokenia muutokset jäävät jonoon laitteelle.
+    async function syncGeneralInfo() {
+      if (generalInfoSyncPromise) return generalInfoSyncPromise;
+      generalInfoSyncPromise = (async () => {
+        await loadGeneralInfoLocalState();
+        try {
+          if (driverStorageMode === "local-folder") {
+            if (!localRahtikirjatHandle || await queryLocalFolderPermission() !== "granted") return false;
+            const root = await requireLocalFolderAccess();
+            const directory = await getLocalDirectory(root, ["AppInfo"], true);
+            let remote = emptyGeneralInfoDatabase();
+            try {
+              const handle = await directory.getFileHandle(GENERAL_INFO_FILE_NAME);
+              remote = normalizeGeneralInfoDatabase(JSON.parse(await (await handle.getFile()).text()));
+            } catch (error) { if (error?.name !== "NotFoundError") throw error; }
+            let merged = mergeGeneralInfoDatabases(generalInfoDatabase, remote);
+            merged = generalInfoWithSeed(merged, generalInfoSeedFromCustomers(appInfoDatabase)).database;
+            generalInfoDatabase = merged;
+            if (generalInfoDirty || JSON.stringify(merged) !== JSON.stringify(remote)) {
+              await writeBytesToLocalFolder(directory, GENERAL_INFO_FILE_NAME,
+                new TextEncoder().encode(JSON.stringify(merged, null, 2)));
+            }
+            generalInfoDirty = false;
+            generalInfoSyncedOnce = true;
+            await persistGeneralInfoLocalState();
+            return true;
+          }
+          if (driverStorageMode === "device-only" || !googleDriveFolderId || !googleDriveTokenIsValid()) return false;
+          for (let attempt = 0; attempt < 4; attempt++) {
+            const parentId = await ensureGoogleDriveAppInfoFolder();
+            const file = await findGoogleDriveItem(parentId, GENERAL_INFO_FILE_NAME, "application/json");
+            const snapshot = file?.id
+              ? await readGeneralInfoSnapshot(file.id)
+              : { data:emptyGeneralInfoDatabase(), fileId:"", version:"", etag:"" };
+            let merged = mergeGeneralInfoDatabases(generalInfoDatabase, snapshot.data);
+            merged = generalInfoWithSeed(merged, generalInfoSeedFromCustomers(appInfoDatabase)).database;
+            generalInfoDatabase = merged;
+            const differs = JSON.stringify(merged) !== JSON.stringify(snapshot.data);
+            if (!generalInfoDirty && !differs) {
+              generalInfoSyncedOnce = true;
+              await persistGeneralInfoLocalState();
+              return true;
+            }
+            try {
+              const saved = await writeGeneralInfoFile(parentId, merged, snapshot.fileId ? snapshot : null);
+              const verified = await readGeneralInfoSnapshot(saved.fileId);
+              generalInfoDatabase = mergeGeneralInfoDatabases(generalInfoDatabase, verified.data);
+              generalInfoDirty = false;
+              generalInfoSyncedOnce = true;
+              await persistGeneralInfoLocalState();
+              return true;
+            } catch (error) {
+              if (error?.code !== "GENERALINFO_CONFLICT" || attempt >= 3) throw error;
+            }
+          }
+          return false;
+        } catch (error) {
+          console.warn("Yleisohjeiden synkronointi epäonnistui:", error);
+          return false;
+        }
+      })();
+      try { return await generalInfoSyncPromise; }
+      finally { generalInfoSyncPromise = null; }
+    }
+
+    function generalInfoTouch(entity) {
+      entity.updatedAt = new Date().toISOString();
+      entity.updatedBy = generalInfoAuthor();
+      generalInfoDatabase.updatedAt = entity.updatedAt;
+      generalInfoDirty = true;
+      void persistGeneralInfoLocalState();
+      void syncGeneralInfo().then(() => renderGeneralInfo());
+    }
+
+    function generalInfoEntriesHtml(entries) {
+      if (!entries.length) return `<div class="modal-file-meta">Ei vielä tietoja. Lisää ensimmäinen ➕ Info -painikkeella.</div>`;
+      return entries.slice().reverse().map(entry => `
+        <div class="general-info-entry">
+          ${entry.contactName ? `<strong>${escapeHtml(entry.contactName)}</strong>` : ""}
+          ${entry.phone ? `<div><strong>Puhelin:</strong> <a href="tel:${escapeHtml(String(entry.phone).replace(/[^+\d]/g, ""))}">${escapeHtml(entry.phone)}</a></div>` : ""}
+          ${entry.doorCode ? `<div><strong>Ovikoodi / kulku:</strong> ${escapeHtml(entry.doorCode)}</div>` : ""}
+          ${entry.note ? `<div>${escapeHtml(entry.note)}</div>` : ""}
+          <small>${escapeHtml(entry.createdBy || "Kuljettaja")}${entry.createdAt ? ` · ${escapeHtml(new Date(entry.createdAt).toLocaleString("fi-FI"))}` : ""}</small>
+          <div class="general-info-actions">
+            <button class="btn btn-secondary" type="button" data-general-action="edit-entry" data-general-id="${escapeHtml(entry.id)}">✏️ Muokkaa</button>
+            <button class="btn btn-secondary" type="button" data-general-action="delete-entry" data-general-id="${escapeHtml(entry.id)}">🗑 Poista</button>
+          </div>
+        </div>`).join("");
+    }
+
+    function generalInfoFolderBodyHtml(folder) {
+      const items = generalInfoVisible(generalInfoDatabase.items).filter(item => item.folderId === folder.id);
+      const directEntries = generalInfoVisible(generalInfoDatabase.entries)
+        .filter(entry => entry.folderId === folder.id && !entry.itemId);
+      const itemsHtml = items.map(item => {
+        const open = generalInfoOpenItemId === item.id;
+        const itemEntries = generalInfoVisible(generalInfoDatabase.entries)
+          .filter(entry => entry.itemId === item.id);
+        return `<div class="general-info-item">
+          <button class="general-info-card-head" type="button" data-general-action="toggle-item" data-general-id="${escapeHtml(item.id)}">
+            <span>${open ? "▾" : "▸"} ${escapeHtml(item.name || "Kohde")}</span>
+            <span class="general-info-meta">${itemEntries.length} tietoa</span>
+          </button>
+          ${open ? `${generalInfoEntriesHtml(itemEntries)}
+          <div class="general-info-actions">
+            <button class="btn btn-primary" type="button" data-general-action="add-entry" data-general-folder="${escapeHtml(folder.id)}" data-general-item="${escapeHtml(item.id)}">➕ Info</button>
+            <button class="btn btn-secondary" type="button" data-general-action="rename-item" data-general-id="${escapeHtml(item.id)}">✏️ Nimeä</button>
+            <button class="btn btn-secondary" type="button" data-general-action="delete-item" data-general-id="${escapeHtml(item.id)}">🗑 Poista kohde</button>
+          </div>` : ""}
+        </div>`;
+      }).join("");
+      return `${generalInfoEntriesHtml(directEntries)}${itemsHtml}
+        <div class="general-info-actions">
+          <button class="btn btn-primary" type="button" data-general-action="add-entry" data-general-folder="${escapeHtml(folder.id)}">➕ Info</button>
+          <button class="btn btn-secondary" type="button" data-general-action="add-item" data-general-folder="${escapeHtml(folder.id)}">➕ Kohde</button>
+          ${folder.kind === "centre" && !String(folder.centreKey || "").startsWith("custom-") ? "" : `
+          <button class="btn btn-secondary" type="button" data-general-action="rename-folder" data-general-id="${escapeHtml(folder.id)}">✏️ Nimeä</button>
+          <button class="btn btn-secondary" type="button" data-general-action="delete-folder" data-general-id="${escapeHtml(folder.id)}">🗑 Poista kansio</button>`}
+        </div>`;
+    }
+
+    function renderGeneralInfo() {
+      const content = document.getElementById("generalInfoContent");
+      if (!content) return;
+      document.querySelectorAll("[data-general-tab]").forEach(button => {
+        button.setAttribute("aria-selected", button.dataset.generalTab === generalInfoTab ? "true" : "false");
+      });
+      const status = document.getElementById("generalInfoStatus");
+      if (status) {
+        status.textContent = generalInfoDirty
+          ? "Muutokset tallennettu laitteelle, synkronoidaan jaettuun Driveen taustalla."
+          : generalInfoSyncedOnce
+            ? "Yleisohjeet synkronoitu jaetun Driven kanssa."
+            : "Näytetään laitteen kopio. Yhteinen Drive-versio synkronoidaan, kun Drive-yhteys on käytössä.";
+      }
+      if (generalInfoTab === "centres") {
+        const stops = [
+          ...(driverRouteState?.ordered || []),
+          ...(driverRouteState?.unresolved || [])
+        ];
+        const todayKeys = new Set(shoppingCentresInStops(stops).map(centre => centre.key));
+        const folders = generalInfoVisible(generalInfoDatabase.folders);
+        const knownCards = SHOPPING_CENTRES.map(centre => {
+          const folder = folders.find(item => item.id === `centre-${centre.key}`) || {
+            id:`centre-${centre.key}`, kind:"centre", centreKey:centre.key,
+            name:centre.name, address:(centre.addresses || [])[0] || ""
+          };
+          const entryCount = generalInfoVisible(generalInfoDatabase.entries)
+            .filter(entry => entry.folderId === folder.id).length;
+          const open = generalInfoOpenFolderId === folder.id;
+          return { folder, entryCount, today:todayKeys.has(centre.key), open };
+        });
+        const customCards = folders
+          .filter(folder => folder.kind === "centre" && !SHOPPING_CENTRES.some(centre => `centre-${centre.key}` === folder.id))
+          .map(folder => ({
+            folder,
+            entryCount:generalInfoVisible(generalInfoDatabase.entries).filter(entry => entry.folderId === folder.id).length,
+            today:false,
+            open:generalInfoOpenFolderId === folder.id
+          }));
+        const cards = [...knownCards, ...customCards]
+          .sort((a, b) => Number(b.today) - Number(a.today) || b.entryCount - a.entryCount || a.folder.name.localeCompare(b.folder.name, "fi"));
+        content.innerHTML = cards.map(({folder, entryCount, today, open}) => `
+          <div class="general-info-card">
+            <button class="general-info-card-head" type="button" data-general-action="toggle-folder" data-general-id="${escapeHtml(folder.id)}">
+              <span>${open ? "▾" : "▸"} 🏬 ${escapeHtml(folder.name)}${today ? " · tänään reitillä" : ""}</span>
+              <span class="general-info-meta">${entryCount} tietoa</span>
+            </button>
+            ${folder.address ? `<div class="modal-file-meta">${escapeHtml(folder.address)}</div>` : ""}
+            ${open ? generalInfoFolderBodyHtml(folder) : ""}
+          </div>`).join("") + `
+          <button class="btn btn-primary" type="button" data-general-action="add-centre" style="width:100%;justify-content:center;">➕ Lisää kauppakeskus</button>`;
+        return;
+      }
+      const folders = generalInfoVisible(generalInfoDatabase.folders)
+        .filter(folder => folder.kind !== "centre")
+        .sort((a, b) => String(a.name).localeCompare(String(b.name), "fi"));
+      content.innerHTML = (folders.length ? folders.map(folder => {
+        const open = generalInfoOpenFolderId === folder.id;
+        const entryCount = generalInfoVisible(generalInfoDatabase.entries)
+          .filter(entry => entry.folderId === folder.id).length;
+        return `<div class="general-info-card">
+          <button class="general-info-card-head" type="button" data-general-action="toggle-folder" data-general-id="${escapeHtml(folder.id)}">
+            <span>${open ? "▾" : "▸"} 📁 ${escapeHtml(folder.name || "Kansio")}</span>
+            <span class="general-info-meta">${entryCount} tietoa</span>
+          </button>
+          ${open ? generalInfoFolderBodyHtml(folder) : ""}
+        </div>`;
+      }).join("") : `<div class="modal-file-meta" style="margin-bottom:.6rem;">Ei vielä kansioita. Luo ensimmäinen plus-painikkeella.</div>`) + `
+        <button class="btn btn-primary" type="button" data-general-action="add-folder" style="width:100%;justify-content:center;">➕ Lisää kansio</button>`;
+    }
+
+    function showGeneralInfoForm(state) {
+      generalInfoFormState = state;
+      const form = document.getElementById("generalInfoForm");
+      const title = document.getElementById("generalInfoFormTitle");
+      const nameFields = document.getElementById("generalInfoNameFields");
+      const entryFields = document.getElementById("generalInfoEntryFields");
+      const addressField = document.getElementById("generalInfoAddressField");
+      const titles = {
+        "add-folder":"➕ Uusi kansio", "rename-folder":"✏️ Nimeä kansio",
+        "add-item":"➕ Uusi kohde", "rename-item":"✏️ Nimeä kohde",
+        "add-centre":"➕ Uusi kauppakeskus",
+        "add-entry":"➕ Lisää tieto", "edit-entry":"✏️ Muokkaa tietoa"
+      };
+      title.textContent = titles[state.type] || "Lisää";
+      const isEntry = state.type === "add-entry" || state.type === "edit-entry";
+      nameFields.hidden = isEntry;
+      entryFields.hidden = !isEntry;
+      addressField.hidden = state.type !== "add-centre";
+      const nameInput = document.getElementById("generalInfoName");
+      const addressInput = document.getElementById("generalInfoAddress");
+      nameInput.value = state.name || "";
+      addressInput.value = state.address || "";
+      document.getElementById("generalInfoContactName").value = state.entry?.contactName || "";
+      document.getElementById("generalInfoPhone").value = state.entry?.phone || "";
+      document.getElementById("generalInfoDoorCode").value = state.entry?.doorCode || "";
+      document.getElementById("generalInfoNote").value = state.entry?.note || "";
+      form.hidden = false;
+      (isEntry ? document.getElementById("generalInfoContactName") : nameInput).focus();
+      form.scrollIntoView({block:"nearest"});
+    }
+
+    function hideGeneralInfoForm() {
+      generalInfoFormState = null;
+      document.getElementById("generalInfoForm").hidden = true;
+    }
+
+    function generalInfoEnsureFolder(folderId) {
+      let folder = generalInfoDatabase.folders.find(item => item.id === folderId);
+      if (folder) return folder;
+      const centre = SHOPPING_CENTRES.find(item => `centre-${item.key}` === folderId);
+      const now = new Date().toISOString();
+      folder = normalizeGeneralInfoEntity({
+        id:folderId, kind:centre ? "centre" : "folder", centreKey:centre?.key || "",
+        name:centre?.name || "Kansio", address:(centre?.addresses || [])[0] || "",
+        createdAt:now, createdBy:generalInfoAuthor(), updatedAt:now, updatedBy:generalInfoAuthor()
+      });
+      generalInfoDatabase.folders.push(folder);
+      return folder;
+    }
+
+    function saveGeneralInfoForm() {
+      const state = generalInfoFormState;
+      if (!state) return;
+      const now = new Date().toISOString();
+      if (state.type === "add-entry" || state.type === "edit-entry") {
+        const fields = {
+          contactName:document.getElementById("generalInfoContactName").value.trim(),
+          phone:document.getElementById("generalInfoPhone").value.trim(),
+          doorCode:document.getElementById("generalInfoDoorCode").value.trim(),
+          note:document.getElementById("generalInfoNote").value.trim()
+        };
+        if (!fields.contactName && !fields.phone && !fields.doorCode && !fields.note) {
+          return alert("Kirjoita vähintään yksi tieto.");
+        }
+        if (state.type === "edit-entry") {
+          const entry = generalInfoDatabase.entries.find(item => item.id === state.id);
+          if (!entry) return hideGeneralInfoForm();
+          Object.assign(entry, fields);
+          generalInfoTouch(entry);
+        } else {
+          const folder = generalInfoEnsureFolder(state.folderId);
+          const entry = normalizeGeneralInfoEntity({
+            id:crypto.randomUUID(), folderId:folder.id, itemId:state.itemId || "",
+            ...fields, createdAt:now, createdBy:generalInfoAuthor(),
+            updatedAt:now, updatedBy:generalInfoAuthor()
+          });
+          generalInfoDatabase.entries.push(entry);
+          generalInfoTouch(entry);
+        }
+      } else {
+        const name = document.getElementById("generalInfoName").value.trim();
+        if (!name) return alert("Kirjoita nimi.");
+        if (state.type === "add-folder" || state.type === "add-centre") {
+          const folder = normalizeGeneralInfoEntity({
+            id:crypto.randomUUID(),
+            kind:state.type === "add-centre" ? "centre" : "folder",
+            centreKey:state.type === "add-centre" ? `custom-${crypto.randomUUID()}` : "",
+            name,
+            address:state.type === "add-centre" ? document.getElementById("generalInfoAddress").value.trim() : "",
+            createdAt:now, createdBy:generalInfoAuthor(), updatedAt:now, updatedBy:generalInfoAuthor()
+          });
+          generalInfoDatabase.folders.push(folder);
+          generalInfoOpenFolderId = folder.id;
+          generalInfoTouch(folder);
+        } else if (state.type === "add-item") {
+          const folder = generalInfoEnsureFolder(state.folderId);
+          const item = normalizeGeneralInfoEntity({
+            id:crypto.randomUUID(), folderId:folder.id, name,
+            createdAt:now, createdBy:generalInfoAuthor(), updatedAt:now, updatedBy:generalInfoAuthor()
+          });
+          generalInfoDatabase.items.push(item);
+          generalInfoOpenItemId = item.id;
+          generalInfoTouch(item);
+        } else if (state.type === "rename-folder") {
+          const folder = generalInfoDatabase.folders.find(item => item.id === state.id);
+          if (!folder) return hideGeneralInfoForm();
+          folder.name = name;
+          generalInfoTouch(folder);
+        } else if (state.type === "rename-item") {
+          const item = generalInfoDatabase.items.find(entry => entry.id === state.id);
+          if (!item) return hideGeneralInfoForm();
+          item.name = name;
+          generalInfoTouch(item);
+        }
+      }
+      hideGeneralInfoForm();
+      renderGeneralInfo();
+    }
+
+    function deleteGeneralInfoEntity(kind, id) {
+      const now = new Date().toISOString();
+      const tombstone = entity => {
+        entity.deletedAt = now;
+        entity.updatedAt = now;
+        entity.updatedBy = generalInfoAuthor();
+      };
+      if (kind === "folder") {
+        const folder = generalInfoDatabase.folders.find(item => item.id === id);
+        if (!folder || !confirm(`Poistetaanko kansio "${folder.name}" kaikkine kohteineen ja tietoineen? Poisto näkyy kaikille kuljettajille.`)) return;
+        tombstone(folder);
+        generalInfoDatabase.items.filter(item => item.folderId === id).forEach(tombstone);
+        generalInfoDatabase.entries.filter(entry => entry.folderId === id).forEach(tombstone);
+        if (generalInfoOpenFolderId === id) generalInfoOpenFolderId = "";
+        generalInfoTouch(folder);
+      } else if (kind === "item") {
+        const item = generalInfoDatabase.items.find(entry => entry.id === id);
+        if (!item || !confirm(`Poistetaanko kohde "${item.name}" tietoineen? Poisto näkyy kaikille kuljettajille.`)) return;
+        tombstone(item);
+        generalInfoDatabase.entries.filter(entry => entry.itemId === id).forEach(tombstone);
+        if (generalInfoOpenItemId === id) generalInfoOpenItemId = "";
+        generalInfoTouch(item);
+      } else {
+        const entry = generalInfoDatabase.entries.find(item => item.id === id);
+        if (!entry || !confirm("Poistetaanko tämä tieto? Poisto näkyy kaikille kuljettajille.")) return;
+        tombstone(entry);
+        generalInfoTouch(entry);
+      }
+      renderGeneralInfo();
+    }
+
+    async function openGeneralInfo() {
+      const modal = document.getElementById("generalInfoModal");
+      modal.classList.add("open");
+      await loadGeneralInfoLocalState();
+      renderGeneralInfo();
+      // Taustasynkka hiljaa: ilman tokenia/lupaa ei avata ikkunaa,
+      // laitteella oleva kopio näytetään ja muutokset jonottuvat.
+      void syncGeneralInfo().then(() => {
+        if (modal.classList.contains("open")) renderGeneralInfo();
+      });
     }
 
     async function saveCustomerInfo() {
@@ -9624,9 +10259,15 @@
       stop.address = address;
       stop.postalCode = postalCode;
       stop.city = city;
+      const explicitReturnNumbers = driverReturnNumbers(stop);
       stop.trackingNumber = driverAddJobTracking.value.trim();
       if (driverStopIsPickup(stop)) {
-        stop.returnNumbers = stop.trackingNumber ? [stop.trackingNumber] : driverReturnNumbers(stop);
+        // Seurantanumerokenttä ei ylikirjoita lähetteestä parsittua
+        // palautusnumeroa (v2.43). Kentän arvo kelpaa palautusnumeroksi
+        // vain pelkässä noudossa ilman parsittua numeroa.
+        stop.returnNumbers = explicitReturnNumbers.length
+          ? explicitReturnNumbers
+          : (driverStopIsPickupOnly(stop) && stop.trackingNumber ? [stop.trackingNumber] : []);
         stop.returnNumber = stop.returnNumbers[0] || "";
       }
       stop.eur = parseDriverCargoNumber(driverAddJobEur.value);
@@ -9699,6 +10340,18 @@
     }
 
 
+    // Palautusnumero otsikon vierestä (v2.43): "Myynnin palautus 124201"
+    // tai tekstivirran käänteinen "124201 Myynnin palautus". Numero
+    // rajataan otsikon välittömään läheisyyteen, ettei asiakas- tai
+    // tilausnumero tartu mukaan.
+    function pickupReturnNumberFromText(text) {
+      const source = String(text || "");
+      const forward = source.match(/Myynnin\s+palautus\s*:?\s*(\d{4,})/i);
+      if (forward) return forward[1];
+      const reverse = source.match(/(?:^|[\s:;|])(\d{4,})\s+Myynnin\s+palautus\b/i);
+      return reverse ? reverse[1] : "";
+    }
+
     // Palautus-/noutolähete (v2.22): Pamarkin "Myynnin palautus" -lähetteessä
     // keikan osoite on Nouto-osoite-blokki. Vasemmassa yläkulmassa oleva
     // laskutusosoite (esim. Mehiläinen Oy Reskontra / PL / DocuScan) ja
@@ -9707,12 +10360,22 @@
     // laskutusosoitteen ja asiakasrekisterin korjaus ylikirjoitti kortin
     // osoitteen kokonaan vääräksi. Funktio on puhdas, jotta se voidaan
     // testata ilman selainta; sitä käyttävät sekä PDF- että OCR-jäsennys.
-    function parsePickupWaybill(lines, fullText) {
+    function parsePickupWaybill(lines, fullText, positionedLines = []) {
       const cleanLines = (Array.isArray(lines) ? lines : [])
         .map(line => String(line || "").replace(/\s+/g, " ").trim())
         .filter(Boolean);
       const text = String(fullText || cleanLines.join("\n"));
-      const returnMatch = text.match(/Myynnin\s+palautus\s*:?\s*(\d{4,})/i);
+      // Palautusnumero on lähetteen oikeassa yläkulmassa otsikon
+      // "Myynnin palautus" vieressä (v2.43, Peten palaute). PDF:n
+      // tekstivirrassa numero voi tulla ENNEN otsikkoa, joten pelkkä
+      // eteenpäin haku ei osu. Ensin sijaintirivit (oikea järjestys
+      // samalla rivillä), sitten rivit ja koko teksti molempiin
+      // suuntiin rajatulla ikkunalla.
+      const returnNumber = pickupReturnNumberFromText(
+        (Array.isArray(positionedLines) ? positionedLines : []).join("\n")) ||
+        pickupReturnNumberFromText(cleanLines.join("\n")) ||
+        pickupReturnNumberFromText(text);
+      const returnMatch = returnNumber ? [null, returnNumber] : null;
       const labelIndex = cleanLines.findIndex(line => /^Nouto-?osoite\b/i.test(line));
       if (!returnMatch && labelIndex < 0) return null;
       const postalLineRe = /\b(\d{5})\s+([A-Za-zÅÄÖåäö][A-Za-zÅÄÖåäö\- ]{1,40})/;
@@ -9891,10 +10554,22 @@
         (Array.isArray(entry?.returnNumbers) ? entry.returnNumbers : []).forEach(add);
         add(entry?.returnNumber);
       });
-      // Vanhan version jo ladatussa noudossa palautusnumero on
-      // seurantanumerokentässä. Uusissa se säilytetään erillisenä,
-      // ettei sitä sekoiteta tavalliseen seurantanumeroon.
-      if (!values.length && driverStopIsPickup(stop)) add(stop?.trackingNumber);
+      // Vanhan version jo ladatussa pelkässä noudossa palautusnumero on
+      // seurantanumerokentässä. Sekoitetussa lähetys+nouto-ryhmässä
+      // pysähdyksen seurantanumero on jakolähetteiden numero, eikä sitä
+      // saa tarjota palautusnumerona (v2.43, Peten palaute).
+      if (!values.length && driverStopIsPickupOnly(stop)) add(stop?.trackingNumber);
+      if (driverStopIsMixedPickup(stop)) {
+        const pickupEntryNumbers = new Set();
+        driverStopFileEntries(stop)
+          .filter(entry => String(entry.jobKind || "") === "pickup")
+          .forEach(entry => {
+            (Array.isArray(entry.returnNumbers) ? entry.returnNumbers : []).forEach(value => pickupEntryNumbers.add(String(value).trim()));
+            if (entry.returnNumber) pickupEntryNumbers.add(String(entry.returnNumber).trim());
+          });
+        const trackingValues = new Set(String(stop?.trackingNumber || "").split(",").map(value => value.trim()).filter(Boolean));
+        return values.filter(value => pickupEntryNumbers.has(value) || !trackingValues.has(value));
+      }
       return values;
     }
 
@@ -9943,6 +10618,7 @@
         dayStateJson: `Rahtikirjat/AppInfo/day-sync/${safeName}-day-state.json`,
         dailyPdfPattern: `Rahtikirjat/VVVV/Kuukausi/PPKKVVVV/${safeName}PPKKVVVV.pdf`,
         customersJson: "Rahtikirjat/AppInfo/asiakkaat.json",
+        generalInfoJson: "Rahtikirjat/AppInfo/yleisohjeet.json",
         customerPhotos: "Rahtikirjat/AppInfo/kuvat/",
         instructions: "Rahtikirjat/AppInfo/MUSE-OHJEET.md"
       };
@@ -10929,12 +11605,13 @@
         `3. Päivätila ja kuittaukset Drive-tallennuksen tai synkronoinnin jälkeen: ${paths.dayStateJson}`,
         `4. Päivän yhdistetty PDF: ${paths.dailyPdfPattern}`,
         `5. Kohdetiedot: ${paths.customersJson}`,
-        `6. Kohdekuvat: ${paths.customerPhotos}`,
+        `6. Yleisohjeet ja kauppakeskukset: ${paths.generalInfoJson}`,
+        `7. Kohdekuvat: ${paths.customerPhotos}`,
         "",
         "Reitti-JSON sisältää päivän reitin, pysähdysten järjestyksen ja odotetut kellonajat (stops[].expectedTime, schedule.estimatedReturnTime). Ajat ovat arvioita Suomen ajassa; schedule.basis kertoo perusteen (morning-start = aamukirjaus, default = oletus kuormaus klo 6.00, liikenteeseen klo 7.00). Älä esitä niitä varmoina kellonaikoina, vaan haarukkana peruste kertoen.",
         "Reitti-JSON sisältää päivän reitin, pysähdysten järjestyksen ja etenemisen lukumäärät (progress.percent, progress.doneStops, progress.confirmedStops, progress.reservationStops, progress.skippedStops, progress.totalStops, progress.threshold, progress.updatedAt). Hoidettu paikka on kuitattu, varaumalla hoidettu tai pisteellä (• HH:MM varaumalaatikossa) kuittaamatta ohitettu; skippedStops erottelee pisteellä ohitetut, jotta etenemisen tahti näkyy eikä ohittaminen naamioidu kuittaukseksi. Sovellus synkronoi automaattisesti taustalla aina 25/50/75/100 %:n valmistuttua (kuljettaja voi myös painaa Synkronoi käsin), ja eteneminen päivittyy JSONiin synkronoinnin yhteydessä; se ei ole live-seurantaa eikä päivity jokaisesta kuittauksesta automaattisesti. Erillinen päivätilatiedosto sisältää kuittaukset ja varaumatekstit (myös pisteet) Drive-tallennuksen tai synkronoinnin jälkeen; Synkronoi-painike yhdistää laitteen ja Driven tilan molempiin suuntiin.",
         "Tarkista aina serviceDate sekä reitti-JSONin generatedAt ja päivätilan updatedAt/revision. Jos tiedosto on vanhan päivän tai vanha, sano se ääneen äläkä esitä sitä ajantasaisena.",
-        "Lue tiedostoja vain. Älä muuta Keikkajaon dataa, asiakkaat.jsonia tai reitti-JSONia ilman kuljettajan nimenomaista pyyntöä.",
+        "Lue tiedostoja vain. Älä muuta Keikkajaon dataa, asiakkaat.jsonia, yleisohjeet.jsonia tai reitti-JSONia ilman kuljettajan nimenomaista pyyntöä. Yleisohjeet (kansiot ja kauppakeskukset) ovat yleisohjeet.jsonissa; poistettu merkintä on merkitty deletedAt-aikaleimalla.",
         "Navigointikohde on toimitusosoite postinumeroineen ja paikkakuntineen, ei pelkkä asiakkaan nimi.",
         "Jos tarkistat työmaita, suljettuja teitä, ruuhkia tai aukioloaikoja, kerro lähde ja tiedon ajankohta. Sosiaalisen median tietoa ei esitetä varmana ilman vahvistusta.",
         "Älä jaa asiakas-, puhelin- tai ovikooditietoja eteenpäin ilman kuljettajan pyyntöä."
@@ -10956,6 +11633,7 @@
         `- Päivätila ja kuittaukset Drive-tallennuksen tai synkronoinnin jälkeen: \`${paths.dayStateJson}\``,
         `- Päivän yhdistetty PDF: \`${paths.dailyPdfPattern}\``,
         `- Kohdetiedot: \`${paths.customersJson}\``,
+        `- Yleisohjeet ja kauppakeskukset: \`${paths.generalInfoJson}\``,
         `- Kohdekuvat: \`${paths.customerPhotos}\``,
         `- Tämä ohje: \`${paths.instructions}\``,
         "",
@@ -10980,13 +11658,13 @@
         "- Päivätilassa `stops[].progress.confirmation` on kuittaus ja `reservations` varaumateksti; pelkkä piste kellonajalla (esim. `• 10:42`) varaumatekstinä tarkoittaa kuittaamatta ohitettua paikkaa. Tarkista `serviceDate`, `updatedAt` ja `revision` ennen käyttöä.",
         "- Kuljettaja voi myös kertoa paikkanumeron, esimerkiksi \"paikka 8 hoidettu\" tai \"menossa paikalle 9\". Älä päättele kuittauksia kellonajasta.",
         "- Laske jäljellä olevat paikat, aikataulutilanne ja kotiintulo haarukkana, peruste lyhyesti. Älä esitä näennäisen tarkkaa kellonaikaa.",
-        "- Kohteen lisätiedot haetaan tarvittaessa `asiakkaat.json`-tiedostosta ja kuvat kohdekuvakansiosta.",
+        "- Kohteen lisätiedot haetaan tarvittaessa `asiakkaat.json`-tiedostosta ja kuvat kohdekuvakansiosta. Yleiset ohjeet ja kauppakeskusten tiedot (ovikoodit, puhelinnumerot, huoltokäytävät) ovat `yleisohjeet.json`-tiedostossa kansioina (folders), kohteina (items) ja merkintöinä (entries); `deletedAt`-merkintä on poistettu eikä sitä käytetä.",
         "- Navigointikohde on toimitusosoite postinumeroineen ja paikkakuntineen, ei pelkkä asiakkaan nimi.",
         "- Työmaita, suljettuja teitä, ruuhkia ja aukioloaikoja tarkistettaessa kerro lähde ja tiedon ajankohta. Sosiaalisen median tietoa ei esitetä varmana ilman vahvistusta.",
         "",
         "## Rajat",
         "",
-        "- Lue tiedostoja vain. Älä muuta Keikkajaon dataa, `asiakkaat.json`-tiedostoa tai reitti-JSONia ilman kuljettajan nimenomaista pyyntöä.",
+        "- Lue tiedostoja vain. Älä muuta Keikkajaon dataa, `asiakkaat.json`- tai `yleisohjeet.json`-tiedostoa tai reitti-JSONia ilman kuljettajan nimenomaista pyyntöä.",
         "- Älä jaa asiakas-, puhelin- tai ovikooditietoja eteenpäin ilman kuljettajan pyyntöä.",
         "- Ohjeet eivät anna käyttöoikeutta; kuljettajan pitää yhdistää Muse oikeaan Drive-kansioon erikseen.",
         ""
@@ -11128,7 +11806,7 @@
         recipientPhone = pickup.phone || "";
         if (pickup.packageCount > 0 && eur <= 0 && teho <= 0 && rollCages <= 0) packageCount = pickup.packageCount;
       }
-      const fields = { recipient, address, postalCode, city, trackingNumber: pickup?.returnNumber || trackingNumber, returnNumber: pickup?.returnNumber || "", eur, teho, rollCages, packageCount, weightKg, jobKind, recipientPhone };
+      const fields = { recipient, address, postalCode, city, trackingNumber, returnNumber: pickup?.returnNumber || "", eur, teho, rollCages, packageCount, weightKg, jobKind, recipientPhone };
       const uncertain = [];
       if (!recipient) uncertain.push("recipient");
       if (!address) uncertain.push("address");
@@ -12599,6 +13277,71 @@
       }
     });
 
+    const generalInfoModal = document.getElementById("generalInfoModal");
+    document.getElementById("btnGeneralInfo").addEventListener("click", () => { void openGeneralInfo(); });
+    document.getElementById("btnGeneralInfoClose").addEventListener("click", () => {
+      hideGeneralInfoForm();
+      generalInfoModal.classList.remove("open");
+    });
+    generalInfoModal.addEventListener("click", event => {
+      if (event.target === generalInfoModal) {
+        hideGeneralInfoForm();
+        generalInfoModal.classList.remove("open");
+      }
+      const tab = event.target.closest("[data-general-tab]");
+      if (tab) {
+        generalInfoTab = tab.dataset.generalTab;
+        hideGeneralInfoForm();
+        renderGeneralInfo();
+        return;
+      }
+      const button = event.target.closest("[data-general-action]");
+      if (!button) return;
+      const action = button.dataset.generalAction;
+      const id = button.dataset.generalId || "";
+      if (action === "toggle-folder") {
+        generalInfoOpenFolderId = generalInfoOpenFolderId === id ? "" : id;
+        generalInfoOpenItemId = "";
+        renderGeneralInfo();
+      } else if (action === "toggle-item") {
+        generalInfoOpenItemId = generalInfoOpenItemId === id ? "" : id;
+        renderGeneralInfo();
+      } else if (action === "add-folder") {
+        showGeneralInfoForm({type:"add-folder"});
+      } else if (action === "add-centre") {
+        showGeneralInfoForm({type:"add-centre"});
+      } else if (action === "add-item") {
+        showGeneralInfoForm({type:"add-item", folderId:button.dataset.generalFolder || ""});
+      } else if (action === "add-entry") {
+        showGeneralInfoForm({type:"add-entry", folderId:button.dataset.generalFolder || "", itemId:button.dataset.generalItem || ""});
+      } else if (action === "edit-entry") {
+        const entry = generalInfoDatabase.entries.find(item => item.id === id);
+        if (entry) showGeneralInfoForm({type:"edit-entry", id, entry});
+      } else if (action === "rename-folder") {
+        const folder = generalInfoDatabase.folders.find(item => item.id === id);
+        if (folder) showGeneralInfoForm({type:"rename-folder", id, name:folder.name});
+      } else if (action === "rename-item") {
+        const item = generalInfoDatabase.items.find(entry => entry.id === id);
+        if (item) showGeneralInfoForm({type:"rename-item", id, name:item.name});
+      } else if (action === "delete-folder") {
+        deleteGeneralInfoEntity("folder", id);
+      } else if (action === "delete-item") {
+        deleteGeneralInfoEntity("item", id);
+      } else if (action === "delete-entry") {
+        deleteGeneralInfoEntity("entry", id);
+      }
+    });
+    document.getElementById("btnGeneralInfoSave").addEventListener("click", saveGeneralInfoForm);
+    document.getElementById("btnGeneralInfoCancel").addEventListener("click", hideGeneralInfoForm);
+    bindEnterToSave([
+      document.getElementById("generalInfoName"),
+      document.getElementById("generalInfoAddress"),
+      document.getElementById("generalInfoContactName"),
+      document.getElementById("generalInfoPhone"),
+      document.getElementById("generalInfoDoorCode")
+    ], saveGeneralInfoForm);
+    bindEnterToSave(document.getElementById("generalInfoNote"), saveGeneralInfoForm, "ctrl");
+
     const closeCustomerInfo = () => { rememberCustomerInfoDraft(); customerInfoRequestId++; customerInfoModal.classList.remove("open"); };
     document.getElementById("btnCustomerInfoClose").addEventListener("click", closeCustomerInfo);
     document.getElementById("btnCustomerInfoSave").addEventListener("click", saveCustomerInfo);
@@ -12615,6 +13358,7 @@
     customerInfoModal.addEventListener("click", event => { if (event.target === customerInfoModal) closeCustomerInfo(); });
     document.addEventListener("keydown", event => {
       if (event.key !== "Escape") return;
+      if (generalInfoModal.classList.contains("open")) { hideGeneralInfoForm(); generalInfoModal.classList.remove("open"); }
       if (customerInfoModal.classList.contains("open")) closeCustomerInfo();
       if (gmailImportModal.classList.contains("open")) gmailImportModal.classList.remove("open");
     });
@@ -12820,7 +13564,7 @@
       try {
         if (window.caches?.keys) {
           const names = await caches.keys();
-          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.42");
+          const oldNames = driverCleanupCacheNamesToDelete(names, "lahetejako-v2.43");
           const outcomes = await Promise.all(oldNames.map(name => caches.delete(name).catch(() => false)));
           result.deletedCount += outcomes.filter(Boolean).length;
           if (outcomes.some(done => !done)) result.failedParts++;
@@ -16805,7 +17549,7 @@
       // Palautus-/noutolähete (v2.22): nouto-osoiteblokki on keikan
       // osoite. Se voittaa laskutusosoitteen (PL/DocuScan) ja Pamarkin
       // oman toimitusosoitteen, jotka yleinen fallback muuten poimisi.
-      pickupInfo = parsePickupWaybill(leftColumnLines, fullText);
+      pickupInfo = parsePickupWaybill(leftColumnLines, fullText, positionedTextLines);
       if (pickupInfo) {
         jobKind = pickupInfo.jobKind;
         if (pickupInfo.recipient) recipient = pickupInfo.recipient;
