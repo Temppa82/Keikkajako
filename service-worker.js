@@ -1,4 +1,4 @@
-const CACHE_NAME = "lahetejako-v2.38";
+const CACHE_NAME = "lahetejako-v2.39";
 const APP_SHELL = ["./", "./index.html", "./privacy.html", "./terms.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 const CDN_DEPENDENCIES = [
   "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",
